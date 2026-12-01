@@ -4,4 +4,6 @@
 
 pub mod artifact;
 pub mod http;
+pub mod project_status;
+pub mod sse;
 pub mod store;
