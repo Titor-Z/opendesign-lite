@@ -30,6 +30,14 @@ pub fn connector_statuses() -> Value {
     json!({ "statuses": {} })
 }
 
+/// `GET /api/marketplaces`（上游 `routes/plugins/marketplaces.ts`：
+/// `res.json({ marketplaces: listMarketplaces(db) })`）。
+///
+/// 单机构建不内置插件市场目录，所以是空数组——这是事实，不是占位。
+pub fn marketplaces() -> Value {
+    json!({ "marketplaces": [] })
+}
+
 /// `POST /api/observability/event`（上游 `routes/telemetry.ts`：接受后
 /// `res.json({ ok: true })`）。
 ///
@@ -64,6 +72,17 @@ mod tests {
         let statuses = &connector_statuses()["statuses"];
         assert!(statuses.is_object(), "必须是对象，不是数组");
         assert_eq!(statuses.as_object().expect("对象").len(), 0);
+    }
+
+    #[test]
+    fn marketplaces_is_an_empty_array() {
+        assert_eq!(
+            marketplaces()["marketplaces"]
+                .as_array()
+                .expect("数组")
+                .len(),
+            0
+        );
     }
 
     #[test]

@@ -43,10 +43,12 @@ const EXPECT_OK = [
   ['GET', '/api/connectors/status'],
   ['GET', '/api/app-config'],
   ['GET', '/api/recent-dirs'],
+  ['GET', '/api/marketplaces'],
 ];
 
 // 仍然欠账的域：这些是真该有、但还没实现的，预期 501。
-const EXPECT_501 = ['/api/marketplaces', '/api/skills'];
+// 技能扫描器尚未移植（需要解析 SKILL.md frontmatter 与多根目录优先级）。
+const EXPECT_501 = ['/api/skills'];
 
 try {
   await delay(2000);

@@ -101,6 +101,11 @@ async fn recent_dirs_handler(State(state): State<Arc<AppState>>) -> Response {
     axum::Json(json!({ "dirs": dirs })).into_response()
 }
 
+/// `GET /api/marketplaces`：单机构建没有市场目录（空事实）。
+async fn marketplaces_handler() -> Response {
+    axum::Json(crate::local_mode::marketplaces()).into_response()
+}
+
 /// `GET /api/workspace/directory`：单机版没有工作区（空事实）。
 async fn workspace_directory_handler() -> Response {
     axum::Json(crate::local_mode::workspace_directory()).into_response()
@@ -643,6 +648,7 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/api/mcp/servers", get(mcp_servers_handler))
         .route("/api/workspace/directory", get(workspace_directory_handler))
         .route("/api/connectors", get(connectors_handler))
+        .route("/api/marketplaces", get(marketplaces_handler))
         .route("/api/connectors/status", get(connector_statuses_handler))
         .route(
             "/api/observability/event",
