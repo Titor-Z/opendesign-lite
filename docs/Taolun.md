@@ -208,3 +208,20 @@
 6. `CritiqueConfigSchema` 的 `cast` 有 `min(1)` 约束，Rust 側必须建模为字段并校验，否则空 cast 会漏判。
 
 **TodoIDS[]**：`TD-85349048-f741-4c77-8842-43b37af0902a`
+
+---
+
+## TL20261202T040000 — 编排状态机的**搬法**
+
+**议题**：`orchestrator.ts` 972 行里哪些必须搬、搬到哪里。
+
+**结论（知识点）**
+
+1. 那个文件里缠着三件事：拉子进程与解析流、打分与终局判定、写库与广播。「打分与终局判定」是纯的，也是唯一需要逐字节对齐的部分；子进程和 sqlite 是 I/O，应放在 `od-server` 用注入接，不应在 `od-jury` 里假实现。
+2. 终局判定有六条路径：正常结束（有/无 SHIP）、取消、超时、子进程非零退出、子进程被信号杀、退化、内部错误。其中取消/信号/超时都要「把已完成的最好一轮带走」（`selectFallbackRound`），并额外补一条 `interrupted` 或 `failed`。
+3. `<SHIP>` 不能直接广播。先扣下，用它声明的轮次去已闭合轮次里找；找不到就 `duplicate_ship` 告警并降级到兜底策略；找到就比一次合成分，偏差超 0.01 补 `composite_mismatch`，**但状态和分数用 daemon 算的**。
+4. 编排器自己产生的告警（`composite_mismatch` / `duplicate_ship`）不重入解析器循环，只走一条路，否则会重复计数。
+5. 棘轮 `ratchet.ts` 是纯函数，可以直提 golden（包括原因文案——它会被 operator 直接读到）；`(x*100).toFixed(0)` 与 Rust 的 `{:.0}` 在同值上一致。
+6. 日期计算不能引第三方库：`isoDay` 是 UTC 日期，用 Hinnant 的 `civil_from_days` 自实现，14 行。
+
+**TodoIDS[]**：`TD-85349048-f741-4c77-8842-43b37af0902a`、`TD-a60a1038-5d4e-4c1e-9a08-4c26b6d97d3b`

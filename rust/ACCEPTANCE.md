@@ -84,9 +84,12 @@ turnEndedByAskingUser / eventsEndedByAskingUser / eventsEndedWithUnfinishedWork
 | J-04 | 面板权重与阈值（critic 0.4 / brand 0.2 / a11y 0.2 / copy 0.2，designer 0.0） | 数值逐位 | **已对齐**（`contract-harness` 28 例：默认值、常量表、配置校验结论、剧场语法剥离） |
 | J-05 | 加权合成分（缺席角色重分配权重，零权重返回 0） | 1e-9 | **已对齐**（`scoreboard-harness` 8 例） |
 | J-06 | 收敛判定与兜底（`ship_best`/`ship_last`/`fail` 与同分取后） | 逐例 | **已对齐**（14 例决策 + 18 例兜底） |
-| J-07 | 剧场语法剥离（`stripCritiqueGrammar`） | 逐字节 | **已对齐**（单测覆盖；上游 lookahead 改写为等价形式，已记入认知修正） |
-| J-05 | 终态只发一次（shipped/degraded/interrupted/failed） | 事件计数 | open |
-| J-06 | 持久化行（runs / rounds） | 逐字段 | open |
+| J-07 | 剧场语法剥离（`stripCritiqueGrammar`） | 逐字节 | **已对齐**（28 例契约 golden 内含 10 种文本） |
+| J-08 | 编排状态机（轮次折叠、SHIP 规范化、六种终止路径、SSE 帧） | 表驱动（源码推导） | **已对齐**（`od-jury::orchestrator`，9 例） |
+| J-09 | 上线棘轮（升/保/降，含原因文案与浮点窗口防御） | 逐字节 | **已对齐**（`ratchet-harness` 17 例） |
+| J-10 | 上线开关 `rollout.ts` 与 sqlite 持久化 | — | 移交 `od-server`（两者都是 I/O：读环境变量 / 写库） |
+| J-11 | 终态只发一次（shipped/degraded/interrupted/failed） | 事件计数 | **已对齐**（状态机每个分支只补一条终态事件，超时路径为 ship + failed 配对） |
+| J-12 | 持久化行（runs / rounds） | 逐字段 | 移交 `od-server`（需要 sqlite） |
 
 ## 5 后端
 
