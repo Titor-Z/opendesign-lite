@@ -4,5 +4,6 @@
 //! `contracts/api/run-completeness.ts`。当前已移植 question-form 判定，
 //! 其余条目见 `rust/ACCEPTANCE.md` 的「3 验收」。
 
+pub mod od_card;
 pub mod question_form;
 pub mod run_completeness;
