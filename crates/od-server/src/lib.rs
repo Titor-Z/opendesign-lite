@@ -16,6 +16,7 @@ pub mod messages;
 pub mod project_create;
 pub mod project_status;
 pub mod projects;
+pub mod runs;
 pub mod schema;
 pub mod schema_init;
 pub mod skills;

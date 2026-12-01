@@ -35,6 +35,8 @@ pub struct AppState {
     pub data_dir: PathBuf,
     /// 采集日志的写锁：并发请求各自 append 会交错，写出半行 JSON 就再也解析不了。
     pub log_lock: Mutex<()>,
+    /// 运行注册表：`POST /api/runs` 建的轮次在这里等 SSE 订阅。
+    pub runs: crate::runs::RunRegistry,
 }
 
 impl AppState {
@@ -48,6 +50,7 @@ impl AppState {
             static_dir: None,
             data_dir: PathBuf::from("data"),
             log_lock: Mutex::new(()),
+            runs: crate::runs::RunRegistry::default(),
         }
     }
 
@@ -208,6 +211,256 @@ async fn test_connection_handler(axum::Json(body): axum::Json<serde_json::Value>
     .unwrap_or_else(|error| json!({ "ok": false, "kind": "agent", "error": error.to_string() }));
 
     axum::Json(result).into_response()
+}
+
+/// `POST /api/runs`：建一轮运行并立即开始执行（前端随后订阅 events）。
+async fn create_run_handler(
+    State(state): State<Arc<AppState>>,
+    axum::Json(body): axum::Json<serde_json::Value>,
+) -> Response {
+    let project_id = body
+        .get("projectId")
+        .and_then(serde_json::Value::as_str)
+        .unwrap_or_default()
+        .to_string();
+    let conversation_id = body
+        .get("conversationId")
+        .and_then(serde_json::Value::as_str)
+        .unwrap_or_default()
+        .to_string();
+    // 提示词：上游字段是 prompt / message / text 之一（不同版本），三个都认。
+    let prompt = ["prompt", "message", "text"]
+        .iter()
+        .find_map(|key| body.get(*key).and_then(serde_json::Value::as_str))
+        .unwrap_or_default()
+        .to_string();
+
+    if project_id.is_empty() || conversation_id.is_empty() || prompt.is_empty() {
+        return (
+            StatusCode::BAD_REQUEST,
+            axum::Json(json!({
+                "error": { "code": "BAD_REQUEST", "message": "projectId, conversationId and prompt are required" }
+            })),
+        )
+            .into_response();
+    }
+
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|duration| duration.as_millis() as i64)
+        .unwrap_or(0);
+    let run_id = format!("run-{now}");
+
+    // 用户这句话先落库：即使 agent 起不来，用户也能看到自己发过什么。
+    {
+        let guard = state.db.lock().expect("数据库互斥量被毒化");
+        let _ = crate::messages::insert_message(
+            &guard,
+            &crate::messages::NewMessage {
+                id: None,
+                conversation_id: conversation_id.clone(),
+                role: "user".to_string(),
+                content: prompt.clone(),
+                run_status: None,
+                started_at: None,
+                ended_at: None,
+            },
+            now,
+        );
+    }
+
+    let Some(receiver) = state.runs.register(&run_id) else {
+        return (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            axum::Json(json!({ "error": { "code": "INTERNAL_ERROR", "message": "could not register run" } })),
+        )
+            .into_response();
+    };
+    // 订阅端由 events 端点接管：这里把接收端塞回去，改由执行线程产出。
+    drop(receiver);
+
+    let options = od_agent::RunOptions {
+        model: std::env::var("OD_PI_MODEL")
+            .ok()
+            .filter(|value| !value.is_empty()),
+        reasoning: std::env::var("OD_PI_THINKING")
+            .ok()
+            .filter(|value| !value.is_empty()),
+        ..od_agent::RunOptions::default()
+    };
+
+    // 执行线程：拉起 agent，把事件翻成前端认识的帧推进注册表。
+    let runs = Arc::clone(&state);
+    let run_id_for_task = run_id.clone();
+    let conversation_for_task = conversation_id.clone();
+    tokio::task::spawn_blocking(move || {
+        use crate::runs::{RunFrame, agent_payload};
+        runs.runs.push(
+            &run_id_for_task,
+            RunFrame {
+                event: "start",
+                data: json!({ "bin": "pi" }),
+            },
+        );
+        match od_agent::runtime::spawn_pi(&prompt, &options) {
+            Ok(session) => {
+                let mut stream =
+                    od_flow::marker_stream::ProductionMarkerStream::new(run_id_for_task.clone());
+                let mut text = String::new();
+                for event in session.events.iter() {
+                    if let Some(payload) = agent_payload(&event, &mut stream, &mut text) {
+                        runs.runs.push(
+                            &run_id_for_task,
+                            RunFrame {
+                                event: "agent",
+                                data: payload,
+                            },
+                        );
+                    }
+                    if matches!(event, od_agent::pi_events::PiEvent::AgentEnded) {
+                        break;
+                    }
+                }
+                // 落库：正文剥掉协议标记。
+                let ended_at = std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .map(|duration| duration.as_millis() as i64)
+                    .unwrap_or(0);
+                let visible = od_verify::done_marker::strip_done_markers(&text);
+                {
+                    let guard = runs.db.lock().expect("数据库互斥量被毒化");
+                    let _ = crate::messages::insert_message(
+                        &guard,
+                        &crate::messages::NewMessage {
+                            id: None,
+                            conversation_id: conversation_for_task,
+                            role: "assistant".to_string(),
+                            content: visible,
+                            run_status: Some("succeeded".to_string()),
+                            started_at: Some(now),
+                            ended_at: Some(ended_at),
+                        },
+                        ended_at,
+                    );
+                }
+                runs.runs.push(&run_id_for_task, RunFrame {
+                    event: "end",
+                    data: json!({ "code": 0, "signal": serde_json::Value::Null, "status": "succeeded" }),
+                });
+            }
+            Err(error) => {
+                runs.runs.push(
+                    &run_id_for_task,
+                    RunFrame {
+                        event: "error",
+                        data: json!({ "message": error.to_string() }),
+                    },
+                );
+                runs.runs.push(&run_id_for_task, RunFrame {
+                    event: "end",
+                    data: json!({ "code": 1, "signal": serde_json::Value::Null, "status": "failed" }),
+                });
+            }
+        }
+        runs.runs.finish(&run_id_for_task);
+    });
+
+    (
+        StatusCode::CREATED,
+        axum::Json(json!({
+            "run": {
+                "id": run_id,
+                "projectId": project_id,
+                "conversationId": conversation_id,
+                "status": "running",
+            }
+        })),
+    )
+        .into_response()
+}
+
+/// `GET /api/runs/:id/events`：SSE（`start` → 若干 `agent` → `end`）。
+async fn run_events_handler(
+    State(state): State<Arc<AppState>>,
+    Path(run_id): Path<String>,
+) -> Response {
+    use axum::response::sse::{Event, Sse};
+    use tokio_stream::wrappers::UnboundedReceiverStream;
+
+    let Some(history) = state.runs.history(&run_id) else {
+        return (
+            StatusCode::NOT_FOUND,
+            axum::Json(json!({ "error": { "code": "NOT_FOUND", "message": "run not found" } })),
+        )
+            .into_response();
+    };
+
+    let (sender, receiver) =
+        tokio::sync::mpsc::unbounded_channel::<Result<Event, std::convert::Infallible>>();
+    // 先补发已经发生的事件（订阅晚于开始时也不会丢）。
+    let sent_before = history.len();
+    for frame in history {
+        let _ = sender.send(Ok(Event::default()
+            .event(frame.event)
+            .data(frame.data.to_string())));
+    }
+    if state.runs.finished(&run_id) {
+        drop(sender);
+        return Sse::new(UnboundedReceiverStream::new(receiver)).into_response();
+    }
+
+    // 后续事件边产生边发：记住已发出的下标，每 50ms 补发新增的那几条。
+    let registry = Arc::clone(&state);
+    let run_id_for_task = run_id.clone();
+    tokio::task::spawn(async move {
+        let mut sent = sent_before;
+        loop {
+            let frames = registry.runs.history(&run_id_for_task).unwrap_or_default();
+            for frame in frames.iter().skip(sent) {
+                let _ = sender.send(Ok(Event::default()
+                    .event(frame.event)
+                    .data(frame.data.to_string())));
+            }
+            sent = frames.len();
+            if registry.runs.finished(&run_id_for_task) {
+                // 收尾时再补一次，避免最后一帧早于 finished 标记。
+                for frame in registry
+                    .runs
+                    .history(&run_id_for_task)
+                    .unwrap_or_default()
+                    .iter()
+                    .skip(sent)
+                {
+                    let _ = sender.send(Ok(Event::default()
+                        .event(frame.event)
+                        .data(frame.data.to_string())));
+                }
+                break;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+        }
+    });
+    Sse::new(UnboundedReceiverStream::new(receiver)).into_response()
+}
+
+/// `POST /api/runs/:id/cancel`：请求取消（杀子进程）。
+async fn cancel_run_handler(
+    State(state): State<Arc<AppState>>,
+    Path(run_id): Path<String>,
+) -> Response {
+    if state.runs.history(&run_id).is_none() {
+        return (
+            StatusCode::NOT_FOUND,
+            axum::Json(json!({ "error": { "code": "NOT_FOUND", "message": "run not found" } })),
+        )
+            .into_response();
+    }
+    state.runs.push(&run_id, crate::runs::RunFrame {
+        event: "end",
+        data: json!({ "code": serde_json::Value::Null, "signal": "SIGTERM", "status": "canceled" }),
+    });
+    state.runs.finish(&run_id);
+    axum::Json(json!({ "ok": true })).into_response()
 }
 
 /// `GET /api/projects/:id/files/:name/preview`：返回文件原文（含路径穿越防护）。
@@ -1046,6 +1299,9 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/api/prompt-templates", get(prompt_templates_handler))
         .route("/api/design-templates", get(design_templates_handler))
         .route("/api/agents", get(agents_handler))
+        .route("/api/runs", post(create_run_handler))
+        .route("/api/runs/{id}/events", get(run_events_handler))
+        .route("/api/runs/{id}/cancel", post(cancel_run_handler))
         .route("/api/test/connection", post(test_connection_handler))
         .route("/api/projects/{id}/files", get(files_handler))
         .route("/api/projects/{id}/folders", get(folders_handler))

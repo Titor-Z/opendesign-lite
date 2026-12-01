@@ -120,6 +120,24 @@ try {
     check('请求自带的会话 id 被保留', convs.conversations?.some((item) => item.id === 'jc1'));
   }
 
+  {
+    const created = await fetch(`http://127.0.0.1:${PORT}/api/runs`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ projectId: 'p1', conversationId: 'c1', prompt: 'hello' }),
+    });
+    const run = await created.json();
+    check('POST /api/runs 建运行', created.status === 201 && typeof run.run?.id === 'string');
+    const events = await fetch(`http://127.0.0.1:${PORT}/api/runs/${run.run.id}/events`);
+    const text = await events.text();
+    const names = [...text.matchAll(/event: (\w+)/g)].map((m) => m[1]);
+    check('events 是 SSE 且有 start/agent/end',
+      (events.headers.get('content-type') ?? '').includes('text/event-stream')
+        && names.includes('start') && names.includes('agent') && names.includes('end'),
+      names.join(','));
+    check('end 事件带 status', text.includes('\"status\":\"succeeded\"'));
+  }
+
   for (const path of EXPECT_501) {
     const response = await fetch(`http://127.0.0.1:${PORT}${path}`);
     check(`${path} → 501（明确不做）`, response.status === 501, `实际 ${response.status}`);
