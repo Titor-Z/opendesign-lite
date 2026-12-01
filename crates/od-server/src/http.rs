@@ -312,6 +312,41 @@ fn serve_static(root: &std::path::Path, url_path: &str) -> Option<Response> {
     Some(response)
 }
 
+/// `GET /api/projects/:id/conversations/:cid/messages`
+async fn list_messages_handler(
+    State(state): State<Arc<AppState>>,
+    Path((project_id, conversation_id)): Path<(String, String)>,
+) -> Response {
+    use crate::messages::list_messages;
+
+    let guard = state.db.lock().expect("数据库互斥量被毒化");
+    match crate::projects::get_project(&guard, project_id.trim()) {
+        Ok(None) => {
+            return (
+                StatusCode::NOT_FOUND,
+                axum::Json(error_body("NOT_FOUND", "project not found")),
+            )
+                .into_response();
+        }
+        Err(_) => {
+            return (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                axum::Json(error_body("INTERNAL_ERROR", "store error")),
+            )
+                .into_response();
+        }
+        Ok(Some(_)) => {}
+    }
+    match list_messages(&guard, conversation_id.trim()) {
+        Ok(rows) => axum::Json(json!({ "messages": rows })).into_response(),
+        Err(_) => (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            axum::Json(error_body("INTERNAL_ERROR", "store error")),
+        )
+            .into_response(),
+    }
+}
+
 /// `POST /api/projects/:id/conversations/:cid/messages`
 ///
 /// 一轮对话：拉起 agent、把事件过滤成 SSE 帧、最后补一条 `agent.done`。
@@ -363,9 +398,35 @@ async fn send_message(
 
     // 模型从环境变量取：默认用 pi 自己的默认模型，但黄金旅程要指定免费模型
     // （XingChenAGI/Xing4.1-Preview），其他模型会花钱。
+    // 先把用户这句话落库：即使 agent 随后挂掉，用户也能看到自己发过什么。
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|duration| duration.as_millis() as i64)
+        .unwrap_or(0);
+    {
+        let guard = state.db.lock().expect("数据库互斥量被毒化");
+        let _ = crate::messages::insert_message(
+            &guard,
+            &crate::messages::NewMessage {
+                id: None,
+                conversation_id: conversation_id.trim().to_string(),
+                role: "user".to_string(),
+                content: text.to_string(),
+                run_status: None,
+                started_at: None,
+                ended_at: None,
+            },
+            now,
+        );
+    }
+
     let options = od_agent::RunOptions {
-        model: std::env::var("OD_PI_MODEL").ok().filter(|value| !value.is_empty()),
-        reasoning: std::env::var("OD_PI_THINKING").ok().filter(|value| !value.is_empty()),
+        model: std::env::var("OD_PI_MODEL")
+            .ok()
+            .filter(|value| !value.is_empty()),
+        reasoning: std::env::var("OD_PI_THINKING")
+            .ok()
+            .filter(|value| !value.is_empty()),
         ..od_agent::RunOptions::default()
     };
     let session = match od_agent::runtime::spawn_pi(text, &options) {
@@ -390,6 +451,10 @@ async fn send_message(
     // 子进程读事件是阻塞的，放进阻塞线程；帧计算复用 chat 的纯函数。
     tokio::task::spawn_blocking(move || {
         use crate::chat::{TurnAccumulator, conclude, done_frame, frames_for_event};
+        let started_at = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|duration| duration.as_millis() as i64)
+            .unwrap_or(0);
         let mut stream = od_flow::marker_stream::ProductionMarkerStream::new(production_key);
         let mut accumulator = TurnAccumulator::default();
         for event in session.events.iter() {
@@ -405,6 +470,34 @@ async fn send_message(
         let conclusion = conclude(&accumulator, false);
         let frame = done_frame(&conclusion, &accumulator);
         let _ = sender.send((frame.event, frame.data.to_string()));
+
+        // 落库：正文剥掉协议标记（流里保留，正文里不能留）。
+        let visible = od_verify::done_marker::strip_done_markers(&accumulator.text);
+        let ended_at = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|duration| duration.as_millis() as i64)
+            .unwrap_or(0);
+        let guard = state.db.lock().expect("数据库互斥量被毒化");
+        let _ = crate::messages::insert_message(
+            &guard,
+            &crate::messages::NewMessage {
+                id: None,
+                conversation_id: conversation_id.trim().to_string(),
+                role: "assistant".to_string(),
+                content: visible,
+                run_status: Some(
+                    if conclusion.truncated {
+                        "failed"
+                    } else {
+                        "succeeded"
+                    }
+                    .to_string(),
+                ),
+                started_at: Some(started_at),
+                ended_at: Some(ended_at),
+            },
+            ended_at,
+        );
     });
 
     let stream = UnboundedReceiverStream::new(receiver).map(|(event, data)| {
@@ -434,7 +527,7 @@ pub fn router(state: Arc<AppState>) -> Router {
         // 静态前端（阶段 B）：由上层挂载；这里只保证 API 未命中时给 501 而不是 404。
         .route(
             "/api/projects/{id}/conversations/{cid}/messages",
-            post(send_message),
+            get(list_messages_handler).post(send_message),
         )
         .fallback(missing_route)
         .with_state(state)

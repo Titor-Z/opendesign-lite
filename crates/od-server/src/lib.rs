@@ -6,6 +6,7 @@ pub mod artifact;
 pub mod chat;
 pub mod conversations;
 pub mod http;
+pub mod messages;
 pub mod project_status;
 pub mod projects;
 pub mod schema;
