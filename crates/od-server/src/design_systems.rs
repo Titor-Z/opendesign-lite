@@ -17,7 +17,7 @@ use std::sync::OnceLock;
 
 use regex::Regex;
 use serde::Serialize;
-use serde_json::Value;
+use serde_json::{Value, json};
 
 /// 一个设计系统条目。
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -410,6 +410,152 @@ pub fn prompt_templates(root: &Path) -> Vec<Value> {
         }
     }
     out
+}
+
+/// `GET /api/design-templates`：字段集与 `skills` 相同，只是根目录不同。
+///
+/// 键顺序照录制的响应体排列——JSON 是逐字节比对的，顺序错了回放也会红。
+pub fn design_templates(root: &Path) -> Vec<Value> {
+    let Ok(entries) = std::fs::read_dir(root) else {
+        return Vec::new();
+    };
+    let mut dirs: Vec<PathBuf> = entries
+        .flatten()
+        .map(|entry| entry.path())
+        .filter(|path| path.is_dir())
+        .collect();
+    dirs.sort();
+    let mut out = Vec::new();
+    for dir in dirs {
+        let Ok(raw) = std::fs::read_to_string(dir.join("SKILL.md")) else {
+            continue;
+        };
+        let (data, body) = crate::skills::parse_frontmatter(&raw);
+        let dir_name = dir
+            .file_name()
+            .map(|name| name.to_string_lossy().to_string())
+            .unwrap_or_default();
+        let id = field_str(&data, &["name"])
+            .filter(|value| !value.is_empty())
+            .unwrap_or(dir_name);
+        let description = field_str(&data, &["description"]).unwrap_or_default();
+        let mode = crate::skills::normalize_mode(
+            field_str(&data, &["od", "mode"]).as_deref(),
+            &body,
+            &description,
+        );
+        let surface =
+            crate::skills::normalize_surface(field_str(&data, &["od", "surface"]).as_deref(), mode);
+        let platform = crate::skills::normalize_platform(
+            field_str(&data, &["od", "platform"]).as_deref(),
+            mode,
+            &body,
+            &description,
+        );
+        let scenario = crate::skills::normalize_scenario(
+            field_str(&data, &["od", "scenario"]).as_deref(),
+            &body,
+            &description,
+        );
+        let triggers = data
+            .get("triggers")
+            .and_then(Value::as_array)
+            .cloned()
+            .unwrap_or_default();
+        let design_system_required = data
+            .get("od")
+            .and_then(|od| od.get("design_system"))
+            .and_then(|ds| ds.get("requires"))
+            .and_then(Value::as_bool)
+            .unwrap_or(true);
+        let preview_type =
+            field_str(&data, &["od", "preview", "type"]).unwrap_or_else(|| "html".to_string());
+        let default_for = data
+            .get("od")
+            .and_then(|od| od.get("default_for"))
+            .map(|value| match value {
+                Value::Array(items) => items.clone(),
+                other => vec![other.clone()],
+            })
+            .unwrap_or_default();
+        let featured = data
+            .get("od")
+            .and_then(|od| od.get("featured"))
+            .cloned()
+            .unwrap_or(Value::Null);
+        let fidelity = field_str(&data, &["od", "fidelity"])
+            .filter(|value| value == "wireframe" || value == "high-fidelity")
+            .map(Value::String)
+            .unwrap_or(Value::Null);
+        let critique_policy = data
+            .get("od")
+            .and_then(|od| od.get("critique"))
+            .cloned()
+            .unwrap_or(Value::Null);
+
+        let mut entry = serde_json::Map::new();
+        entry.insert("id".to_string(), json!(id));
+        entry.insert("name".to_string(), json!(id));
+        entry.insert("description".to_string(), json!(description));
+        entry.insert("triggers".to_string(), Value::Array(triggers));
+        entry.insert("mode".to_string(), json!(mode));
+        entry.insert("surface".to_string(), json!(surface));
+        entry.insert("source".to_string(), json!("built-in"));
+        entry.insert(
+            "craftRequires".to_string(),
+            Value::Array(
+                crate::skills::normalize_craft_requires(
+                    data.get("od")
+                        .and_then(|od| od.get("craft"))
+                        .and_then(|craft| craft.get("requires")),
+                )
+                .into_iter()
+                .map(Value::String)
+                .collect(),
+            ),
+        );
+        entry.insert(
+            "platform".to_string(),
+            platform.map(Value::String).unwrap_or(Value::Null),
+        );
+        entry.insert("scenario".to_string(), json!(scenario));
+        entry.insert(
+            "category".to_string(),
+            crate::skills::normalize_category(field_str(&data, &["od", "category"]).as_deref())
+                .map(Value::String)
+                .unwrap_or(Value::Null),
+        );
+        entry.insert("previewType".to_string(), json!(preview_type));
+        entry.insert(
+            "designSystemRequired".to_string(),
+            json!(design_system_required),
+        );
+        entry.insert("defaultFor".to_string(), Value::Array(default_for));
+        entry.insert(
+            "upstream".to_string(),
+            field_str(&data, &["od", "upstream"])
+                .map(Value::String)
+                .unwrap_or(Value::Null),
+        );
+        entry.insert("featured".to_string(), featured);
+        entry.insert("fidelity".to_string(), fidelity);
+        entry.insert("speakerNotes".to_string(), json!(false));
+        entry.insert("animations".to_string(), json!(false));
+        entry.insert("examplePrompt".to_string(), Value::Null);
+        entry.insert("aggregatesExamples".to_string(), json!(false));
+        entry.insert("critiquePolicy".to_string(), critique_policy);
+        entry.insert("hasBody".to_string(), json!(!body.trim().is_empty()));
+        out.push(Value::Object(entry));
+    }
+    out
+}
+
+fn field_str(data: &Value, path: &[&str]) -> Option<String> {
+    let mut current = data;
+    for key in path {
+        current = current.get(*key)?;
+    }
+    current.as_str().map(|value| value.to_string())
 }
 
 #[cfg(test)]

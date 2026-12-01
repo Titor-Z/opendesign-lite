@@ -118,7 +118,7 @@ fn infer_mode(body: &str, description: &str) -> &'static str {
 }
 
 /// 上游 `normalizeMode`。
-fn normalize_mode(value: Option<&str>, body: &str, description: &str) -> &'static str {
+pub(crate) fn normalize_mode(value: Option<&str>, body: &str, description: &str) -> &'static str {
     const KNOWN: [&str; 8] = [
         "image",
         "video",
@@ -140,7 +140,7 @@ fn normalize_mode(value: Option<&str>, body: &str, description: &str) -> &'stati
 }
 
 /// 上游 `normalizeSurface`：未指定时跟随 mode，其余归 web。
-fn normalize_surface(value: Option<&str>, mode: &str) -> &'static str {
+pub(crate) fn normalize_surface(value: Option<&str>, mode: &str) -> &'static str {
     match value.map(|text| text.trim().to_lowercase()) {
         Some(text) if text == "web" || text == "image" || text == "video" || text == "audio" => {
             match text.as_str() {
@@ -160,7 +160,7 @@ fn normalize_surface(value: Option<&str>, mode: &str) -> &'static str {
 }
 
 /// 上游 `normalizePlatform`：只对 prototype 有意义。
-fn normalize_platform(
+pub(crate) fn normalize_platform(
     value: Option<&str>,
     mode: &str,
     body: &str,
@@ -182,7 +182,7 @@ fn normalize_platform(
 }
 
 /// 上游 `normalizeCategory`：只接受小写字母、数字与连字符。
-fn normalize_category(value: Option<&str>) -> Option<String> {
+pub(crate) fn normalize_category(value: Option<&str>) -> Option<String> {
     let slug = value?.trim().to_lowercase();
     if slug.is_empty() {
         return None;
@@ -194,7 +194,7 @@ fn normalize_category(value: Option<&str>) -> Option<String> {
 }
 
 /// 上游 `normalizeScenario`：给了就用（小写），否则按关键词猜。
-fn normalize_scenario(value: Option<&str>, body: &str, description: &str) -> String {
+pub(crate) fn normalize_scenario(value: Option<&str>, body: &str, description: &str) -> String {
     if let Some(text) = value {
         let lowered = text.trim().to_lowercase();
         if !lowered.is_empty() {
@@ -211,7 +211,7 @@ fn normalize_scenario(value: Option<&str>, body: &str, description: &str) -> Str
 }
 
 /// 上游 `normalizeCraftRequires`：slug 化、去重、保序。
-fn normalize_craft_requires(value: Option<&Value>) -> Vec<String> {
+pub(crate) fn normalize_craft_requires(value: Option<&Value>) -> Vec<String> {
     let Some(items) = value.and_then(Value::as_array) else {
         return Vec::new();
     };
