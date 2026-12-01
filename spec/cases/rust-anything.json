@@ -18,13 +18,18 @@
     "ready_request": "GET /api/health"
   },
   "recorded": [
+    "agents",
     "app-config",
     "conversations-missing",
+    "design-systems",
+    "design-templates",
     "health",
     "mcp-servers",
     "project-missing",
     "projects",
+    "prompt-templates",
     "recent-dirs",
+    "runs",
     "skills",
     "templates",
     "version"

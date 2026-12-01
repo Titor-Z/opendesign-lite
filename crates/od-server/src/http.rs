@@ -113,6 +113,15 @@ async fn skills_handler() -> Response {
     axum::Json(json!({ "skills": skills })).into_response()
 }
 
+/// `GET /api/runs`：我们没有独立 run 存储，两个 awaiting 清单按扫描算出。
+async fn runs_handler(State(state): State<Arc<AppState>>) -> Response {
+    let awaiting = {
+        let guard = state.db.lock().expect("数据库互斥量被毒化");
+        crate::projects::projects_awaiting_input(&guard).unwrap_or_default()
+    };
+    axum::Json(crate::local_mode::runs(&awaiting)).into_response()
+}
+
 /// `GET /api/marketplaces`：单机构建没有市场目录（空事实）。
 async fn marketplaces_handler() -> Response {
     axum::Json(crate::local_mode::marketplaces()).into_response()
@@ -728,6 +737,7 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/api/connectors", get(connectors_handler))
         .route("/api/marketplaces", get(marketplaces_handler))
         .route("/api/skills", get(skills_handler))
+        .route("/api/runs", get(runs_handler))
         .route("/api/connectors/status", get(connector_statuses_handler))
         .route(
             "/api/observability/event",

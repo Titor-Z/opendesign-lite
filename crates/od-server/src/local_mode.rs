@@ -30,6 +30,18 @@ pub fn connector_statuses() -> Value {
     json!({ "statuses": {} })
 }
 
+/// `GET /api/runs`（录制形状：`{runs, awaitingInputProjectIds, awaitingInputConversationIds}`）。
+///
+/// 我们没有独立的 run 存储（运行状态记在 `messages.run_status` 上），所以
+/// `runs` 为空是真实状态；两个 awaiting 清单由已有的扫描链算出来。
+pub fn runs(awaiting_project_ids: &[String]) -> Value {
+    json!({
+        "runs": [],
+        "awaitingInputProjectIds": awaiting_project_ids,
+        "awaitingInputConversationIds": [],
+    })
+}
+
 /// `GET /api/marketplaces`（上游 `routes/plugins/marketplaces.ts`：
 /// `res.json({ marketplaces: listMarketplaces(db) })`）。
 ///
@@ -72,6 +84,14 @@ mod tests {
         let statuses = &connector_statuses()["statuses"];
         assert!(statuses.is_object(), "必须是对象，不是数组");
         assert_eq!(statuses.as_object().expect("对象").len(), 0);
+    }
+
+    #[test]
+    fn runs_matches_recorded_shape() {
+        let body = runs(&["p1".to_string()]);
+        assert_eq!(body["runs"].as_array().expect("数组").len(), 0);
+        assert_eq!(body["awaitingInputProjectIds"][0], "p1");
+        assert!(body["awaitingInputConversationIds"].is_array());
     }
 
     #[test]
