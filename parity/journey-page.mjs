@@ -41,6 +41,8 @@ const EXPECT_OK = [
   ['GET', '/api/workspace/directory'],
   ['GET', '/api/connectors'],
   ['GET', '/api/connectors/status'],
+  ['GET', '/api/app-config'],
+  ['GET', '/api/recent-dirs'],
 ];
 
 // 仍然欠账的域：这些是真该有、但还没实现的，预期 501。
@@ -53,6 +55,19 @@ try {
     const response = await fetch(`http://127.0.0.1:${PORT}${path}`, { method });
     const text = await response.text();
     check(`${method} ${path} → 200`, response.status === 200, `实际 ${response.status} ${text.slice(0, 40)}`);
+  }
+
+  // PUT 配置：设置页必须能存下来。
+  {
+    const put = await fetch(`http://127.0.0.1:${PORT}/api/app-config`, {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ agentId: 'pi', accentColor: '#353535' }),
+    });
+    const putBody = await put.json();
+    check('PUT /api/app-config → 200 且回显', put.status === 200 && putBody.config?.agentId === 'pi');
+    const readBack = await (await fetch(`http://127.0.0.1:${PORT}/api/app-config`)).json();
+    check('写入后 GET 能读回', readBack.config?.agentId === 'pi');
   }
 
   // POST 也不该再 501（接受并丢弃，避免前端重试风暴）

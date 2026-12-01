@@ -74,6 +74,33 @@ fn error_body(code: &str, message: &str) -> serde_json::Value {
     json!({ "error": { "code": code, "message": message } })
 }
 
+/// `GET /api/app-config`
+async fn app_config_get(State(state): State<Arc<AppState>>) -> Response {
+    let config = crate::app_config::read_config(&state.data_dir);
+    axum::Json(json!({ "config": config })).into_response()
+}
+
+/// `PUT /api/app-config`：顶层键浅合并后写回。
+async fn app_config_put(
+    State(state): State<Arc<AppState>>,
+    axum::Json(body): axum::Json<serde_json::Value>,
+) -> Response {
+    match crate::app_config::write_config(&state.data_dir, &body) {
+        Ok(config) => axum::Json(json!({ "config": config })).into_response(),
+        Err(error) => (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            axum::Json(json!({ "error": error.to_string() })),
+        )
+            .into_response(),
+    }
+}
+
+/// `GET /api/recent-dirs`
+async fn recent_dirs_handler(State(state): State<Arc<AppState>>) -> Response {
+    let dirs = crate::app_config::recent_dirs(&state.data_dir);
+    axum::Json(json!({ "dirs": dirs })).into_response()
+}
+
 /// `GET /api/workspace/directory`：单机版没有工作区（空事实）。
 async fn workspace_directory_handler() -> Response {
     axum::Json(crate::local_mode::workspace_directory()).into_response()
@@ -622,6 +649,8 @@ pub fn router(state: Arc<AppState>) -> Router {
             post(observability_event_handler),
         )
         .route("/api/whats-new", get(whats_new_handler))
+        .route("/api/app-config", get(app_config_get).put(app_config_put))
+        .route("/api/recent-dirs", get(recent_dirs_handler))
         .route("/api/templates/{id}", get(get_template_handler))
         .route("/api/health", get(api_health))
         .route("/api/projects", get(list_projects_handler))
