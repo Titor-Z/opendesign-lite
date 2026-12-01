@@ -412,6 +412,24 @@ pub fn prompt_templates(root: &Path) -> Vec<Value> {
     out
 }
 
+/// 技能/模板详情：与列表条目同字段，外加 body（上游把整段 SKILL.md 正文一起返回）。
+///
+/// 上游实现是解构去掉 dir、其余全给；这里同样只加 body、不动其余字段。
+pub fn skill_like_detail(root: &Path, id: &str) -> Option<Value> {
+    // 详情 id 可能是 <parent>:<example>（派生示例），先按 parent 定位目录。
+    let parent_id = id.split(':').next().unwrap_or(id);
+    let raw = std::fs::read_to_string(root.join(parent_id).join("SKILL.md")).ok()?;
+    let (_, body) = crate::skills::parse_frontmatter(&raw);
+    let entries = skill_like_entries(root, "built-in");
+    let mut entry = entries
+        .into_iter()
+        .find(|entry| entry.get("id").and_then(Value::as_str) == Some(id))?;
+    if let Some(record) = entry.as_object_mut() {
+        record.insert("body".to_string(), Value::String(body));
+    }
+    Some(entry)
+}
+
 /// 技能类条目构建器：`/api/skills` 与 `/api/design-templates` 用的是**同一套字段**
 /// （23 个键，见录制），只是根目录不同。共用一份实现，避免两处字段漂移。
 ///

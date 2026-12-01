@@ -242,8 +242,37 @@ fn files_not_found_body() -> serde_json::Value {
 }
 
 /// `GET /api/agents`：只报我们支持的 agent（pi / opencode）。
-async fn agents_handler() -> Response {
-    axum::Json(crate::local_mode::agents()).into_response()
+async fn agents_handler(
+    axum::extract::Query(query): axum::extract::Query<std::collections::HashMap<String, String>>,
+) -> Response {
+    use axum::response::sse::{Event, Sse};
+    use tokio_stream::wrappers::UnboundedReceiverStream;
+
+    // 前端用 /api/agents?stream=1 做增量探测：SSE 每个 agent 一条 agent 事件，
+    // 末尾一条 done。只回 JSON 时它解析不出 agent——设置页会显示"没有识别到"。
+    let wants_stream = matches!(
+        query.get("stream").map(String::as_str),
+        Some("1") | Some("true")
+    );
+    if !wants_stream {
+        return axum::Json(crate::local_mode::agents()).into_response();
+    }
+
+    let agents = crate::local_mode::agents();
+    let list = agents
+        .get("agents")
+        .and_then(serde_json::Value::as_array)
+        .cloned()
+        .unwrap_or_default();
+    let (sender, receiver) =
+        tokio::sync::mpsc::unbounded_channel::<Result<Event, std::convert::Infallible>>();
+    for agent in list {
+        let _ = sender.send(Ok(Event::default().event("agent").data(agent.to_string())));
+    }
+    let _ = sender.send(Ok(Event::default().event("done").data("{}")));
+    drop(sender);
+
+    Sse::new(UnboundedReceiverStream::new(receiver)).into_response()
 }
 
 /// `GET /api/design-templates`：字段集与 skills 相同，根目录不同。
@@ -268,6 +297,19 @@ async fn design_systems_handler() -> Response {
 }
 
 /// `GET /api/runs`：我们没有独立 run 存储，两个 awaiting 清单按扫描算出。
+/// GET /api/skills/:id：详情，带完整正文；id 可以是 <parent>:<example> 形式。
+async fn skill_detail_handler(Path(id): Path<String>) -> Response {
+    let root = std::path::PathBuf::from("assets-vendor/skills");
+    match crate::design_systems::skill_like_detail(&root, id.trim()) {
+        Some(entry) => axum::Json(entry).into_response(),
+        None => (
+            StatusCode::NOT_FOUND,
+            axum::Json(json!({ "error": "skill not found" })),
+        )
+            .into_response(),
+    }
+}
+
 async fn runs_handler(State(state): State<Arc<AppState>>) -> Response {
     let awaiting = {
         let guard = state.db.lock().expect("数据库互斥量被毒化");
@@ -903,6 +945,7 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/api/connectors", get(connectors_handler))
         .route("/api/marketplaces", get(marketplaces_handler))
         .route("/api/skills", get(skills_handler))
+        .route("/api/skills/{id}", get(skill_detail_handler))
         .route("/api/runs", get(runs_handler))
         .route("/api/design-systems", get(design_systems_handler))
         .route("/api/prompt-templates", get(prompt_templates_handler))

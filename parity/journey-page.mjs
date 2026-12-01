@@ -47,6 +47,8 @@ const EXPECT_OK = [
   ['GET', '/api/projects/p1/files'],
   ['GET', '/api/projects/p1/folders'],
   ['GET', '/api/skills'],
+  ['GET', '/api/skills/motion-design'],
+  ['GET', '/api/agents'],
 ];
 
 // 仍然欠账的域：这些是真该有、但还没实现的，预期 501。
@@ -83,6 +85,15 @@ try {
       body: JSON.stringify({ event: 'app_boot' }),
     });
     check('POST /api/observability/event → 200', response.status === 200, `实际 ${response.status}`);
+  }
+
+  {
+    const stream = await fetch(`http://127.0.0.1:${PORT}/api/agents?stream=1`);
+    const contentType = stream.headers.get('content-type') ?? '';
+    const text = await stream.text();
+    const agentEvents = (text.match(/event: agent/g) ?? []).length;
+    check('GET /api/agents?stream=1 是 SSE 且至少 1 个 agent', contentType.includes('text/event-stream') && agentEvents >= 1, `agent 事件 ${agentEvents}`);
+    check('SSE 末尾有 done', text.includes('event: done'));
   }
 
   for (const path of EXPECT_501) {
