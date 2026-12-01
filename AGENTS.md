@@ -27,8 +27,6 @@
 | TD-85349048-f741-4c77-8842-43b37af0902a | M4 评审流程 Design Jury | 迁评审状态机、协议解析、打分与持久化；用上游 `__fixtures__/v1/` 回放，同 transcript 得同轮次、同分数、同终态即验收 | TL20261201T224500 |
 | TD-a60a1038-5450-4ba5-971c-6ce12dcbf7f0 | M5 Rust 后端影子并行 | 用 axum + sqlite 承接 daemon 的 HTTP/SSE，与 Node daemon 同请求双跑比对；一致率 100% 后再切换 | TL20261201T224500 |
 | TD-8e27ad34-84e0-4bed-afc6-f64923ca3918 | M6 前端瘦身 | Next.js 换成 Vite + React，重面板按需接 WASM；包体与常驻内存对比达标即验收 | TL20261201T224500 |
-| TD-c0a29991-b799-4eb9-970a-363d931e9da3 | TD-DOC 文档体系落地 | 建 `AGENTS.md`、`docs/Taolun.md`、`docs/Release.md`、`CHANGELOG`，并回填已有讨论与路线 | TL20261202T010000 |
-| TD-a99ebb2b-5bf2-4cbe-8480-de73c3b64b3b | TD-GIT 版本库初始化 | 本地 `git init`，`AGENTS.md` 与 `docs/` 全量入库，首次提交完成 | TL20261202T015000 |
 
 ### 已完成
 
@@ -40,7 +38,8 @@
 
 | TodoID | TodoName | TodoContent | TaolunID |
 | --- | --- | --- | --- |
-| — | — | — | — |
+| TD-c0a29991-b799-4eb9-970a-363d931e9da3 | TD-DOC 文档体系落地 | 建 `AGENTS.md`、`docs/Taolun.md`、`docs/Release.md`、`CHANGELOG`，并回填已有讨论与路线 | TL20261202T010000 |
+| TD-a99ebb2b-5bf2-4cbe-8480-de73c3b64b3b | TD-GIT 版本库初始化 | 本地 `git init`，`AGENTS.md` 与 `docs/` 全量入库，首次提交完成 | TL20261202T015000 |
 
 ## 2 讨论记录
 
@@ -102,5 +101,5 @@ TS 相关条款仅约束保留下来的 React 前端与 `.d.ts` 文件。
 ## 6 备注
 
 - `TaolunID`：时间戳格式唯一 ID，例如 `TL20261201T224500`，`TL` 为讨论前缀。
-- `TodoID`：`TD` + UUID，例如 `TD-65362cab-d42a-402a-923c-a44ceb5877b6`。
+- `TodoID`：`TD` + UUID，例如 `TD-xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx`（实际值见进度看板）。
 - 本文件与 `docs/` 均在版本库内，不写凭据。
