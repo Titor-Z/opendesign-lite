@@ -20,6 +20,12 @@
       "note": "项目详情；不存在 → 404 NOT_FOUND"
     },
     {
+      "path": "/api/projects/p1/conversations",
+      "method": "GET",
+      "implemented": true,
+      "note": "会话列表；最近更新在前，comment-anchor-* 会被隐藏"
+    },
+    {
       "path": "/api/projects/p1/critique/run1/artifact",
       "method": "GET",
       "implemented": true,

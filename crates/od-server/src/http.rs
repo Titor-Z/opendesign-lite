@@ -179,12 +179,52 @@ async fn get_project_handler(
     }
 }
 
+/// `GET /api/projects/:id/conversations`
+async fn list_conversations_handler(
+    State(state): State<Arc<AppState>>,
+    Path(id): Path<String>,
+) -> Response {
+    use crate::conversations::list_conversations;
+    use crate::projects::get_project;
+
+    let guard = state.db.lock().expect("数据库互斥量被毒化");
+    match get_project(&guard, id.trim()) {
+        Ok(None) => {
+            return (
+                StatusCode::NOT_FOUND,
+                axum::Json(json!({ "error": "project not found" })),
+            )
+                .into_response();
+        }
+        Err(_) => {
+            return (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                axum::Json(error_body("INTERNAL_ERROR", "store error")),
+            )
+                .into_response();
+        }
+        Ok(Some(_)) => {}
+    }
+    match list_conversations(&guard, id.trim()) {
+        Ok(rows) => axum::Json(json!({ "conversations": rows })).into_response(),
+        Err(_) => (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            axum::Json(error_body("INTERNAL_ERROR", "store error")),
+        )
+            .into_response(),
+    }
+}
+
 /// 把路由装到 `Router` 上，供测试与服务共用。
 pub fn router(state: Arc<AppState>) -> Router {
     Router::new()
         .route("/healthz", get(healthz))
         .route("/api/projects", get(list_projects_handler))
         .route("/api/projects/{id}", get(get_project_handler))
+        .route(
+            "/api/projects/{id}/conversations",
+            get(list_conversations_handler),
+        )
         .route(
             "/api/projects/{projectId}/critique/{runId}/artifact",
             get(critique_artifact),
@@ -271,11 +311,31 @@ mod tests {
     fn state(dir: &std::path::Path) -> Arc<AppState> {
         let connection = Connection::open_in_memory().expect("内存库");
         connection
-            .execute_batch("CREATE TABLE conversations (id TEXT PRIMARY KEY);")
-            .expect("父表");
-        connection
             .execute_batch(crate::projects::PROJECTS_SCHEMA)
             .expect("项目表");
+        connection
+            .execute_batch(
+                "CREATE TABLE IF NOT EXISTS conversations (
+                   id TEXT PRIMARY KEY,
+                   project_id TEXT NOT NULL,
+                   title TEXT,
+                   session_mode TEXT NOT NULL DEFAULT 'design',
+                   created_at INTEGER NOT NULL,
+                   updated_at INTEGER NOT NULL
+                 );
+                 CREATE TABLE IF NOT EXISTS messages (
+                   id TEXT PRIMARY KEY,
+                   conversation_id TEXT NOT NULL,
+                   role TEXT NOT NULL,
+                   content TEXT NOT NULL,
+                   events_json TEXT,
+                   run_status TEXT,
+                   started_at INTEGER,
+                   ended_at INTEGER,
+                   position INTEGER NOT NULL DEFAULT 0
+                 );",
+            )
+            .expect("消息表");
         init_schema(&connection).expect("建表");
         connection
             .execute(
@@ -317,6 +377,26 @@ mod tests {
         let status = response.status();
         let bytes = to_bytes(response.into_body(), 65536).await.expect("体");
         (status, bytes.to_vec())
+    }
+
+    #[tokio::test]
+    async fn lists_conversations_for_project() {
+        let dir = std::env::temp_dir().join("od-conversations");
+        std::fs::create_dir_all(&dir).expect("目录");
+        let app = router(state(&dir));
+        let (status, body) = call(app, "GET", "/api/projects/p1/conversations").await;
+        assert_eq!(status, StatusCode::OK);
+        let value: serde_json::Value = serde_json::from_slice(&body).expect("JSON");
+        assert!(value["conversations"].as_array().expect("数组").is_empty());
+    }
+
+    #[tokio::test]
+    async fn conversations_for_unknown_project_is_404() {
+        let dir = std::env::temp_dir().join("od-conversations-404");
+        std::fs::create_dir_all(&dir).expect("目录");
+        let app = router(state(&dir));
+        let (status, _) = call(app, "GET", "/api/projects/nope/conversations").await;
+        assert_eq!(status, StatusCode::NOT_FOUND);
     }
 
     #[tokio::test]
