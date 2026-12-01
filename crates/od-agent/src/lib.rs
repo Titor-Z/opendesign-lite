@@ -11,6 +11,7 @@
 use serde_json::{Map, Value, json};
 
 pub mod pi_events;
+pub mod runtime;
 
 /// 提示词怎么交给子进程。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

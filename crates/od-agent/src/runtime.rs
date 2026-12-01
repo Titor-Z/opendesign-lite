@@ -1,0 +1,124 @@
+//! 真正把 agent 子进程拉起来。
+//!
+//! 与上一层的分工：`pi_events` 只认字节，这里只认进程。两者都不碰 HTTP。
+//!
+//! Windows 注意：PATH 上的 `pi` 是 `.cmd` 壳，`Command` 直接跑它会失败。
+//! 我们按 `pi.cmd` 里的真实命令行去调 `node <pi-launcher.js>`；需要换路径时
+//! 用环境变量 `OD_PI_LAUNCHER` 覆盖（测试就是靠这个注入假 agent 的）。
+
+use std::io::{BufRead, BufReader, Write};
+use std::process::{Child, ChildStdout, Command, Stdio};
+use std::sync::mpsc::{Receiver, channel};
+
+use crate::RunOptions;
+use crate::pi_events::{PiEvent, map_event};
+
+/// 一个跑起来的 agent 会话。
+pub struct AgentSession {
+    /// 事件通道：子进程每吐一条协议事件就送一个。
+    pub events: Receiver<PiEvent>,
+    /// 租约：drop 时杀掉子进程，避免留下孤儿。
+    child: Child,
+}
+
+impl Drop for AgentSession {
+    fn drop(&mut self) {
+        let _ = self.child.kill();
+        let _ = self.child.wait();
+    }
+}
+
+/// 默认的 pi 启动入口（Windows 上是 launcher 脚本）。
+fn default_launcher() -> String {
+    if let Ok(override_path) = std::env::var("OD_PI_LAUNCHER") {
+        return override_path;
+    }
+    let home = std::env::var("USERPROFILE")
+        .or_else(|_| std::env::var("HOME"))
+        .unwrap_or_default();
+    format!("{home}/.pi/agent/bin/pi-launcher.js")
+}
+
+fn node_bin() -> String {
+    std::env::var("OD_NODE_BIN").unwrap_or_else(|_| "node".to_string())
+}
+
+/// 读 stdout，逐行映射成事件；读完了就关掉通道。
+fn pump(stdout: ChildStdout, sender: std::sync::mpsc::Sender<PiEvent>) {
+    let reader = BufReader::new(stdout);
+    for line in reader.lines() {
+        let Ok(line) = line else { break };
+        let line = line.trim();
+        if line.is_empty() {
+            continue;
+        }
+        let Ok(raw) = serde_json::from_str::<serde_json::Value>(line) else {
+            continue;
+        };
+        if let Some(event) = map_event(&raw)
+            && sender.send(event).is_err()
+        {
+            return;
+        }
+    }
+}
+
+/// 拉起 pi 并把提示词作为 RPC 命令送进去。
+pub fn spawn_pi(prompt: &str, options: &RunOptions) -> std::io::Result<AgentSession> {
+    let launcher = default_launcher();
+    let mut child = Command::new(node_bin())
+        .arg(&launcher)
+        .args(crate::pi_args(options))
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()?;
+
+    if let Some(stdin) = child.stdin.as_mut() {
+        // 字段名必须是 `message`（上游 session.ts 的 sendPromptCommand）。
+        let command =
+            crate::encode_rpc_command("1", "prompt", &serde_json::json!({ "message": prompt }));
+        stdin.write_all(command.as_bytes())?;
+        stdin.flush()?;
+    }
+
+    let stdout = child
+        .stdout
+        .take()
+        .ok_or_else(|| std::io::Error::other("子进程没有 stdout"))?;
+    let (sender, events) = channel();
+    std::thread::spawn(move || pump(stdout, sender));
+
+    Ok(AgentSession { events, child })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// 用假的 agent 脚本跑一次完整会话：不花额度、可重复。
+    #[test]
+    fn spawns_a_fake_agent_and_receives_events() {
+        let script =
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/fake-pi.mjs");
+        // SAFETY：测试内串行执行，仅设置进程内环境变量。
+        unsafe {
+            std::env::set_var("OD_PI_LAUNCHER", &script);
+        }
+        let session = spawn_pi("hello", &RunOptions::default()).expect("拉起假 agent");
+        let mut kinds = Vec::new();
+        for event in session.events.iter().take(8) {
+            kinds.push(match event {
+                PiEvent::AgentStarted => "agent_start",
+                PiEvent::TextDelta(_) => "text",
+                PiEvent::ThinkingDelta(_) => "thinking",
+                PiEvent::AgentEnded => "end",
+                PiEvent::Response { .. } => "response",
+                _ => "other",
+            });
+        }
+        assert!(kinds.contains(&"response"), "实际：{kinds:?}");
+        assert!(kinds.contains(&"text"), "实际：{kinds:?}");
+        assert!(kinds.contains(&"end"), "实际：{kinds:?}");
+    }
+}

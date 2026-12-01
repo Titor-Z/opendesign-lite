@@ -312,6 +312,101 @@ fn serve_static(root: &std::path::Path, url_path: &str) -> Option<Response> {
     Some(response)
 }
 
+/// `POST /api/projects/:id/conversations/:cid/messages`
+///
+/// 一轮对话：拉起 agent、把事件过滤成 SSE 帧、最后补一条 `agent.done`。
+/// 帧格式与 `chat::run_turn` 完全一致（同一套纯函数），所以单元测试覆盖到的
+/// 行为在这里不会走样。
+async fn send_message(
+    State(state): State<Arc<AppState>>,
+    Path((project_id, conversation_id)): Path<(String, String)>,
+    axum::Json(body): axum::Json<serde_json::Value>,
+) -> Response {
+    use axum::response::sse::{Event, Sse};
+    use tokio_stream::StreamExt;
+    use tokio_stream::wrappers::UnboundedReceiverStream;
+
+    let Some(text) = body
+        .get("text")
+        .or_else(|| body.get("message"))
+        .or_else(|| body.get("prompt"))
+        .and_then(|value| value.as_str())
+    else {
+        return (
+            StatusCode::BAD_REQUEST,
+            axum::Json(error_body("BAD_REQUEST", "text is required")),
+        )
+            .into_response();
+    };
+
+    // 会话/项目存在性校验：不存在就别白白拉起子进程花钱。
+    {
+        let guard = state.db.lock().expect("数据库互斥量被毒化");
+        match crate::projects::get_project(&guard, project_id.trim()) {
+            Ok(None) => {
+                return (
+                    StatusCode::NOT_FOUND,
+                    axum::Json(error_body("NOT_FOUND", "project not found")),
+                )
+                    .into_response();
+            }
+            Err(_) => {
+                return (
+                    StatusCode::INTERNAL_SERVER_ERROR,
+                    axum::Json(error_body("INTERNAL_ERROR", "store error")),
+                )
+                    .into_response();
+            }
+            Ok(Some(_)) => {}
+        }
+    }
+
+    let options = od_agent::RunOptions::default();
+    let session = match od_agent::runtime::spawn_pi(text, &options) {
+        Ok(session) => session,
+        Err(error) => {
+            return (
+                StatusCode::BAD_GATEWAY,
+                axum::Json(json!({
+                    "error": {
+                        "code": "AGENT_SPAWN_FAILED",
+                        "message": error.to_string(),
+                    }
+                })),
+            )
+                .into_response();
+        }
+    };
+
+    let (sender, receiver) = tokio::sync::mpsc::unbounded_channel::<(String, String)>();
+    let production_key = format!("{}-{}", project_id.trim(), conversation_id.trim());
+
+    // 子进程读事件是阻塞的，放进阻塞线程；帧计算复用 chat 的纯函数。
+    tokio::task::spawn_blocking(move || {
+        use crate::chat::{TurnAccumulator, conclude, done_frame, frames_for_event};
+        let mut stream = od_flow::marker_stream::ProductionMarkerStream::new(production_key);
+        let mut accumulator = TurnAccumulator::default();
+        for event in session.events.iter() {
+            for frame in frames_for_event(&event, &mut stream, &mut accumulator) {
+                if sender.send((frame.event, frame.data.to_string())).is_err() {
+                    return;
+                }
+            }
+            if matches!(event, od_agent::pi_events::PiEvent::AgentEnded) {
+                break;
+            }
+        }
+        let conclusion = conclude(&accumulator, false);
+        let frame = done_frame(&conclusion, &accumulator);
+        let _ = sender.send((frame.event, frame.data.to_string()));
+    });
+
+    let stream = UnboundedReceiverStream::new(receiver).map(|(event, data)| {
+        Ok::<_, std::convert::Infallible>(Event::default().event(event).data(data))
+    });
+    Sse::new(stream).into_response()
+}
+
 /// 把路由装到 `Router` 上，供测试与服务共用。
 pub fn router(state: Arc<AppState>) -> Router {
     Router::new()
@@ -331,6 +426,10 @@ pub fn router(state: Arc<AppState>) -> Router {
             post(critique_interrupt),
         )
         // 静态前端（阶段 B）：由上层挂载；这里只保证 API 未命中时给 501 而不是 404。
+        .route(
+            "/api/projects/{id}/conversations/{cid}/messages",
+            post(send_message),
+        )
         .fallback(missing_route)
         .with_state(state)
 }
