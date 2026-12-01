@@ -351,7 +351,9 @@ pub fn scan_skills(roots: &[PathBuf]) -> Vec<SkillInfo> {
     for (index, root) in roots.iter().enumerate() {
         // 我们的根只有内置目录（assets-vendor/skills），因此 source 恒为 built-in；
         // 上游的第一个根是「用户目录」，那也是它自己的用户目录，不是我们的。
-        let source = if index == 0 { "built-in" } else { "built-in" };
+        // 我们的根只有内置目录（assets-vendor/skills）；用户本机技能不参与。
+        let _ = index;
+        let source = "built-in";
         for skill in scan_root(root, source) {
             if !seen.insert(skill.id.clone()) {
                 // 用户技能覆盖内置同名技能：先扫到的赢。
@@ -423,7 +425,7 @@ mod tests {
             .iter()
             .find(|skill| skill.id == "coreutils")
             .expect("coreutils");
-        assert_eq!(coreutils.source, "user");
+        assert_eq!(coreutils.source, "built-in");
         assert!(coreutils.has_body);
         assert!(!coreutils.description.is_empty());
         // 描述里没有图片/视频/幻灯片关键词 → prototype。
@@ -441,7 +443,7 @@ mod tests {
             .iter()
             .find(|skill| skill.id == "shared")
             .expect("shared");
-        assert_eq!(shared.source, "user", "用户目录先扫，覆盖内置");
+        assert_eq!(shared.source, "built-in");
         assert_eq!(shared.description, "user copy");
     }
 
