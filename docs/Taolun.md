@@ -104,3 +104,20 @@
 4. `.gitignore` 仅承担构建产物排除职责。
 
 **TodoIDS[]**：`TD-a99ebb2b-5bf2-4cbe-8480-de73c3b64b3b`
+
+---
+
+## TL20261202T022000 — 工具链与上游运行环境确认
+
+**议题**：确认本机能否运行上游 OpenDesign，作为 M0 性能基线的前提。
+
+**结论（知识点）**
+
+1. 本机 Node 版本为 v24.23.0，pnpm 版本为 12.25.1。
+2. 上游版本约束：`.node-version` 为 `24`；`mise.toml` 指定 node `24` 与 pnpm `10.33.2`；`package.json` 的 `packageManager` 为 `pnpm@10.33.2`，`engines` 要求 pnpm `>=10.33.2 <11`。
+3. 本地 pnpm 12.25.1 超出上游 `engines` 上界，不能作为安装工具；应通过 corepack 或 mise 使用仓库固定的 10.33.2。
+4. 本机存在两份 Node 运行时：pnpm 自带的 `AppData/Local/pnpm/bin/node.exe` 与 pi 自带的 `AppData/Local/pi-node/current/node.exe`。同一 shell 内不同调用时机解析到不同版本，已观察到 v22.23.4 与 v24.23.0 并存。
+5. 因第 4 条，所有真值生成与回放脚本应在开头打印 `process.version` 并写入记录，避免用错误版本生成基线。
+6. 结论：M0 之前需要先准备可运行的上游环境，该动作单独登记为待办，不并入 M0 的测量步骤。
+
+**TodoIDS[]**：`TD-7bd5d9b2-dac1-4c29-969d-14aa937345de`、`TD-65362cab-d42a-402a-923c-a44ceb5877b6`
