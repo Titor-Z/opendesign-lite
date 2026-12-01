@@ -19,6 +19,15 @@ pub const SSE_HEADERS: [(&str, &str); 3] = [
     ("connection", "keep-alive"),
 ];
 
+/// 一帧待发送的事件。
+#[derive(Debug, Clone, PartialEq)]
+pub struct SseFrame {
+    /// 事件名。
+    pub event: String,
+    /// 载荷。
+    pub data: serde_json::Value,
+}
+
 /// 编码一帧。
 ///
 /// JSON 里的换行会被 `serde_json` 转义成 `\n`，因此 `data:` 行恒为一行；

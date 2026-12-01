@@ -389,6 +389,8 @@ name = "od-server"
 version = "0.1.0"
 dependencies = [
  "axum",
+ "od-agent",
+ "od-flow",
  "od-shell",
  "od-verify",
  "rusqlite",
