@@ -2,6 +2,7 @@
 //!
 //! 能力层归属与验收条目见 `rust/MAP.md` 与 `rust/ACCEPTANCE.md`。
 
+pub mod app_info;
 pub mod artifact;
 pub mod chat;
 pub mod conversations;

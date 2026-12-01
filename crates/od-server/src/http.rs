@@ -62,6 +62,27 @@ fn error_body(code: &str, message: &str) -> serde_json::Value {
     json!({ "error": { "code": code, "message": message } })
 }
 
+/// `GET /api/version`
+async fn version() -> Response {
+    let info = crate::app_info::resolve_version_from_env();
+    let mut response = axum::Json(crate::app_info::version_body(&info)).into_response();
+    // 上游明确不可缓存：同一个 URL 在不同 daemon 后面会给出不同能力。
+    if let Ok(value) = HeaderValue::from_str("no-store") {
+        response.headers_mut().insert(header::CACHE_CONTROL, value);
+    }
+    response
+}
+
+/// `GET /api/health`
+async fn api_health() -> Response {
+    let info = crate::app_info::resolve_version_from_env();
+    let mut response = axum::Json(crate::app_info::health_body(&info)).into_response();
+    if let Ok(value) = HeaderValue::from_str("no-store") {
+        response.headers_mut().insert(header::CACHE_CONTROL, value);
+    }
+    response
+}
+
 /// `GET /healthz`
 async fn healthz() -> Response {
     axum::Json(json!({ "ok": true })).into_response()
@@ -510,6 +531,8 @@ async fn send_message(
 pub fn router(state: Arc<AppState>) -> Router {
     Router::new()
         .route("/healthz", get(healthz))
+        .route("/api/version", get(version))
+        .route("/api/health", get(api_health))
         .route("/api/projects", get(list_projects_handler))
         .route("/api/projects/{id}", get(get_project_handler))
         .route(
