@@ -1,0 +1,4 @@
+/target
+/parity/*.xml
+/parity/*.txt
+/parity/*.err

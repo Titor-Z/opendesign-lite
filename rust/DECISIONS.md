@@ -1,0 +1,121 @@
+# Decisions
+
+> 进度真相源为根 `AGENTS.md`。本文件只存决策档案（ADR），不承担进度登记职责。
+
+ADR 按顺序编号，永不重排；决定改了写新的 ADR 作废旧的。
+
+## ADR-001: 目标是把 OpenDesign 重写成纯 Rust，上游只做参考
+
+Status: accepted (2026-12-01)
+
+Context: OpenDesign（`D:/open-design`，v0.27.3）在旧笔记本上是性能负担。
+用户要的是同一套产品行为，用 Rust 重写后跑得动。
+`rust-anything analyze D:/open-design --whole-app` 给出 484 个单元、773k 行 TS、
+220 ready / 209 caution / 13 blocked / 42 keep。
+
+Decision: 以上游为唯一真值来源，逐单元迁移到 Rust；不并行维护两套实现语义。
+
+Consequences: 任何「更优雅」但不等于上游行为的实现都要先当 bug；
+上游改动要通过重新生成 golden 来发现，靠 benchmark 说服人。
+
+## ADR-002: 范围分两步 —— 先 OD Next 主链，再 Design Jury
+
+Status: accepted (2026-12-01)
+
+Context: 上游有两个零耦合的子系统：
+- OD Next 主链（`packages/contracts/src/prompts/od-next-strategy.ts`）——
+  plan → 自动 production → ship-on-write；它用
+  `FORBIDDEN_POST_BUILD_SEMANTICS` 明令禁止后置评审，stage 契约锁死
+  `discovery → plan → generate`。
+- Design Jury / Critique Theater（`apps/daemon/src/critique/`，3482 行）——
+  多评委面板、maxRounds、scoreThreshold、`<CRITIQUE_RUN>/<PANELIST>/<SHIP>` 协议、
+  SQLite 持久化、conformance ratchet。它是独立 feature，不在主链里。
+
+Decision: 先把 OD Next 主链接到字节等价（`opendesign-lite` 现有代码就是这个单元），
+再把 Design Jury 作为第二个独立单元迁。两者不混在一个 `gate` 里。
+
+Consequences: 「review/审查」不是主链的一部分，任何把它塞进 production 轮的想法
+都会破坏上游主链行为。
+
+## ADR-003: 等价标准是 prompt 字节级一致
+
+Status: accepted (2026-12-01)
+
+Context: prompt 是发给模型的东西，一个字符变了模型行为就可能变。
+上一版只对齐了 `assemble-prompt --head 1` 一行，于是残留 5 处差异没被发现。
+
+Decision: `assemble-prompt` 输出必须与上游 `serializeOdNextPromptBundleV2` 逐字节相同
+（含无尾换行）；生产轮消息必须与 `composeOdNextMarkerProductionTurn` 逐字节相同。
+验证方式见 DECISIONS 末尾「怎么验」。
+
+Consequences: CLI 的「输出末尾加换行」惯例在这里被覆盖；
+`--snapshot` 必须可传，否则 `applied_snapshot` 永远不等于上游。
+
+## ADR-004: 真值来自跑起来的上游，不是抄源码
+
+Status: accepted (2026-12-01)
+
+Context: 手抄常量会产生漂移（上一版 `strategy_version` 抄成了 task profile 的版本，
+comment-identity 指令整段是旧文案，`<od-next-step>`/`<od-artifact-focus>` 标签名根本不存在）。
+
+Decision: 用 `parity/` 里的脚本从上游源码生成 golden，再 diff：
+- `parity/extract-assets.mjs` —— 拷贝随 prompt 一起发布的资产
+- `parity/extract-contracts.mjs` —— 拷贝 continuation 轮需要的 contracts 模块
+- `parity/harness.ts` —— 打印上游 plan 轮 bundle
+- `parity/turn-harness.ts` —— 打印上游生产轮（host protocol + request turn + cold bundle）
+Node 需要 `--experimental-transform-types`（`--experimental-strip-types` 挂在
+`canonical-xml.ts` 的参数属性上）。
+
+Consequences: 上游 `node_modules` 未安装、本机 Node 22 而 `engines` 要求 24，
+`app record`/`app replay` 这条更强的路径暂时用不了；先靠 parity 脚本 + trycmd case。
+
+## ADR-005: 设计规范与审查按波次纳入
+
+Status: accepted (2026-12-01)
+
+Context: 「设计规范」分散在三处：`craft/` 13 条（`apps/daemon/src/craft.ts` 按 skill
+声明注入）、`design-systems/` 154 套 DESIGN.md、`plugins/_official/atoms/` 13 个 skill。
+
+Decision: 波次为 craft → design-systems 选择器 → atoms（含 critique-theater）。
+
+Consequences: `craft.ts` 在 analyze 的 start_here 里排第 3（73 行、2 个测试、readiness 98），
+是天然的第一个真迁移单元。
+
+## ADR-006: 移植代码放在独立仓库 `D:/opendesign-lite`，不放进上游 `rust/`
+
+Status: superseded-by: 无（记录性偏离）
+
+Context: `rust-anything` 的 whole-app 流程默认移植产物在 `<原仓库>/rust/`
+（`MAP.md`、`DECISIONS.md`、单元 crate、`app/` crate）。本项目的原仓库是上游
+`D:/open-design`，它会随上游更新而变动，把移植产物写进去会污染参考基线。
+
+Decision: 移植产物留在 `D:/opendesign-lite`，`rust/` 子目录承载 `MAP.md`、
+`DECISIONS.md`、`ANALYZE.md`、`research/`。离开默认布局是已知偏离。
+
+Consequences: `rust-anything map --write`、`app wire` 这类假设产物在原仓库内的命令
+不能直接用，需要显式路径或手工维护 map。
+
+## 怎么验（可复制）
+
+```powershell
+cd D:\opendesign-lite\parity
+node extract-assets.mjs
+node extract-contracts.mjs
+
+# plan 轮 bundle
+node --experimental-transform-types harness.ts `
+  --brief "Build a one-page landing page for a coffee shop." --profile prototype `
+  --key 5e819e50c013db87 --snapshot 11111111-1111-4111-8111-111111111111 > up.xml
+..\target\debug\opendesign-lite.exe assemble-prompt --profile prototype `
+  --brief "Build a one-page landing page for a coffee shop." --key 5e819e50c013db87 `
+  --snapshot 11111111-1111-4111-8111-111111111111 > rust.xml
+diff up.xml rust.xml
+
+# 生产轮消息
+node --experimental-transform-types turn-harness.ts --key 5e819e50c013db87 `
+  --task task-execution-1 --index 1 --bundle up.xml --plan plan.md > turns.txt
+..\target\debug\opendesign-lite.exe compose-production-turn --key 5e819e50c013db87 `
+  --task task-execution-1 --index 1 > rust-turn.txt
+```
+
+2026-12-01 两组 diff 均为空（plan 轮 87027 字节，生产轮 7213 字节）。

@@ -1,0 +1,4 @@
+bin.name = "opendesign-lite"
+args = ["check-marker", "--key", "5e819e50c013db87", "--text", "\u521b\u5efa `index.html`<od-production-ready key=\"5e819e50c013db87\" />"]
+status.code = 0
+fs.sandbox = true

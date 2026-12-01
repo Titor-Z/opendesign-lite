@@ -1,0 +1,106 @@
+# AGENTS.md
+
+本文件是项目的主控文档：进度看板、认知修正、开发规范、备注。讨论记录在
+`docs/Taolun.md`，发布记录在 `docs/Release.md`。
+
+## 开发流程（固定四步）
+
+1. 每次开发前，先把本轮讨论按格式写入 `docs/Taolun.md`，取得新的 `TaolunID`。
+2. 把本轮计划的待办写入下方【计划中】，`TaolunID` 指向第 1 步的记录。
+3. 任务完成后，把条目从【计划中】移入【已完成】。
+4. 经验证与测试、发版前，把条目从【已完成】移入【已发布】，同时更新
+   `CHANGELOG` 与 `docs/Release.md`。
+
+## 1 进度看板
+
+列固定为：`TodoID | TodoName | TodoContent | TaolunID`。
+`TodoContent` 写明"做什么 + 验收条件"。
+
+### 计划中
+
+| TodoID | TodoName | TodoContent | TaolunID |
+| --- | --- | --- | --- |
+| TD-65362cab-d42a-402a-923c-a44ceb5877b6 | M0 性能基线量化 | 在老笔记本上测冷启动秒数、空项目常驻内存、打开已有项目秒数三项数字，与上游 `556ccc524a` 一并记录；三项数字齐全即验收 | TL20261201T224500 |
+| TD-384a1b3c-c46a-460f-a027-78e5f4cc378a | M1 Tauri 换壳 | 用 Tauri 2 加载前端静态导出，去掉 Electron 主进程与 Next SSR 进程；界面代码不改；上游 Playwright e2e 子集通过即验收 | TL20261201T224500 |
+| TD-3ea459b1-82e8-4d17-a95d-d391d76f3fa3 | M2 核心库 od-core | 把提示词渲染、skill/atom/场景加载、craft 规范注入、设计系统选择做成无 IO 的 Rust 库，JSON 进 JSON 出；与上游逐字节一致即验收 | TL20261201T224500 |
+| TD-991e3823-a9c2-421d-bc7e-854c637797d6 | M3 设计流程状态机 | 迁 discovery→plan→generate 与 marker 结算、冷启动续跑、run 注册表；顺境与逆境（无 marker、提问、中断）逐条一致即验收 | TL20261201T224500 |
+| TD-85349048-f741-4c77-8842-43b37af0902a | M4 评审流程 Design Jury | 迁评审状态机、协议解析、打分与持久化；用上游 `__fixtures__/v1/` 回放，同 transcript 得同轮次、同分数、同终态即验收 | TL20261201T224500 |
+| TD-a60a1038-5450-4ba5-971c-6ce12dcbf7f0 | M5 Rust 后端影子并行 | 用 axum + sqlite 承接 daemon 的 HTTP/SSE，与 Node daemon 同请求双跑比对；一致率 100% 后再切换 | TL20261201T224500 |
+| TD-8e27ad34-84e0-4bed-afc6-f64923ca3918 | M6 前端瘦身 | Next.js 换成 Vite + React，重面板按需接 WASM；包体与常驻内存对比达标即验收 | TL20261201T224500 |
+| TD-c0a29991-b799-4eb9-970a-363d931e9da3 | TD-DOC 文档体系落地 | 建 `AGENTS.md`、`docs/Taolun.md`、`docs/Release.md`、`CHANGELOG`，并回填已有讨论与路线 | TL20261202T010000 |
+| TD-a99ebb2b-5bf2-4cbe-8480-de73c3b64b3b | TD-GIT 版本库初始化 | 本地 `git init`，`AGENTS.md` 与 `docs/` 全量入库，首次提交完成 | TL20261202T015000 |
+
+### 已完成
+
+| TodoID | TodoName | TodoContent | TaolunID |
+| --- | --- | --- | --- |
+| — | — | — | — |
+
+### 已发布
+
+| TodoID | TodoName | TodoContent | TaolunID |
+| --- | --- | --- | --- |
+| — | — | — | — |
+
+## 2 讨论记录
+
+位置：`docs/Taolun.md`。每条记录含一个 `TaolunID`，并携带 `TodoIDS[]` 与本轮计划互相追溯。
+讨论未记录不得开工。
+
+## 3 认知修正
+
+列固定为：`技术方向 | 版本号 | 认知纠正 | TaolunID`。陈述句、知识点式、去情绪词。
+
+| 技术方向 | 版本号 | 认知纠正 | TaolunID |
+| --- | --- | --- | --- |
+| TypeScript / OpenDesign 提示词 | 0.27.3 | 用 `assemble-prompt --head 1` 只比对首行，无法发现属性名、版本号、指令正文的漂移；核对提示词必须整段逐字节 diff。 | TL20261201T214000 |
+| TypeScript / OpenDesign 提示词 | 0.27.3 | 手抄上游常量会产生静默漂移：`strategy_version` 被抄成 task profile 的版本号，comment-identity 指令整段为旧文案，`<od-next-step>`、`<od-artifact-focus>` 两个标签名在上游并不存在。真值必须由上游代码生成。 | TL20261201T214000 |
+| TypeScript / OpenDesign 生产轮 | 0.27.3 | 生产轮不是裸文本，而是 `<open_design_request_turn schema="open-design.od-next-request-turn/v1">` 信封，payload 为固定续跑指令 + 每轮 host protocol；继续靠同一个 native session 承载上下文，不把计划正文拼回消息。 | TL20261201T214000 |
+| TypeScript / OpenDesign 主链 | 0.27.3 | OD Next 主链用 `FORBIDDEN_POST_BUILD_SEMANTICS` 显式禁止后置评审，stage 契约固定为 discovery、plan、generate 三段；"自动审查"属于独立的 Design Jury 子系统，两者不耦合。 | TL20261201T220000 |
+| Electron / Next.js | Electron 41.3.0、Next.js（`apps/web`） | 打包版走 `OD_WEB_OUTPUT_MODE=server`，即独立的 Next SSR sidecar 进程；非打包版本身支持静态导出 `apps/web/out`。启动慢的主因是 Electron + Next 服务 + Node daemon 三进程叠加，与核心逻辑无关。 | TL20261201T221500 |
+| Node / rust-anything | — | rust-anything 提供取真值、逐单元对照、性能对比三种能力，属于工具；项目目标由项目初衷决定，不因工具目录规范或审批流程而调整。 | TL20261201T220000 |
+| 工程流程 | — | 只保留一份进度真相源：进度以根 `AGENTS.md` 为准，`rust/MAP.md` 与 `rust/DECISIONS.md` 降级为工具产物与决策档案。 | TL20261202T010000 |
+
+超过 20 条时拆到 `docs/Pitfalls.md`，本文件保留指针。
+
+## 4 开发规范
+
+- 尽量使用 OOP 面向对象的模式来设计模块、拆分模块，同时融入编程界的设计模式来做架构
+- 如果有需要使用 MVC 的地方，则优先使用 MVC，如果不涉及 MVC，则使用第 1 条的方式
+- 如果使用 TypeScript 语言，则使用 TS 的 class 来做面向对象
+- 如果使用 JS，请优先考虑使用 TS；如不建议，则使用 ESNext 语法 + Class 实现 OOP 设计
+- 如果可以使用 switch，就不要使用多余的 if else
+- 如果可以使用三元运算，就不要使用 if else
+- 遇到 if true 这样的场景，优先使用 if (else) 来做流程分断
+- 循环语句不应嵌套多层，最多 2 层，超出则拆分成函数压缩层级
+- 命名要有实际意义，不要定义多余无用的变量和常量
+- 每个类、变量、函数要加入中文注释
+- 决不允许使用中文来命名函数、变量等关键字（红线）
+- 能作为公共函数、公共类、公共方法的能力应单独抽离，便于其他模块复用与后续打包成工具包
+- 写代码要具备架构师思维，站在全局角度设计模块与衔接
+- 写文档要站在产品经理的角度，用普通人都能听懂的文案
+- 做 UI 要站在 UI 设计师的角度考虑审美、交互、配色
+- 生成的代码要有良好的人类可阅读性，复杂繁琐则推倒重来
+- TS 项目应根据情况编写 `.d.ts`，写清每个字段含义、每个模块职责、每个流程控制的原因
+- 发布 npm 包时忽略 test 等与源码、readme 无关的文件
+- `AGENTS.md` 与 `docs/` 全部纳入版本库；对外发布时不得包含密钥、令牌等凭据
+- 上传 GitHub 优先使用本地 `gh` 命令行工具；通过 GitHub 发布到 NPM 时，在 Github Tokens 中配置 NPM Token
+- 避免不必要的辅助标签与说明，让布局本身发挥解释作用
+
+### Rust 语境映射
+
+Rust 无 class：用 `struct + impl + trait` 表达 OOP，trait 承担接口与多态，组合优先于继承。
+`switch` 对应 `match`；"能用三元就不用 if else" 在 Rust 中是 `if/else` 表达式。
+"公共能力独立模块" 对应拆成独立 crate 或独立 `mod`，对外只暴露稳定接口。
+中文注释、禁止中文标识符、命名有意义、循环不超过 2 层，原样适用。
+TS 相关条款仅约束保留下来的 React 前端与 `.d.ts` 文件。
+
+## 5 发布记录
+
+位置：`docs/Release.md`，版本号倒序，每条含 `TodoLists[]` 聚合。`CHANGELOG` 只保留最新版本。
+
+## 6 备注
+
+- `TaolunID`：时间戳格式唯一 ID，例如 `TL20261201T224500`，`TL` 为讨论前缀。
+- `TodoID`：`TD` + UUID，例如 `TD-65362cab-d42a-402a-923c-a44ceb5877b6`。
+- 本文件与 `docs/` 均在版本库内，不写凭据。

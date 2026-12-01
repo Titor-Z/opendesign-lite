@@ -1,0 +1,106 @@
+# 讨论记录
+
+会议记录员口吻：陈述句、知识点式、重点提炼，剔除情感语句与语气词。
+每条记录含 `TaolunID` 与 `TodoIDS[]`，与 `AGENTS.md` 进度看板互相追溯。
+
+---
+
+## TL20261201T214000 — M2 是否对齐上游
+
+**议题**：判断既有 `opendesign-lite` 的里程碑 2（plan → 自动 production）是否与 OpenDesign 上游一致。
+
+**结论（知识点）**
+
+1. 上游仓库确实存在于 `D:/open-design`，版本 0.27.3，commit `556ccc524a`。此前"上游不存在"的判断源于路径写法错误。
+2. 对齐检查必须整段逐字节比对。仅比对 `assemble-prompt --head 1` 的首行会漏掉属性名、版本号与指令正文的漂移。
+3. 实测出 6 处差异：`skill_name` 使用连字符而非下划线；`strategy_version` 误用 task profile 的版本号；comment-identity 指令为旧文案；bundle 尾部多一个换行；`applied_snapshot` 固定为 nil UUID 且无入参；生产轮为裸文本而非 request-turn 信封。
+4. 生产轮的真实形态是 `<open_design_request_turn schema="open-design.od-next-request-turn/v1" stage="production" task_run_index="N">`，payload 为固定续跑指令加每轮 host protocol；上下文由同一个 native session 承载，不把计划正文拼回消息。
+5. 每轮 host protocol 的真实标签为 `<od-done>`、`<od-next>`、`<od-focus>`；既有的 `<od-next-step>`、`<od-artifact-focus path="…">` 在上游不存在。`od-focus` 的语义属性为 `open` 与 `show`。
+6. 修复后，plan 轮 bundle 为 87027 字节、生产轮消息为 7213 字节，与上游输出 diff 为空。
+7. 真值生成需 `node --experimental-transform-types`；`--experimental-strip-types` 在 `canonical-xml.ts` 的参数属性处失败。
+
+**TodoIDS[]**：`TD-3ea459b1-82e8-4d17-a95d-d391d76f3fa3`、`TD-991e3823-a9c2-421d-bc7e-854c637797d6`
+
+---
+
+## TL20261201T220000 — 项目初衷与范围校准
+
+**议题**：确认项目目标与工具定位，纠正执行方向。
+
+**结论（知识点）**
+
+1. 项目初衷：用 Rust 重写 OpenDesign，以提升性能，使其可在老笔记本上运行；桌面壳用 Tauri 替换原有框架；能以 Rust 实现的部分优先用 Rust。
+2. 项目核心由四部分组成：提示词、skill（含设计规范）、内部设计流程、评审流程。核心决定产出质量，且与所使用的模型无关。
+3. 核心等价优先于代码风格；界面外观改动的价值低于核心行为一致性。
+4. OpenDesign 主链用 `FORBIDDEN_POST_BUILD_SEMANTICS` 显式禁止后置评审，stage 契约固定为 discovery、plan、generate 三段，"写完即交付"。
+5. 评审能力属于独立子系统 Design Jury（`apps/daemon/src/critique/`，3482 行），与主链零耦合。若把评审塞进 production 轮，会破坏主链行为。
+6. rust-anything 是工具，提供三种能力：从上游取真值、逐单元对照、性能前后对比。项目目标不因工具的目录规范或审批流程而改变。
+
+**TodoIDS[]**：`TD-3ea459b1-82e8-4d17-a95d-d391d76f3fa3`、`TD-991e3823-a9c2-421d-bc7e-854c637797d6`、`TD-85349048-f741-4c77-8842-43b37af0902a`
+
+---
+
+## TL20261201T221500 — 上游架构测绘
+
+**议题**：测绘 OpenDesign 的技术分层与代码规模，定位性能瓶颈。
+
+**结论（知识点）**
+
+1. 分层与规模：桌面壳 Electron 41.3.0，39 文件 1.7 万行；Web UI Next.js + React，786 文件 46.3 万行；daemon 为 Node + HTTP/SSE + SQLite，787 文件 31.2 万行；核心 `packages/contracts/src` 169 文件 4.2 万行，另有 154 套设计系统、13 个 atom、15 个场景。
+2. 仓库内不存在 Tauri 配置。
+3. 打包分发形态有三类：源码开发（daemon + web sidecar + Electron）、打包桌面/无头（`apps/packaged`）、容器或 daemon 单进程（托管 `apps/web/out` 静态导出）。
+4. `apps/web/next.config.ts` 在非 server 模式下启用静态导出；打包桌面版选择 `OD_WEB_OUTPUT_MODE=server`，即引入独立的 Next SSR sidecar 进程。
+5. 启动开销来自三进程叠加：Electron 主进程、Web sidecar、Node daemon。该开销与核心逻辑无关，可在不动核心、不动界面的前提下先削减。
+6. 仓库自带 Playwright e2e 与 vitest 测试，可作为换壳后的功能回归基线。
+
+**TodoIDS[]**：`TD-65362cab-d42a-402a-923c-a44ceb5877b6`、`TD-384a1b3c-c46a-460f-a027-78e5f4cc378a`
+
+---
+
+## TL20261201T224500 — 迁移路线与优先级
+
+**议题**：确定迁移阶段顺序、验收标准与风险控制方式。
+
+**结论（知识点）**
+
+1. 阶段顺序：M0 量化基线；M1 Tauri 换壳；M2 核心库 od-core；M3 设计流程状态机；M4 评审流程 Design Jury；M5 Rust 后端影子并行；M6 前端瘦身。
+2. 排期理由：M1 的收益在一周内可测；M2 至 M4 承载核心等价，是长期工作；M5 与 M6 为收尾。
+3. 每阶段设两道闸：行为闸（与上游真值 diff 全绿）与性能闸（M0 的三项数字不得变差）。改进手感但破坏一致性者回退。
+4. 状态机迁移的重点在异常路径：计划未产出 marker、计划中向用户提问、回合被中断、native session 不可用时的冷启动续跑。重复顺境不构成验收。
+5. 后端替换采用影子并行：同一请求同时发往 Node daemon 与 Rust daemon 并比对响应，一致率达到 100% 后再切换，不做整体替换。
+6. 前端瘦身的技术前提是非打包版本身已支持静态导出，SSR 并非产品必需。
+
+**TodoIDS[]**：`TD-65362cab-d42a-402a-923c-a44ceb5877b6`、`TD-384a1b3c-c46a-460f-a027-78e5f4cc378a`、`TD-3ea459b1-82e8-4d17-a95d-d391d76f3fa3`、`TD-991e3823-a9c2-421d-bc7e-854c637797d6`、`TD-85349048-f741-4c77-8842-43b37af0902a`、`TD-a60a1038-5450-4ba5-971c-6ce12dcbf7f0`、`TD-8e27ad34-84e0-4bed-afc6-f64923ca3918`
+
+---
+
+## TL20261202T010000 — 工程规范与文档体系
+
+**议题**：确立项目文档结构、开发规范与进度追踪机制。
+
+**结论（知识点）**
+
+1. 主控文档为根 `AGENTS.md`，承载进度看板、讨论记录指针、认知修正、开发规范、发布记录指针、备注六节。
+2. 讨论记录写在 `docs/Taolun.md`；发布记录写在 `docs/Release.md`；`CHANGELOG` 只保留最新版本。
+3. 标识规则：`TaolunID` 为 `TL` 加时间戳，格式 `yyyyMMdd'T'HHmmss`；`TodoID` 为 `TD` 加 UUID。
+4. 开发流程固定四步：先写讨论记录、再进计划中、完成后进已完成、验证并发版前进入已发布。
+5. 开发规范共 21 条，其中中文注释、禁止中文标识符、公共能力独立模块为硬性要求；Rust 语境下以 `struct + impl + trait` 表达 OOP，以 `match` 表达 switch。
+6. 进度只保留一份真相源。`rust/MAP.md` 与 `rust/DECISIONS.md` 保留为 rust-anything 工具产物与决策档案，并加指针指向 `AGENTS.md`。
+7. 存在的偏离：既有 `rust/` 目录布局与 rust-anything 默认的"移植产物置于原仓库 `rust/` 之下"不同，原因是上游仓库作为只读参照基线不宜写入。
+
+**TodoIDS[]**：`TD-c0a29991-b799-4eb9-970a-363d931e9da3`
+
+---
+
+## TL20261202T015000 — 文档入库决定
+
+**议题**：确定 `AGENTS.md` 与 `docs/` 是否纳入版本库。
+
+**结论（知识点）**
+
+1. `AGENTS.md` 与 `docs/` 全量纳入版本库，不做忽略处理。
+2. 因入库，文档内不得写入密钥、令牌等凭据，私有路径凭据同样不得写入。
+3. 既有规范中"`AGENTS.md` 不应上传 GitHub"一条，按本条讨论作废处理；对外发布时改用公开仓排除的方式控制可见性，而非在本地忽略。
+4. `.gitignore` 仅承担构建产物排除职责。
+
+**TodoIDS[]**：`TD-a99ebb2b-5bf2-4cbe-8480-de73c3b64b3b`

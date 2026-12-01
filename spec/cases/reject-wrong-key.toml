@@ -1,0 +1,4 @@
+bin.name = "opendesign-lite"
+args = ["check-marker", "--key", "5e819e50c013db87", "--text", "Plan.\n<od-production-ready key=\"0000\" />"]
+status.code = 2
+fs.sandbox = true

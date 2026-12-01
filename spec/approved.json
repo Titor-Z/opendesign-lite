@@ -1,0 +1,49 @@
+{
+  "schema": "rust-anything/spec-approved@1",
+  "cases": {
+    "assemble-prompt-head": {
+      "hash": "4ca46093ce8b93a5b8dcd4424a34224a3cee4f63a58e49b9136e0dc5ea126b02",
+      "at": "2026-11-30T23:33:53Z"
+    },
+    "marker-accept": {
+      "hash": "1e0f7de440bbdad8796b20a8eceb227bcc3518f47055a4790e8f9ac2599f19f4",
+      "at": "2026-11-30T23:33:53Z"
+    },
+    "marker-reject-bare": {
+      "hash": "b8a744c1847c0d70e3ada018fbde1e7f09a6b23c871442c4675a0f2f1516fac4",
+      "at": "2026-11-30T23:33:53Z"
+    },
+    "marker-reject-fenced": {
+      "hash": "87c82581a70a9f33afb0fab13aaeeaa7c9dd6f3ad0f82c8e8fd92f5f17432f4c",
+      "at": "2026-11-30T23:33:53Z"
+    },
+    "marker-reject-inline": {
+      "hash": "72f5fbba729cf51b27f9893d6d5c5578c3e34563a1001a81281d732913348b52",
+      "at": "2026-11-30T23:33:53Z"
+    },
+    "marker-reject-malformed": {
+      "hash": "e2ec546baa0945e1716e6012ccbce5cb0be405a23dfbbef2ffc84716deb5ddd2",
+      "at": "2026-11-30T23:33:53Z"
+    },
+    "marker-reject-not-final": {
+      "hash": "16ca9c4d316498c75f81c643d4fbbe971500ad8a55f8b7fd04e76b1a9d1e9c78",
+      "at": "2026-11-30T23:33:53Z"
+    },
+    "marker-reject-wrong-key": {
+      "hash": "dded52edf4b9526dfd8ee6d232f11da3dd23d36e783f28d95e51c146c598e014",
+      "at": "2026-11-30T23:33:53Z"
+    },
+    "profiles": {
+      "hash": "f4106d8aabec2d0631d3e9bc632be4ac9b3bedf6d4c95aed547d5a68b14f60af",
+      "at": "2026-11-30T23:33:53Z"
+    },
+    "run-no-marker": {
+      "hash": "e0898385bb87d8358b3e5506a2dd750d5650907ac7297a5270e5ca5acf1a457a",
+      "at": "2026-11-30T23:56:11Z"
+    },
+    "run-ships": {
+      "hash": "1256e8a948544817b70f1bd99f56b169acf505d13f38cca9bf98d0c47a5d750d",
+      "at": "2026-11-30T23:56:11Z"
+    }
+  }
+}

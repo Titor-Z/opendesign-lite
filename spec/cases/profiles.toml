@@ -1,0 +1,4 @@
+bin.name = "opendesign-lite"
+args = ["profiles"]
+status.code = 0
+fs.sandbox = true

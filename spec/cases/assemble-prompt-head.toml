@@ -1,0 +1,4 @@
+bin.name = "opendesign-lite"
+args = ["assemble-prompt", "--profile", "prototype", "--head", "1"]
+status.code = 0
+fs.sandbox = true

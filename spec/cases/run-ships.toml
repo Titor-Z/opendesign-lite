@@ -1,0 +1,4 @@
+bin.name = "opendesign-lite"
+args = ["run", "--brief", "Build a one-page landing page for a coffee shop.", "--out", "out", "--fake-agent", "plan-with-marker"]
+status.code = 0
+fs.sandbox = true
