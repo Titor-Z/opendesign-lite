@@ -13,3 +13,7 @@
 /web-vite/dist
 /web-vendor/node_modules
 /web-vendor/apps/web/node_modules
+
+# 运行时数据与采集日志
+/data
+/logs

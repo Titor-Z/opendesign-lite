@@ -309,3 +309,27 @@
 6. 构建结果：3825 个模块，首次 13m46s，产物 360 文件 / 36.8MB；其中 `percentages-*.js` **15.28MB**（shiki 全语言包）。这是老笔记本上必须处理的一项——按需加载或裁剪语言集。
 
 **TodoIDS[]**：`TD-384a1b3c-c46a-460f-a027-78e5f4cc378a`、`TD-65362cab-d42a-402a-923c-a44ceb5877b6`
+
+---
+
+## TL20261202T113000 — 让服务真的跑起来：501 兜底、全表、同源静态
+
+**议题**：步骤 11–13。目标是把「前端产物 + API + 一建全表」接到一个进程里，让采集清单有真实来源。
+
+**结论（知识点）**
+
+1. **未实现路由必须回 501，不能回空数组**。空数组看起来成功，前端会把「没实现」当成「没有数据」，问题被埋掉；501 + `NOT_IMPLEMENTED` 让缺失一眼可见，同时写进 `logs/missing-calls.jsonl` 成为待办清单。
+2. **核心 DDL 不等于完整表结构**。上游 `migrate()` 的主 `db.exec` 只有 17 张表，而 `messages.run_status`、`conversations.session_mode` 这类列是后来用 **60 条 `ALTER TABLE ... ADD COLUMN`** 补的。只抄主 DDL，表就缺列——这个坑是测试 `key_columns_match_upstream` 抓出来的。
+3. 补列必须**可重复执行**：上游用 `PRAGMA table_info` 判断后再 ALTER；Rust 侧简化成「执行，遇到 duplicate column name 就当已存在」，效果一致且少一次查询。
+4. 静态托管与 API **同源**（同一个 7456 端口）：省掉跨域、省掉第二套端口，也让前端写死的 `127.0.0.1:7456` 直接可用。
+5. 缓存策略要分开：带哈希的产物 `immutable` 长缓存，`index.html` 必须 `no-cache`，否则前端升级后用户拿到旧壳子去加载已删除的 chunk。
+6. 实测（本机）：
+   ```
+   GET /                → 200 静态 HTML
+   GET /api/projects    → 200 {"projects":[]}
+   GET /api/nope       → 501 NOT_IMPLEMENTED（并写入采集日志）
+   GET /projects/abc    → 200（SPA 深链回落）
+   ```
+   项目第一次有了「一条命令就能跑起来」的形态：`cargo run -p od-server`。
+
+**TodoIDS[]**：`TD-a60a1038-5450-4ba5-971c-6ce12dcbf7f0`、`TD-65362cab-d42a-402a-923c-a44ceb5877b6`

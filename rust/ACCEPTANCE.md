@@ -95,7 +95,7 @@ turnEndedByAskingUser / eventsEndedByAskingUser / eventsEndedWithUnfinishedWork
 
 | 编号 | 行为 | 粒度 | 状态 |
 | --- | --- | --- | --- |
-| S-01 | 路由路径、方法、状态码 | 逐项 | **进行中：2 / 418**（产物端点、中断端点；覆盖率由 `parity/coverage.mjs` 计算，`od-server/tests/coverage.rs` 钉住基线） |
+| S-01 | 路由路径、方法、状态码 | 逐项 | **进行中：4 / 418**；未实现路由一律 501（`NOT_IMPLEMENTED`），不再以 418 条为目标，改按 `rust/CALLED.md`（前端真实调用）计 |
 | S-02 | SSE 帧编码（`event:` / `data:` / 空行，多帧拼接） | 逐字节 | **已对齐**（`od-server::sse`，5 例；与上游每个写入点同一形状） |
 | S-06 | 项目显示状态合成（`normalize` / `compose` / `brandAware`） | 逐例 | **已对齐**（`od-server::project_status`，6 例：awaiting_input 优先、starting→running、品牌只在 not_started 借用） |
 | S-03 | 错误响应体 | 逐字节 | **部分**（产物端点的四种 404 / 一种 400 已对齐） |
@@ -113,7 +113,8 @@ turnEndedByAskingUser / eventsEndedByAskingUser / eventsEndedWithUnfinishedWork
 | H-02 | 路径穿越防护（`..`、`%2e`、`%2f`、盘符与绝对路径） | 逐例 | **已对齐**（6 种恶意路径全部拒） |
 | H-03 | MIME 表（js/css/wasm/字体/图片） | 逐项 | **已对齐** |
 | H-04 | SPA 回退策略（无扩展名 → `index.html`；缺资源 → 404） | 逐例 | **已对齐** |
-| H-05 | Tauri 2 窗口、WebView 加载、前端构建产物接入 | — | open（需要真机 WebView 与前端构建，CI 里无法证明） |
+| H-05 | 前端构建产物接入 | — | **已通**（Vite 构建 3825 模块 / 37MB，`od-server` 同源托管，深链回落 200） |
+| H-06 | Tauri 2 窗口与 WebView | — | open（需要真机 WebView，CI 里无法证明） |
 
 ## 探针进度
 

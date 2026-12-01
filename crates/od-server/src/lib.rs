@@ -7,5 +7,7 @@ pub mod conversations;
 pub mod http;
 pub mod project_status;
 pub mod projects;
+pub mod schema;
+pub mod schema_init;
 pub mod sse;
 pub mod store;

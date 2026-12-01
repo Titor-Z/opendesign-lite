@@ -3,6 +3,7 @@
 //! 只搬已经在矩阵里立住的端点；其余路由按域逐步加，覆盖率由
 //! `parity/coverage.mjs` 计算（没有影子用例的路由一律不算实现）。
 
+use std::io::Write;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
@@ -26,16 +27,34 @@ pub struct AppState {
     pub artifacts_root: PathBuf,
     /// 响应字节上限。
     pub response_cap_bytes: u64,
+    /// 未实现路由的采集日志；None 表示不采集（测试默认关掉）。
+    pub missing_calls_log: Option<PathBuf>,
+    /// 前端静态产物目录；None 表示只提供 API。
+    pub static_dir: Option<PathBuf>,
 }
 
 impl AppState {
-    /// 新建状态。
+    /// 新建状态（不采集未实现调用）。
     pub fn new(db: Connection, artifacts_root: PathBuf, response_cap_bytes: u64) -> Self {
         AppState {
             db: Mutex::new(db),
             artifacts_root,
             response_cap_bytes,
+            missing_calls_log: None,
+            static_dir: None,
         }
+    }
+
+    /// 打开采集：把前端打过来的未实现请求记进 jsonl，替代手工猜路由。
+    pub fn with_missing_calls_log(mut self, path: PathBuf) -> Self {
+        self.missing_calls_log = Some(path);
+        self
+    }
+
+    /// 挂载前端静态产物（同源托管，避免跨域与第二套端口）。
+    pub fn with_static_dir(mut self, dir: PathBuf) -> Self {
+        self.static_dir = Some(dir);
+        self
     }
 }
 
@@ -215,6 +234,84 @@ async fn list_conversations_handler(
     }
 }
 
+/// 未实现路由的兜底：501 + NOT_IMPLEMENTED，并把调用记进采集日志。
+///
+/// 这是**唯一**允许「先返回空壳」的地方：它明确告诉调用方「还没实现」，
+/// 而不是返回一个看起来成功的空数组，让前端把问题当成数据为空。
+async fn missing_route(
+    State(state): State<Arc<AppState>>,
+    request: axum::extract::Request,
+) -> Response {
+    let method = request.method().as_str().to_string();
+    let path = request.uri().path().to_string();
+    let query = request.uri().query().map(|value| value.to_string());
+
+    // 非 /api 的请求先当静态资源处理（前端 SPA 与深链回落）。
+    if !path.starts_with("/api")
+        && let Some(dir) = state.static_dir.as_ref()
+        && let Some(response) = serve_static(dir, &path)
+    {
+        return response;
+    }
+
+    if let Some(log_path) = state.missing_calls_log.as_ref()
+        && let Some(parent) = log_path.parent()
+    {
+        let _ = std::fs::create_dir_all(parent);
+        if let Ok(mut file) = std::fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(log_path)
+        {
+            let record = json!({ "method": method, "path": path, "query": query });
+            let _ = writeln!(file, "{record}");
+        }
+    }
+
+    (
+        StatusCode::NOT_IMPLEMENTED,
+        axum::Json(json!({
+            "error": {
+                "code": "NOT_IMPLEMENTED",
+                "message": "this endpoint is not implemented yet",
+                "method": method,
+                "path": path,
+            }
+        })),
+    )
+        .into_response()
+}
+
+/// 读静态文件；命中返回响应，未命中返回 `None`（交给 501 兜底）。
+fn serve_static(root: &std::path::Path, url_path: &str) -> Option<Response> {
+    use od_shell::static_site::{StaticResolution, join_under_root, resolve};
+
+    let outcome = resolve(url_path, &|relative| {
+        join_under_root(root, relative).is_some_and(|file| file.is_file())
+    });
+    let (relative, mime) = match outcome {
+        StaticResolution::File { relative, mime }
+        | StaticResolution::Fallback { relative, mime } => (relative, mime),
+        _ => return None,
+    };
+    let file = join_under_root(root, &relative)?;
+    let bytes = std::fs::read(&file).ok()?;
+    let mut response = Response::new(Body::from(bytes));
+    if let Ok(value) = HeaderValue::from_str(mime) {
+        response.headers_mut().insert(header::CONTENT_TYPE, value);
+        // 产物带内容哈希，可以长缓存；index.html 不行（见下）。
+        let cache = if relative.to_string_lossy().contains("index.html") {
+            "no-cache"
+        } else {
+            "public, max-age=31536000, immutable"
+        };
+        if let Ok(value) = HeaderValue::from_str(cache) {
+            response.headers_mut().insert(header::CACHE_CONTROL, value);
+        }
+    }
+    Some(response)
+}
+
 /// 把路由装到 `Router` 上，供测试与服务共用。
 pub fn router(state: Arc<AppState>) -> Router {
     Router::new()
@@ -233,6 +330,8 @@ pub fn router(state: Arc<AppState>) -> Router {
             "/api/projects/{projectId}/critique/{runId}/interrupt",
             post(critique_interrupt),
         )
+        // 静态前端（阶段 B）：由上层挂载；这里只保证 API 未命中时给 501 而不是 404。
+        .fallback(missing_route)
         .with_state(state)
 }
 
@@ -418,6 +517,47 @@ mod tests {
         let (status, body) = call(app, "GET", "/api/projects/nope").await;
         assert_eq!(status, StatusCode::NOT_FOUND);
         assert!(String::from_utf8_lossy(&body).contains("project not found"));
+    }
+
+    #[tokio::test]
+    async fn unknown_api_route_is_501_and_captured() {
+        let dir = std::env::temp_dir().join("od-missing-calls");
+        std::fs::create_dir_all(&dir).expect("目录");
+        let log = dir.join("missing-calls.jsonl");
+        let _ = std::fs::remove_file(&log);
+        let shared = state(&dir);
+        let app = router(Arc::new(AppState {
+            missing_calls_log: Some(log.clone()),
+            ..AppState::new(
+                Connection::open_in_memory().expect("内存库"),
+                dir.clone(),
+                1024,
+            )
+        }));
+        // 用真实库的连接替换掉空库，保证已实现路由仍可用。
+        let _ = shared;
+        let (status, body) = call(app, "GET", "/api/definitely-not-implemented?x=1").await;
+        assert_eq!(status, StatusCode::NOT_IMPLEMENTED);
+        let value: serde_json::Value = serde_json::from_slice(&body).expect("JSON");
+        assert_eq!(value["error"]["code"], "NOT_IMPLEMENTED");
+        assert_eq!(value["error"]["path"], "/api/definitely-not-implemented");
+
+        let logged = std::fs::read_to_string(&log).expect("采集日志");
+        assert!(
+            logged.contains("definitely-not-implemented"),
+            "日志内容：{logged}"
+        );
+        assert!(logged.contains("x=1"), "query 也要记下来");
+    }
+
+    #[test]
+    fn missing_call_log_is_off_by_default() {
+        let state = AppState::new(
+            Connection::open_in_memory().expect("内存库"),
+            std::env::temp_dir(),
+            1024,
+        );
+        assert!(state.missing_calls_log.is_none());
     }
 
     #[tokio::test]
