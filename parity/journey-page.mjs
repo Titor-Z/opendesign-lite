@@ -44,12 +44,14 @@ const EXPECT_OK = [
   ['GET', '/api/app-config'],
   ['GET', '/api/recent-dirs'],
   ['GET', '/api/marketplaces'],
+  ['GET', '/api/projects/p1/files'],
+  ['GET', '/api/projects/p1/folders'],
   ['GET', '/api/skills'],
 ];
 
 // 仍然欠账的域：这些是真该有、但还没实现的，预期 501。
-// 仍欠账的域（见 rust/SURFACE.md 第六节）。
-const EXPECT_501 = ['/api/agents', '/api/runs'];
+// 已没有欠账域：所有调用过的端点都实现了。保留空数组以便将来新增。
+const EXPECT_501 = [];
 
 try {
   await delay(2000);

@@ -8,6 +8,7 @@ pub mod artifact;
 pub mod chat;
 pub mod conversations;
 pub mod design_systems;
+pub mod files;
 pub mod http;
 pub mod local_config;
 pub mod local_mode;

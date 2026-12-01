@@ -115,6 +115,62 @@ async fn skills_handler() -> Response {
     axum::Json(json!({ "skills": entries })).into_response()
 }
 
+/// `GET /api/projects/:id/files`（支持 `?since=<ms>` 增量）。
+async fn files_handler(
+    State(state): State<Arc<AppState>>,
+    Path(id): Path<String>,
+    axum::extract::Query(query): axum::extract::Query<std::collections::HashMap<String, String>>,
+) -> Response {
+    use crate::files::{list_files, project_dir};
+
+    let guard = state.db.lock().expect("数据库互斥量被毒化");
+    match crate::projects::get_project(&guard, id.trim()) {
+        Ok(Some(_)) => {}
+        Ok(None) => {
+            return (StatusCode::NOT_FOUND, axum::Json(files_not_found_body())).into_response();
+        }
+        Err(_) => {
+            return (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                axum::Json(error_body("INTERNAL_ERROR", "store error")),
+            )
+                .into_response();
+        }
+    }
+    let since = query
+        .get("since")
+        .and_then(|value| value.parse::<f64>().ok());
+    let root = project_dir(&state.data_dir, id.trim());
+    axum::Json(json!({ "files": list_files(&root, since) })).into_response()
+}
+
+/// `GET /api/projects/:id/folders`
+async fn folders_handler(State(state): State<Arc<AppState>>, Path(id): Path<String>) -> Response {
+    use crate::files::{list_folders, project_dir};
+
+    let guard = state.db.lock().expect("数据库互斥量被毒化");
+    match crate::projects::get_project(&guard, id.trim()) {
+        Ok(Some(_)) => {}
+        Ok(None) => {
+            return (StatusCode::NOT_FOUND, axum::Json(files_not_found_body())).into_response();
+        }
+        Err(_) => {
+            return (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                axum::Json(error_body("INTERNAL_ERROR", "store error")),
+            )
+                .into_response();
+        }
+    }
+    let root = project_dir(&state.data_dir, id.trim());
+    axum::Json(json!({ "folders": list_folders(&root) })).into_response()
+}
+
+/// 项目文件类端点的 404 形状（录制：message 是 "project not found"）。
+fn files_not_found_body() -> serde_json::Value {
+    json!({ "error": { "code": "PROJECT_NOT_FOUND", "message": "project not found" } })
+}
+
 /// `GET /api/agents`：只报我们支持的 agent（pi / opencode）。
 async fn agents_handler() -> Response {
     axum::Json(crate::local_mode::agents()).into_response()
@@ -782,6 +838,8 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/api/prompt-templates", get(prompt_templates_handler))
         .route("/api/design-templates", get(design_templates_handler))
         .route("/api/agents", get(agents_handler))
+        .route("/api/projects/{id}/files", get(files_handler))
+        .route("/api/projects/{id}/folders", get(folders_handler))
         .route("/api/connectors/status", get(connector_statuses_handler))
         .route(
             "/api/observability/event",

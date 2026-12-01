@@ -13,3 +13,6 @@
 {"name":"design-systems","method":"GET","path":"/api/design-systems"}
 {"name":"design-templates","method":"GET","path":"/api/design-templates"}
 {"name":"prompt-templates","method":"GET","path":"/api/prompt-templates"}
+{"name":"files-missing","method":"GET","path":"/api/projects/no-such-project/files"}
+{"name":"folders-missing","method":"GET","path":"/api/projects/no-such-project/folders"}
+{"name":"file-preview-missing","method":"GET","path":"/api/projects/no-such-project/files/a.html/preview"}
