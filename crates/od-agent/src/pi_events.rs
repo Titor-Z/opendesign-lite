@@ -40,7 +40,15 @@ pub enum PiEvent {
     /// 一轮开始。
     TurnStarted,
     /// 一轮结束。
-    TurnEnded,
+    ///
+    /// `stop_reason` 来自 `turn_end.message.stopReason`（录制里的正常值是 `"stop"`）。
+    /// 截断判定要用它：`od-verify` 的 `stop_reason_is_truncation` 认的是
+    /// `max_tokens` / `max_output_tokens`；pi 在截断时到底报 `length` 还是
+    /// `max_tokens` **尚未用真实截断会话验证**，见 `docs/Taolun.md`。
+    TurnEnded {
+        /// 停止原因。
+        stop_reason: Option<String>,
+    },
     /// 思考增量。
     ThinkingDelta(String),
     /// 正文增量。
@@ -95,7 +103,13 @@ pub fn map_event(raw: &Value) -> Option<PiEvent> {
         }),
         "agent_start" => Some(PiEvent::AgentStarted),
         "turn_start" => Some(PiEvent::TurnStarted),
-        "turn_end" => Some(PiEvent::TurnEnded),
+        "turn_end" => Some(PiEvent::TurnEnded {
+            stop_reason: raw
+                .get("message")
+                .and_then(|message| message.get("stopReason"))
+                .and_then(Value::as_str)
+                .map(|value| value.to_string()),
+        }),
         "agent_end" | "agent_settled" => Some(PiEvent::AgentEnded),
         "message_update" => {
             let event = assistant_event(raw)?;
@@ -257,6 +271,15 @@ mod tests {
             .filter(|event| matches!(event, PiEvent::ExtensionUi { .. }))
             .count();
         assert!(ui >= 5, "录制里有 {ui} 条 UI 侧信道事件");
+    }
+
+    #[test]
+    fn turn_end_carries_the_stop_reason() {
+        let reason = events().into_iter().find_map(|event| match event {
+            PiEvent::TurnEnded { stop_reason } => stop_reason,
+            _ => None,
+        });
+        assert_eq!(reason.as_deref(), Some("stop"), "录制里的正常结束");
     }
 
     #[test]

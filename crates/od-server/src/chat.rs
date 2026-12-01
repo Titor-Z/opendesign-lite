@@ -37,6 +37,8 @@ pub struct TurnAccumulator {
     pub tools: Vec<String>,
     /// 最近一次用量。
     pub usage: Option<Value>,
+    /// 最近一次 `turn_end` 报的停止原因。
+    pub stop_reason: Option<String>,
 }
 
 fn push_unique(list: &mut Vec<String>, name: &str) {
@@ -128,15 +130,23 @@ pub fn frames_for_event(
             }
             frames
         }
-        // turn_end / extension_ui 不直接对前端产生帧。
-        PiEvent::TurnEnded | PiEvent::ExtensionUi { .. } => Vec::new(),
+        PiEvent::TurnEnded { stop_reason } => {
+            accumulator.stop_reason = stop_reason.clone();
+            Vec::new()
+        }
+        // extension_ui 不直接对前端产生帧。
+        PiEvent::ExtensionUi { .. } => Vec::new(),
     }
 }
 
 /// 依据累积结果给出这一轮的收尾结论。
-pub fn conclude(accumulator: &TurnAccumulator, truncated: bool) -> TurnConclusion {
+pub fn conclude(accumulator: &TurnAccumulator, truncated_override: bool) -> TurnConclusion {
     TurnConclusion {
-        truncated,
+        // 两种来源：调用方显式声明，或从 turn_end 的 stopReason 推导。
+        truncated: truncated_override
+            || od_verify::run_completeness::stop_reason_is_truncation(
+                accumulator.stop_reason.as_deref(),
+            ),
         unfinished_work: false,
         asked_user: turn_ended_by_asking_user(Some(accumulator.text.as_str())),
     }
@@ -268,6 +278,33 @@ mod tests {
             "两个事件各一帧"
         );
         assert!(frames.contains("\"cacheRead\":3"));
+    }
+
+    #[test]
+    fn truncated_stop_reason_marks_the_turn_truncated() {
+        let events = [
+            PiEvent::TextDelta("cut off mid".to_string()),
+            PiEvent::TurnEnded {
+                stop_reason: Some("max_tokens".to_string()),
+            },
+            PiEvent::AgentEnded,
+        ];
+        let (frames, conclusion) = run_turn(&events, "k", false);
+        assert!(conclusion.truncated, "max_tokens 必须判为截断");
+        assert!(frames.contains("\"truncated\":true"));
+    }
+
+    #[test]
+    fn normal_stop_reason_is_not_truncation() {
+        let events = [
+            PiEvent::TextDelta("done\n".to_string()),
+            PiEvent::TurnEnded {
+                stop_reason: Some("stop".to_string()),
+            },
+            PiEvent::AgentEnded,
+        ];
+        let (_, conclusion) = run_turn(&events, "k", false);
+        assert!(!conclusion.truncated);
     }
 
     #[test]
