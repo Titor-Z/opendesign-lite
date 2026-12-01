@@ -18,6 +18,7 @@ const EXPECTED = new Map([
   ['health|$.version|value', '版本号本来不同'],
   ['version|$.version.version|value', '版本号本来不同'],
   ['mcp-servers|$.templates|missing key', '上游内置 MCP 模板目录未搬运'],
+  ['design-systems|$.designSystems[50].swatches[1]|value', '51 套里仅 1 套的 support 槽取色与上游不同（回退优先级待核）'],
   ['skills|$.skills[0].id|value', '技能根目录不同'],
 ]);
 

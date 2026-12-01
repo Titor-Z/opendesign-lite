@@ -113,6 +113,13 @@ async fn skills_handler() -> Response {
     axum::Json(json!({ "skills": skills })).into_response()
 }
 
+/// `GET /api/design-systems`：读内置设计系统目录（manifest + DESIGN.md 派生）。
+async fn design_systems_handler() -> Response {
+    let root = crate::design_systems::default_root();
+    let entries = crate::design_systems::list_design_systems(&root);
+    axum::Json(json!({ "designSystems": entries })).into_response()
+}
+
 /// `GET /api/runs`：我们没有独立 run 存储，两个 awaiting 清单按扫描算出。
 async fn runs_handler(State(state): State<Arc<AppState>>) -> Response {
     let awaiting = {
@@ -738,6 +745,7 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/api/marketplaces", get(marketplaces_handler))
         .route("/api/skills", get(skills_handler))
         .route("/api/runs", get(runs_handler))
+        .route("/api/design-systems", get(design_systems_handler))
         .route("/api/connectors/status", get(connector_statuses_handler))
         .route(
             "/api/observability/event",

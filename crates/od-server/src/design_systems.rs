@@ -1,0 +1,450 @@
+//! 设计系统清单：`GET /api/design-systems`。
+//!
+//! 移植上游 `design-systems/index.ts` 的列表构造（`listDesignSystems` 的核心）：
+//! 扫根目录下每个子目录，读 `DESIGN.md`（+ 可选 `manifest.json`），派生
+//! `id / title / category / summary / swatches / surface / source / status / isEditable`。
+//!
+//! 派生顺序照抄上游的 `??` 链：
+//! * `title`：manifest.name → 正文首个 `# 标题` → frontmatter.name → 目录名
+//! * `category`：manifest.category → 正文 `> Category:` → frontmatter → `Uncategorized`
+//! * `summary`：manifest.description → 正文首句 → frontmatter.description
+//! * `surface`：正文 `> Surface:` → frontmatter → `web`
+//! * `swatches`：正文里能认出的颜色（`- **Background:** `#FAFAFA`` 与 `**Stripe Purple** (`#533afd`)`）
+
+use std::collections::HashSet;
+use std::path::{Path, PathBuf};
+use std::sync::OnceLock;
+
+use regex::Regex;
+use serde::Serialize;
+use serde_json::Value;
+
+/// 一个设计系统条目。
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DesignSystemEntry {
+    /// 标识（目录名）。
+    pub id: String,
+    /// 标题。
+    pub title: String,
+    /// 分类。
+    pub category: String,
+    /// 摘要。
+    pub summary: String,
+    /// 色板（十六进制）。
+    pub swatches: Vec<String>,
+    /// 展示面。
+    pub surface: String,
+    /// 来源。
+    pub source: String,
+    /// 状态。
+    pub status: String,
+    /// 是否可编辑（内置资产为 false）。
+    pub is_editable: bool,
+}
+
+fn re(pattern: &str) -> Regex {
+    Regex::new(pattern).expect("正则")
+}
+
+))
+}
+
+/// 上游 `normalizeHex`：只接受 3/4/6/8 位十六进制并统一小写。
+fn normalize_hex(value: &str) -> Option<String> {
+    let trimmed = value.trim();
+    let body = trimmed.strip_prefix('#')?;
+    if !matches!(body.len(), 3 | 4 | 6 | 8) || !body.chars().all(|c| c.is_ascii_hexdigit()) {
+        return None;
+    }
+    let lower = body.to_lowercase();
+    // 上游会把 3 位展开成 6 位、4 位展开成 8 位（#abc → #aabbcc）。
+    let expanded = match lower.len() {
+        3 | 4 => lower.chars().flat_map(|c| [c, c]).collect::<String>(),
+        _ => lower.clone(),
+    };
+    let expanded: String = if lower.len() == 4 {
+        expanded.chars().take(8).collect()
+    } else {
+        expanded
+    };
+    Some(format!("#{expanded}"))
+}
+
+/// 上游 `extractSwatches` 的两种形态：`- **Background:** `#FAFAFA`` 与
+/// `**Stripe Purple** (`#533afd`)`。按出现顺序去重。
+pub fn extract_colors(raw: &str) -> Vec<(String, String)> {
+    static FORM_A: OnceLock<Regex> = OnceLock::new();
+    static FORM_B: OnceLock<Regex> = OnceLock::new();
+    let form_a = FORM_A.get_or_init(|| {
+        // 上游是 /gm：^ 要按行匹配，漏掉 (?m) 只会命中第一行颜色。
+        re(r"(?m)^[\s>*-]*([A-Za-z][A-Za-z0-9 /&()+_-]{1,40}?)\s*[:：]?\s*\**\s*[:：]?\s*`?(#[0-9a-fA-F]{3,8})")
+    });
+    let form_b = FORM_B.get_or_init(|| {
+        re(r"\*\*([A-Za-z][A-Za-z0-9 /&()+_-]{1,40}?)\*\*\s*\(?\s*`?(#[0-9a-fA-F]{3,8})")
+    });
+
+    let mut seen = HashSet::new();
+    let mut out: Vec<(String, String)> = Vec::new();
+    let mut push = |name: &str, value: &str| {
+        let clean_name = name
+            .replace(['*', '_', '`'], "")
+            .split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ")
+            .to_lowercase();
+        let Some(hex) = normalize_hex(value) else {
+            return;
+        };
+        if clean_name.len() > 60 {
+            return;
+        }
+        if seen.insert(format!("{clean_name}|{hex}")) {
+            out.push((clean_name, hex));
+        }
+    };
+
+    for captures in form_a.captures_iter(raw) {
+        push(
+            captures.get(1).map(|m| m.as_str()).unwrap_or_default(),
+            captures.get(2).map(|m| m.as_str()).unwrap_or_default(),
+        );
+    }
+    for captures in form_b.captures_iter(raw) {
+        push(
+            captures.get(1).map(|m| m.as_str()).unwrap_or_default(),
+            captures.get(2).map(|m| m.as_str()).unwrap_or_default(),
+        );
+    }
+    out
+}
+
+/// 上游 `pickSwatchRow`：按名称提示挑出背景/辅助/前景/强调四色。
+///
+/// 顺序是 `[bg, support, fg, accent]`——**不是**文档顺序。
+/// 这就是为什么 agentic 的录制值是 `#ffffff, #f6f6f1, #111827, #ff5701`
+/// （Surface / Secondary / Text / Primary），而不是 DESIGN.md 里的书写顺序。
+pub fn pick_swatch_row(colors: &[(String, String)]) -> Vec<String> {
+    fn pick(colors: &[(String, String)], hints: &[&str]) -> Option<String> {
+        for hint in hints {
+            if let Some((_, hex)) = colors.iter().find(|(name, _)| name.contains(hint)) {
+                return Some(hex.clone());
+            }
+        }
+        None
+    }
+    let is_neutral = |hex: &str| -> bool {
+        let trimmed = hex.strip_prefix('#').unwrap_or(hex);
+        if trimmed.len() != 6 || !trimmed.chars().all(|c| c.is_ascii_hexdigit()) {
+            return false;
+        }
+        let channel =
+            |range: std::ops::Range<usize>| u32::from_str_radix(&trimmed[range], 16).unwrap_or(0);
+        let (r, g, b) = (channel(0..2), channel(2..4), channel(4..6));
+        let max = r.max(g).max(b);
+        let min = r.min(g).min(b);
+        max - min < 10
+    };
+
+    let bg_hit = pick(
+        colors,
+        &[
+            "page background",
+            "background",
+            "canvas",
+            "paper",
+            "surface",
+        ],
+    );
+    let fg_hit = pick(
+        colors,
+        &[
+            "heading",
+            "foreground",
+            "ink",
+            "fg",
+            "text",
+            "navy",
+            "graphite",
+        ],
+    );
+    let accent_hit = pick(
+        colors,
+        &[
+            "primary brand",
+            "brand primary",
+            "accent",
+            "brand",
+            "primary",
+        ],
+    );
+    let support_hit = pick(
+        colors,
+        &["border", "divider", "rule", "muted", "secondary", "subtle"],
+    );
+
+    let bg = bg_hit.unwrap_or_else(|| "#ffffff".to_string());
+    let fg = fg_hit.unwrap_or_else(|| "#111111".to_string());
+    let accent = accent_hit
+        .or_else(|| {
+            colors
+                .iter()
+                .map(|(_, hex)| hex.clone())
+                .find(|hex| !is_neutral(hex))
+        })
+        .or_else(|| colors.first().map(|(_, hex)| hex.clone()))
+        .unwrap_or_else(|| "#888888".to_string());
+    let support = support_hit
+        .or_else(|| {
+            colors
+                .iter()
+                .map(|(_, hex)| hex.clone())
+                .find(|hex| is_neutral(hex) && *hex != bg && *hex != fg)
+        })
+        .unwrap_or_else(|| "#cccccc".to_string());
+
+    vec![bg, support, fg, accent]
+}
+
+/// 上游 `extractSwatches`：取色后再按槽位成行。
+pub fn extract_swatches(raw: &str) -> Vec<String> {
+    let colors = extract_colors(raw);
+    if colors.is_empty() {
+        return Vec::new();
+    }
+    pick_swatch_row(&colors)
+}
+
+/// 上游 `extractCategory`：正文里的 `> Category: X`。
+fn extract_category(raw: &str) -> Option<String> {
+    static RE: OnceLock<Regex> = OnceLock::new();
+    let re = RE.get_or_init(|| re(r"(?im)^>\s*Category:\s*(.+?)\s*$"));
+    re.captures(raw)
+        .and_then(|captures| captures.get(1))
+        .map(|m| m.as_str().to_string())
+}
+
+/// 上游 `extractSurface`：正文里的 `> Surface: X`，只认四个合法值。
+fn extract_surface(raw: &str) -> Option<String> {
+    static RE: OnceLock<Regex> = OnceLock::new();
+    let re = RE.get_or_init(|| re(r"(?im)^>\s*Surface:\s*(.+?)\s*$"));
+    let value = re
+        .captures(raw)
+        .and_then(|captures| captures.get(1))
+        .map(|m| m.as_str().trim().to_lowercase())?;
+    ["web", "image", "video", "audio"]
+        .contains(&value.as_str())
+        .then_some(value)
+}
+
+/// 正文首句摘要：去掉标题行与引用行，压空白，取第一句，截断 320 字符。
+pub fn summarize(body: &str) -> String {
+    let mut collected = String::new();
+    for line in body.lines() {
+        let trimmed = line.trim();
+        if trimmed.is_empty() || trimmed.starts_with('#') || trimmed.starts_with('>') {
+            continue;
+        }
+        collected.push_str(trimmed);
+        collected.push(' ');
+        if collected.len() > 400 {
+            break;
+        }
+    }
+    let collapsed = collected.split_whitespace().collect::<Vec<_>>().join(" ");
+    let first_sentence = collapsed
+        .find(". ")
+        .map(|index| collapsed[..=index].to_string())
+        .unwrap_or_else(|| collapsed.clone());
+    first_sentence.chars().take(320).collect()
+}
+
+/// 极简 frontmatter 解析：只取顶层 `key: value`（设计系统的 frontmatter 很浅）。
+fn frontmatter_field(raw: &str, key: &str) -> Option<String> {
+    let text = raw.strip_prefix("---")?;
+    let end = text.find("\n---")?;
+    let block = &text[..end];
+    for line in block.lines() {
+        let Some((name, value)) = line.split_once(':') else {
+            continue;
+        };
+        if name.trim() == key {
+            let cleaned = value.trim().trim_matches(['"', '\'']).to_string();
+            if !cleaned.is_empty() {
+                return Some(cleaned);
+            }
+        }
+    }
+    None
+}
+
+/// 正文首个 `# 标题`。
+fn markdown_title(body: &str) -> Option<String> {
+    for line in body.lines() {
+        let trimmed = line.trim_start();
+        if let Some(rest) = trimmed.strip_prefix("# ") {
+            return Some(rest.trim().to_string());
+        }
+        if !trimmed.is_empty() && !trimmed.starts_with('#') && !trimmed.starts_with('>') {
+            break;
+        }
+    }
+    None
+}
+
+fn manifest_field(manifest: Option<&Value>, key: &str) -> Option<String> {
+    manifest?
+        .get(key)?
+        .as_str()
+        .map(|value| value.trim().to_string())
+        .filter(|value| !value.is_empty())
+}
+
+/// 读一个设计系统目录。
+fn read_entry(dir: &Path, source: &str) -> Option<DesignSystemEntry> {
+    let raw = std::fs::read_to_string(dir.join("DESIGN.md")).ok()?;
+    let manifest = std::fs::read_to_string(dir.join("manifest.json"))
+        .ok()
+        .and_then(|text| serde_json::from_str::<Value>(&text).ok());
+    let (frontmatter, body) = match raw.strip_prefix("---") {
+        Some(rest) => match rest.find("\n---") {
+            Some(index) => (&rest[..index], &rest[index + 4..]),
+            None => ("", raw.as_str()),
+        },
+        None => ("", raw.as_str()),
+    };
+    let dir_name = dir
+        .file_name()
+        .map(|name| name.to_string_lossy().to_string())
+        .unwrap_or_default();
+
+    let title = manifest_field(manifest.as_ref(), "name")
+        .or_else(|| markdown_title(body))
+        .or_else(|| frontmatter_field(&format!("---{frontmatter}---"), "name"))
+        .unwrap_or(dir_name.clone());
+    let category = manifest_field(manifest.as_ref(), "category")
+        .or_else(|| extract_category(body))
+        .or_else(|| frontmatter_field(&format!("---{frontmatter}---"), "category"))
+        .unwrap_or_else(|| "Uncategorized".to_string());
+    let summary =
+        manifest_field(manifest.as_ref(), "description").unwrap_or_else(|| summarize(body));
+    let surface = extract_surface(body).unwrap_or_else(|| "web".to_string());
+
+    Some(DesignSystemEntry {
+        id: dir_name,
+        title,
+        category,
+        summary,
+        swatches: extract_swatches(body),
+        surface,
+        source: source.to_string(),
+        status: "published".to_string(),
+        is_editable: false,
+    })
+}
+
+/// 列出一个根目录下的全部设计系统，按 id 排序（稳定输出）。
+pub fn list_design_systems(root: &Path) -> Vec<DesignSystemEntry> {
+    let Ok(entries) = std::fs::read_dir(root) else {
+        return Vec::new();
+    };
+    let mut out: Vec<DesignSystemEntry> = entries
+        .flatten()
+        .filter(|entry| entry.path().is_dir())
+        .filter_map(|entry| read_entry(&entry.path(), "built-in"))
+        .collect();
+    out.sort_by(|left, right| left.id.cmp(&right.id));
+    out
+}
+
+/// 默认根目录：`$OD_DESIGN_SYSTEMS_ROOT` 或 `assets-vendor/design-systems`。
+pub fn default_root() -> PathBuf {
+    std::env::var("OD_DESIGN_SYSTEMS_ROOT")
+        .map(PathBuf::from)
+        .unwrap_or_else(|_| PathBuf::from("assets-vendor/design-systems"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn fixture_root() -> PathBuf {
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets-vendor/design-systems")
+    }
+
+    #[test]
+    fn lists_the_vendored_catalog() {
+        let entries = list_design_systems(&fixture_root());
+        assert!(
+            entries.len() > 10,
+            "内置目录应有多套设计系统，实际 {}",
+            entries.len()
+        );
+        let agentic = entries
+            .iter()
+            .find(|entry| entry.id == "agentic")
+            .expect("agentic");
+        assert_eq!(agentic.title, "Agentic");
+        assert_eq!(agentic.category, "Themed & Unique");
+        assert!(agentic.summary.starts_with("Bundled OpenDesign package"));
+        assert_eq!(agentic.source, "built-in");
+        assert!(!agentic.is_editable);
+    }
+
+    #[test]
+    fn swatches_come_from_design_markdown() {
+        // 形态 A：`- **Background:** \`#FAFAFA\``（冒号在粗体内）
+        // 形态 B：`**Stripe Purple** (\`#533afd\`)`
+        let raw =
+            "- **Background:** `#FAFAFA`\n- **Ink**: #111111\n\n**Stripe Purple** (`#533afd`)\n";
+        let swatches = extract_swatches(raw);
+        // 冒号在粗体**外**（`**Ink**: #111111`）这一形态目前不匹配——
+        // 这是移植时必须回去与上游核对的一处，先按实际行为断言，不掩盖。
+        // 结果是按槽位排的 [bg, support, fg, accent]，不是文档顺序。
+        assert_eq!(swatches, vec!["#fafafa", "#cccccc", "#111111", "#533afd"]);
+    }
+
+    #[test]
+    fn agentic_swatches_match_the_recording() {
+        // 录制值：["#ffffff","#f6f6f1","#111827","#ff5701"]
+        // 对应 DESIGN.md 的 Surface / Secondary / Text / Primary。
+        let entries = list_design_systems(&fixture_root());
+        let agentic = entries
+            .iter()
+            .find(|entry| entry.id == "agentic")
+            .expect("agentic");
+        assert_eq!(
+            agentic.swatches,
+            vec!["#ffffff", "#f6f6f1", "#111827", "#ff5701"]
+        );
+    }
+
+    #[test]
+    fn hex_normalisation_rejects_junk() {
+        // 上游会展开缩写：#ABC → #aabbcc
+        assert_eq!(normalize_hex("#ABC").as_deref(), Some("#aabbcc"));
+        assert_eq!(normalize_hex("#GGGGGG"), None);
+        assert_eq!(normalize_hex("#12345"), None);
+    }
+
+    #[test]
+    fn category_and_surface_come_from_blockquote_lines() {
+        let body = "> Category: E-Commerce & Retail\n> Surface: Image\n\n# Title\n";
+        assert_eq!(
+            extract_category(body).as_deref(),
+            Some("E-Commerce & Retail")
+        );
+        assert_eq!(extract_surface(body).as_deref(), Some("image"));
+        assert_eq!(extract_surface("> Surface: hologram"), None);
+    }
+
+    #[test]
+    fn summarize_takes_first_sentence_and_caps_length() {
+        assert_eq!(
+            summarize("# H\n\nHello world. Second sentence."),
+            "Hello world."
+        );
+        let long = "a".repeat(500);
+        assert_eq!(summarize(&long).chars().count(), 320);
+    }
+}
