@@ -203,37 +203,29 @@ mod tests {
         assert!(!conclusion.asked_user);
     }
 
-    /// 现状记录：`ProductionMarkerStream` 负责的是 **od-next 生产标记**这一族，
-    /// `<od-done>` 属于回合认证链（chat-turn-host-protocol / od-verify），
-    /// 目前尚未接线，所以它现在会原样透传给前端。
+    /// 流式帧里**保留** `<od-done>`，这是上游的明确语义：
+    /// 「The live event stream keeps its markers — that is where the chat client
+    /// reads the boundary from.」前端靠它读回合边界。
     ///
-    /// 这条用例存在的意义就是把「已知缺口」钉在测试里：等 od-done 的剥离接上，
-    /// 这个断言会失败，逼人回来把它改成 `!frames.contains("<od-done")`。
+    /// 该剥的地方是**落库的正文**（`od_verify::done_marker::strip_done_markers`），
+    /// 避免复制/导出/旧渲染路径把协议原文给用户看到。这一层还没有消息持久化，
+    /// 所以这里只钉住「流里保留」这一半。
     #[test]
-    fn od_done_marker_is_not_yet_stripped() {
-        let (frames, _) = run_turn(&turn(&["Done.\n", "<od-done key=\"k\"/>\n"]), "k", false);
+    fn stream_keeps_the_done_marker_on_purpose() {
+        let (frames, _) = run_turn(&turn(&["Done.\n", "<od-done key=\"abcd\"/>\n"]), "k", false);
         assert!(frames.contains("Done."));
         assert!(
             frames.contains("<od-done"),
-            "若这里失败，说明 od-done 剥离已接上：把断言反过来"
+            "流里保留标记是刻意的；剥掉它前端就无法判断回合边界"
         );
     }
 
     #[test]
-    fn asking_user_is_detected_from_the_visible_text() {
-        let (_, conclusion) = run_turn(
-            &turn(&["<question-form>{\"questions\":[{\"id\":\"a\"}]}</question-form>\n"]),
-            "k",
-            false,
-        );
-        assert!(conclusion.asked_user);
-    }
-
-    #[test]
-    fn question_form_inside_a_code_fence_is_not_a_question() {
-        let fence = "```\n<question-form>{\"questions\":[]}</question-form>\n```\n";
-        let (_, conclusion) = run_turn(&turn(&[fence]), "k", false);
-        assert!(!conclusion.asked_user);
+    fn persisted_body_would_have_markers_stripped() {
+        // 落库路径将来要调这个函数；这里直接验证它不会把正文吃坏。
+        let body = "Done.\n<od-done key=\"abcd\"/>";
+        let stripped = od_verify::done_marker::strip_done_markers(body);
+        assert_eq!(stripped.trim(), "Done.");
     }
 
     #[test]

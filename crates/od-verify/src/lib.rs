@@ -5,6 +5,7 @@
 //! 其余条目见 `rust/ACCEPTANCE.md` 的「3 验收」。
 
 pub mod chat_protocol;
+pub mod done_marker;
 pub mod od_card;
 pub mod question_form;
 pub mod run_completeness;
