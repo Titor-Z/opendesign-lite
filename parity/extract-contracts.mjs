@@ -3,7 +3,7 @@
 // executes the real code instead of a re-typed copy. Import specifiers are
 // rewritten from `.js` to `.ts` (the only change applied), and one barrel import
 // is pointed at the two modules it actually names.
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 
 const UPSTREAM = process.env.OD_UPSTREAM ?? 'D:/open-design';
@@ -47,6 +47,15 @@ const cold = readFileSync(
       + "import { renderOdNextProductionReadyInstructions } from '../prompts/od-next-production-marker.ts';",
   );
 put(join(NODE, 'strategies/cold-production.ts'), cold);
+
+// Design Jury 的 canonical transcript：测试要离线可跑，所以拷进 crate 的 tests 目录。
+const FIXTURE_SRC = join(UPSTREAM, 'apps/daemon/src/critique/__fixtures__/v1');
+const FIXTURE_DEST = join(ROOT, '..', 'crates', 'od-jury', 'tests', 'fixtures');
+rmSync(FIXTURE_DEST, { recursive: true, force: true });
+for (const name of readdirSync(FIXTURE_SRC)) {
+  if (!name.endsWith('.txt')) continue;
+  put(join(FIXTURE_DEST, name), readFileSync(join(FIXTURE_SRC, name)));
+}
 
 // Design Jury 的流式解析器：只有 errors.js 一个相对依赖，其余均为 type-only 导入。
 for (const [from, to] of [

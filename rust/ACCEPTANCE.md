@@ -56,9 +56,9 @@
 
 | 编号 | 行为 | 粒度 | 状态 |
 | --- | --- | --- | --- |
-| J-01 | `happy-3-rounds` 回放 | 轮次、事件序列、终态、分数 | golden 就绪（89 事件 × 3 种分块） |
-| J-02 | `duplicate-ship` | 告警标签 `duplicate_ship` 一致 | golden 就绪（90 事件 × 3 种分块） |
-| J-03 | `malformed-unbalanced` / `malformed-oversize` / `missing-artifact` | 退化原因标签一致 | golden 就绪（36/1/33 事件，错误类型分别为 Malformed/Oversize/MissingArtifact） |
+| J-01 | `happy-3-rounds` 回放 | 轮次、事件序列、终态、分数 | **已对齐**（89 事件 × 3 种分块） |
+| J-02 | `duplicate-ship` | 告警标签 `duplicate_ship` 一致 | **已对齐**（90 事件 × 3 种分块） |
+| J-03 | `malformed-unbalanced` / `malformed-oversize` / `missing-artifact` | 退化原因标签一致 | **已对齐**（36/1/33 事件，错误类型分别为 Malformed/Oversize/MissingArtifact） |
 | J-04 | 面板权重与阈值（critic 0.4 / brand 0.2 / a11y 0.2 / copy 0.2，designer 0.0） | 数值逐位 | open |
 | J-05 | 终态只发一次（shipped/degraded/interrupted/failed） | 事件计数 | open |
 | J-06 | 持久化行（runs / rounds） | 逐字段 | open |
@@ -78,7 +78,7 @@
 | 探针 | 目标 | 上游体量 | 状态 |
 | --- | --- | --- | --- |
 | A | `craft.ts` → `od-core` | 106 行 | **已通过**：`crates/od-core/src/craft.rs` + `parity/craft-harness.ts`（3283 个用例，仓内保留 4682 行采样） |
-| B | `critique/parser.ts` + `critique/parsers/v1.ts` → `od-jury` | 770 行 | golden 已就绪：`parity/jury-harness.ts` 回放 5 个 canonical fixture × 3 种分块（1 字节 / 7 字节 / 整块），事件序列与错误类型已固定；Rust 移植待做 |
+| B | `critique/parser.ts` + `critique/parsers/v1.ts` → `od-jury` | 770 行 | **已通过**：`crates/od-jury/src/v1.rs` + `parity/jury-harness.ts`，15 个 golden 用例（5 fixture × 3 分块）逐事件一致 |
 | C | `contracts/api/question-form-markup.ts` + `api/run-completeness.ts` → `od-verify` | 634 行（另依赖 `artifacts/chat-protocol-context.ts`） | 待做（原定 `run-write-evidence.ts` 依赖 sqlite 与 task-store，不是纯函数单元，已换为目标） |
 
 已从 golden 得到、必须在移植里保住的事实：
