@@ -80,7 +80,29 @@
 同意的话我按一张逐端点的对照表实现（形状必须先查上游，不能自己编），
 并把 SURFACE 里的状态从"不做（501）"改成"不做（200 空事实）"。
 
-## 六、和验收矩阵的关系
+
+## 六、「501 欠账」逐条清单（为什么还没做）
+
+这一节是给下一个动手的人看的：每条都写了**卡在哪**，避免重复调研。
+
+| 端点 | 命中 | 卡点 | 估计工作量 |
+| --- | --- | --- | --- |
+| `GET /api/skills` | 4 | 需要移植 `skills.listSkills`：YAML frontmatter 解析（含 `od.mode`/`surface`/`platform`/`scenario`/`category`/`craft.requires`/`example_prompt_i18n`）+ **四个归一化推断函数** + 多根目录优先级（user 覆盖 built-in）。少任一项，前端筛选会静默失效 | 1 轮（约 200 行 + 用本机 3 个真实 SKILL.md 做样本） |
+| `GET /api/agents` | 1 | 上游返回 `RuntimeAgentDef` 全量（models / reasoningOptions / fallbackModels…），字段多且被设置页直接消费；只给 `id/name/available` 会让模型下拉空白 | 1 轮（需先读 defs 的序列化形状） |
+| `GET /api/runs` | 2 | 运行列表来自独立 run 存储，核心 DDL 里没有 runs 表 | 1 轮（含建表） |
+| `GET /api/memory/events` | 7 | SSE 长连接。本地无事件时应保持挂起（上游是订阅内存总线）还是立刻关闭，要先定语义 | 半天（含语义决策） |
+| `GET /api/media/providers/aihubmix/models` | 7 | 上游是**远程拉取**公开目录（AIHubMix 官方源）。本地版不发外部请求，返回空目录等于谎报「目录是空的」 | **不做**，保持 501 |
+| `GET /api/github/open-design` | 3 | 更新检查，本地版无发布渠道 | **不做**，保持 501 |
+| `GET /api/design-systems` | 7 | 上游注册方式未定位到（不在 `routes/design-systems.ts` 的 `app.get` 直注册里），需要再查 | 待查 |
+
+## 七、判断规则（避免反复纠结）
+
+1. **事实上的"没有"** → 200 + 空形状（例：没有工作区、没有连接器、没有市场目录）。
+2. **该有但还没实现** → 501，并写进上表。
+3. **本构建永远不该有**（远程目录、发布渠道）→ 501，并注明"不做"。
+4. **形状没核实** → 一律不动。编出来的空形状会以"筛不出东西""下拉是空的"这种静默方式坏掉。
+
+## 八、和验收矩阵的关系
 
 `rust/ACCEPTANCE.md` 的 S-01 不再以「418 条覆盖多少」计价——分母本身是错的。
 计价单位改为**页面**：一个页面所需的调用全部可用，才算该页完成（见 `rust/CALLED.md`）。
