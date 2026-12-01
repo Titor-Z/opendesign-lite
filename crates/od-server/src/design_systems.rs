@@ -438,6 +438,7 @@ pub fn design_templates(root: &Path) -> Vec<Value> {
         let id = field_str(&data, &["name"])
             .filter(|value| !value.is_empty())
             .unwrap_or(dir_name);
+        let parent_id = id.clone();
         let description = field_str(&data, &["description"]).unwrap_or_default();
         let mode = crate::skills::normalize_mode(
             field_str(&data, &["od", "mode"]).as_deref(),
@@ -545,9 +546,85 @@ pub fn design_templates(root: &Path) -> Vec<Value> {
         entry.insert("aggregatesExamples".to_string(), json!(false));
         entry.insert("critiquePolicy".to_string(), critique_policy);
         entry.insert("hasBody".to_string(), json!(!body.trim().is_empty()));
-        out.push(Value::Object(entry));
+        out.push(Value::Object(entry.clone()));
+
+        // 派生示例：模板目录下 `examples/*.html` 每个文件是一张卡片。
+        // id 是 `<parent>:<key>`，其余字段继承父条目（上游 skills.ts 的注释写明：
+        // mode/platform/surface/scenario 都继承，好让筛选器继续工作）。
+        let mut examples: Vec<String> = std::fs::read_dir(dir.join("examples"))
+            .map(|entries| {
+                entries
+                    .flatten()
+                    .map(|entry| entry.file_name().to_string_lossy().to_string())
+                    .filter(|name| name.to_lowercase().ends_with(".html"))
+                    .collect()
+            })
+            .unwrap_or_default();
+        examples.sort();
+        for file in examples {
+            let key = file[..file.len() - 5].to_string();
+            if !is_safe_example_key(&key) {
+                continue;
+            }
+            let mut derived = entry.clone();
+            derived.insert("id".to_string(), json!(format!("{}:{}", parent_id, key)));
+            derived.insert("name".to_string(), json!(humanize_example_name(&key)));
+            derived.insert("craftRequires".to_string(), Value::Array(Vec::new()));
+            derived.insert("defaultFor".to_string(), Value::Array(Vec::new()));
+            derived.insert("featured".to_string(), Value::Null);
+            derived.insert("aggregatesExamples".to_string(), json!(false));
+            derived.insert("examplePrompt".to_string(), json!(derive_prompt(&data)));
+            out.push(Value::Object(derived));
+        }
     }
     out
+}
+
+/// 上游 `isSafeExampleKey`：不能以点开头、不能含冒号，只允许 `[A-Za-z0-9._-]`。
+fn is_safe_example_key(key: &str) -> bool {
+    if key.is_empty() || key.starts_with('.') || key.contains(':') {
+        return false;
+    }
+    key.chars()
+        .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-'))
+}
+
+/// 上游 `humanizeExampleName`：`stock-portfolio-live` → `Stock Portfolio Live`。
+fn humanize_example_name(key: &str) -> String {
+    key.split(['-', '_'])
+        .filter(|part| !part.is_empty())
+        .map(|part| {
+            let mut chars = part.chars();
+            match chars.next() {
+                Some(first) => format!("{}{}", first.to_uppercase(), chars.as_str()),
+                None => String::new(),
+            }
+        })
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+/// 上游 `derivePrompt`：优先 `od.example_prompt`，否则描述的第一句（≤320 字符）。
+fn derive_prompt(data: &Value) -> String {
+    if let Some(explicit) = field_str(data, &["od", "example_prompt"])
+        && !explicit.trim().is_empty()
+    {
+        return explicit.trim().to_string();
+    }
+    let description = field_str(data, &["description"]).unwrap_or_default();
+    let collapsed = description.split_whitespace().collect::<Vec<_>>().join(" ");
+    if collapsed.is_empty() {
+        return String::new();
+    }
+    let first = collapsed
+        .char_indices()
+        .find(|(index, ch)| {
+            matches!(ch, '.' | '!' | '?' | '。' | '！' | '？')
+                && (*index + ch.len_utf8() == collapsed.len()
+                    || collapsed[*index + ch.len_utf8()..].starts_with(' '))
+        })
+        .map(|(index, ch)| collapsed[..index + ch.len_utf8()].trim().to_string());
+    first.unwrap_or(collapsed).chars().take(320).collect()
 }
 
 fn field_str(data: &Value, path: &[&str]) -> Option<String> {
