@@ -3,6 +3,7 @@
 
 # golden 与 fixture 必须字节稳定，禁止任何换行转换。
 parity/*.jsonl -text
+parity/node/** -text
 crates/od-jury/tests/fixtures/*.txt -text
 assets/** -text
 
