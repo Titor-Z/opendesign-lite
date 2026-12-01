@@ -17,7 +17,7 @@
 | --- | --- | --- |
 | （无） | | |
 
-## 其他状态（64 组）
+## 其他状态（66 组）
 
 非 2xx 且非 501：可能是参数不合法、需要鉴权，或探测方式不适用于该端点。
 
@@ -87,3 +87,5 @@
 | `GET /api/design-systems/mastercard` | undefined | 0 |
 | `GET /api/design-systems/paper` | undefined | 0 |
 | `GET /api/skills/deck-swiss-international` | undefined | 0 |
+| `GET /api/skills/motion-design` | undefined | 0 |
+| `POST /api/test/connection` | undefined | 0 |

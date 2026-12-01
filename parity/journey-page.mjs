@@ -106,6 +106,20 @@ try {
     check('POST /api/test/connection（agent）返回 200 且 ok', r.status === 200 && body.ok === true, `phase=${body.diagnostics?.phase} ver=${body.diagnostics?.binaryVersion}`);
   }
 
+  {
+    const created = await fetch(`http://127.0.0.1:${PORT}/api/projects`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ id: 'journey-new', name: 'Journey New', conversationId: 'jc1' }),
+    });
+    const payload = await created.json();
+    check('POST /api/projects 建项目', created.status === 201 && payload.project?.id === 'journey-new');
+    const after = await (await fetch(`http://127.0.0.1:${PORT}/api/projects`)).json();
+    check('新项目出现在列表里', after.projects.some((item) => item.id === 'journey-new'));
+    const convs = await (await fetch(`http://127.0.0.1:${PORT}/api/projects/journey-new/conversations`)).json();
+    check('请求自带的会话 id 被保留', convs.conversations?.some((item) => item.id === 'jc1'));
+  }
+
   for (const path of EXPECT_501) {
     const response = await fetch(`http://127.0.0.1:${PORT}${path}`);
     check(`${path} → 501（明确不做）`, response.status === 501, `实际 ${response.status}`);

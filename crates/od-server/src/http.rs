@@ -115,6 +115,44 @@ async fn skills_handler() -> Response {
     axum::Json(json!({ "skills": entries })).into_response()
 }
 
+/// `POST /api/projects`：建项目（含默认会话与项目目录）。
+async fn create_project_handler(
+    State(state): State<Arc<AppState>>,
+    axum::Json(body): axum::Json<serde_json::Value>,
+) -> Response {
+    let Some(project) = crate::project_create::new_project_from_body(&body) else {
+        return (
+            StatusCode::BAD_REQUEST,
+            axum::Json(
+                json!({ "error": { "code": "BAD_REQUEST", "message": "invalid project id" } }),
+            ),
+        )
+            .into_response();
+    };
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|duration| duration.as_millis() as i64)
+        .unwrap_or(0);
+    let created = {
+        let guard = state.db.lock().expect("数据库互斥量被毒化");
+        crate::project_create::create_project(&guard, &project, now)
+    };
+    match created {
+        Ok(row) => {
+            // 项目目录：文件树端点要靠它。
+            let _ = std::fs::create_dir_all(crate::files::project_dir(&state.data_dir, &row.id));
+            (StatusCode::CREATED, axum::Json(json!({ "project": row }))).into_response()
+        }
+        Err(error) => (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            axum::Json(
+                json!({ "error": { "code": "INTERNAL_ERROR", "message": error.to_string() } }),
+            ),
+        )
+            .into_response(),
+    }
+}
+
 /// `POST /api/test/connection`：agent 连通性测试（先做二进制解析 + version 探测）。
 async fn test_connection_handler(axum::Json(body): axum::Json<serde_json::Value>) -> Response {
     let mode = body
@@ -1025,7 +1063,10 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/api/recent-dirs", get(recent_dirs_handler))
         .route("/api/templates/{id}", get(get_template_handler))
         .route("/api/health", get(api_health))
-        .route("/api/projects", get(list_projects_handler))
+        .route(
+            "/api/projects",
+            get(list_projects_handler).post(create_project_handler),
+        )
         .route("/api/projects/{id}", get(get_project_handler))
         .route(
             "/api/projects/{id}/conversations",
