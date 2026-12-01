@@ -59,7 +59,9 @@
 
 ## 不做
 
-- 媒体与文档管线：`ffmpeg`、`pptxgenjs`、`pdf-lib`、`remotion`（ADR-010）。
-- 市场、插件市场、计费、协作、分析、onboarding。
-- Electron、Next SSR、napi 绑定、Node 常驻进程。
-- 多语言：先 zh-CN 与 en。
+完整清单与重新评估条件见 `rust/OUT-OF-SCOPE.md`。摘要：
+
+- 媒体与文档管线：`ffmpeg`、`pptxgenjs`、`pdf-lib`、`remotion`、`sharp`（ADR-010）。
+- 应用外壳中由 Tauri 取代的部分：Electron、`apps/packaged`、`tools/pack`、`tools/dev`、`tools/serve`、`apps/web/sidecar`、`shells/terminal`。
+- 产品功能：插件市场、计费、协作、分析埋点、onboarding、宠物、多语言（先 zh-CN 与 en）。
+- 实现方式：Node/Bun 常驻进程、Electron、Next SSR、napi 绑定。
