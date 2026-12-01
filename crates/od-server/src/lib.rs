@@ -15,6 +15,7 @@ pub mod project_status;
 pub mod projects;
 pub mod schema;
 pub mod schema_init;
+pub mod skills;
 pub mod sse;
 pub mod store;
 pub mod templates;

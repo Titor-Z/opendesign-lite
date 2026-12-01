@@ -101,6 +101,13 @@ async fn recent_dirs_handler(State(state): State<Arc<AppState>>) -> Response {
     axum::Json(json!({ "dirs": dirs })).into_response()
 }
 
+/// `GET /api/skills`：扫技能根目录，列表里不带正文（正文由 `/api/skills/:id` 提供）。
+async fn skills_handler() -> Response {
+    let roots = crate::skills::default_roots();
+    let skills = crate::skills::scan_skills(&roots);
+    axum::Json(json!({ "skills": skills })).into_response()
+}
+
 /// `GET /api/marketplaces`：单机构建没有市场目录（空事实）。
 async fn marketplaces_handler() -> Response {
     axum::Json(crate::local_mode::marketplaces()).into_response()
@@ -649,6 +656,7 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/api/workspace/directory", get(workspace_directory_handler))
         .route("/api/connectors", get(connectors_handler))
         .route("/api/marketplaces", get(marketplaces_handler))
+        .route("/api/skills", get(skills_handler))
         .route("/api/connectors/status", get(connector_statuses_handler))
         .route(
             "/api/observability/event",

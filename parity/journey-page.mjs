@@ -44,11 +44,12 @@ const EXPECT_OK = [
   ['GET', '/api/app-config'],
   ['GET', '/api/recent-dirs'],
   ['GET', '/api/marketplaces'],
+  ['GET', '/api/skills'],
 ];
 
 // 仍然欠账的域：这些是真该有、但还没实现的，预期 501。
-// 技能扫描器尚未移植（需要解析 SKILL.md frontmatter 与多根目录优先级）。
-const EXPECT_501 = ['/api/skills'];
+// 仍欠账的域（见 rust/SURFACE.md 第六节）。
+const EXPECT_501 = ['/api/agents', '/api/runs'];
 
 try {
   await delay(2000);
