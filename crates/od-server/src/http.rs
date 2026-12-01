@@ -646,6 +646,24 @@ async fn send_message(
     Sse::new(stream).into_response()
 }
 
+/// 把 `application/json` 补成 `application/json; charset=utf-8`。
+///
+/// 这是 `app replay` 录出来的系统性差异：上游（express）所有 JSON 响应都带 charset，
+/// axum 的 `Json` 只写 `application/json`。差一个参数，某些客户端会把响应当 latin-1 解。
+async fn normalize_json_content_type(mut response: Response) -> Response {
+    let current = response
+        .headers()
+        .get(header::CONTENT_TYPE)
+        .and_then(|value| value.to_str().ok())
+        .map(|value| value.to_string());
+    if current.as_deref() == Some("application/json")
+        && let Ok(value) = HeaderValue::from_str("application/json; charset=utf-8")
+    {
+        response.headers_mut().insert(header::CONTENT_TYPE, value);
+    }
+    response
+}
+
 /// 把路由装到 `Router` 上，供测试与服务共用。
 pub fn router(state: Arc<AppState>) -> Router {
     Router::new()
@@ -687,6 +705,7 @@ pub fn router(state: Arc<AppState>) -> Router {
             get(list_messages_handler).post(send_message),
         )
         .fallback(missing_route)
+        .layer(axum::middleware::map_response(normalize_json_content_type))
         .with_state(state)
 }
 

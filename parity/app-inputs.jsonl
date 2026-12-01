@@ -1,0 +1,5 @@
+{"name":"health","method":"GET","path":"/api/health"}
+{"name":"version","method":"GET","path":"/api/version"}
+{"name":"projects","method":"GET","path":"/api/projects"}
+{"name":"templates","method":"GET","path":"/api/templates"}
+{"name":"app-config","method":"GET","path":"/api/app-config"}

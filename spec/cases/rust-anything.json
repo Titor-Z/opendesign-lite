@@ -1,6 +1,25 @@
 {
   "schema": "rust-anything/app-cases@1",
   "name": "opendesign-lite",
-  "run": [],
-  "timeout_secs": 30
+  "run": [
+    "C:/Users/fools/AppData/Local/pi-node/current/node.exe",
+    "D:/open-design/apps/daemon/dist/cli.js",
+    "daemon",
+    "start",
+    "--headless",
+    "--serve-web"
+  ],
+  "timeout_secs": 90,
+  "http": {
+    "port": 7461,
+    "ready_secs": 90,
+    "ready_request": "GET /api/health"
+  },
+  "recorded": [
+    "app-config",
+    "health",
+    "projects",
+    "templates",
+    "version"
+  ]
 }
