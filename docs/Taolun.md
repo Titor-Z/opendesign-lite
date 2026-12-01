@@ -174,3 +174,20 @@
 5. `legacySelectOptionsAreRenderable` 的“前导文本只允许一次”规则容易被忽略：第二个非空文本段直接判为不可渲染。
 
 **TodoIDS[]**：`TD-c6af8165-4f0a-4458-8f31-63336c5bdc96`
+
+---
+
+## TL20261202T024000 — 评审契约层与两个环境约束
+
+**议题**：开始评审层迁移，确定首批单元与遇到的工具链限制。
+
+**结论（知识点）**
+
+1. 评审层的契约（角色、配置默认值、状态枚举、剧场语法剥离）在 `packages/contracts/src/critique.ts`，属纯数据与纯函数，适合先迁。
+2. 默认配置实测：`enabled=false`、`maxRounds=3`、`scoreScale=10`、`scoreThreshold=8.0`、权重 designer 0 / critic 0.4 / brand 0.2 / a11y 0.2 / copy 0.2、`perRoundTimeoutMs=90000`、`totalTimeoutMs=240000`、`parserMaxBlockBytes=262144`、`fallbackPolicy=ship_best`、`maxConcurrentRuns=4`。
+3. 配置校验含跨字段规则：`scoreThreshold <= scoreScale + 1e-9`，容差是故意保留的（整数 scale 遇到浮点误差仍算合法）。
+4. Rust 的 `regex` 不支持 lookaround，而上游用零宽前瞻表达“标签名后必须紧跟空白、`/` 或 `>`”；改写为 `(?:[\s/][^>]*)?>`，语义等价，并以 `<PANELISTS>` 这类反例守住。
+5. `contracts/critique.ts` 顶层 `import { z } from 'zod'`，在未安装依赖的对照环境里无法导入，因此该文件的 golden 无法生成；在 TD-ENV 完成前，契约层只能靠单测验证。
+6. 剧场语法剥离的语义：只摘标记、不吞标记之间的字，仅 3 个以上连续换行被折成一段。
+
+**TodoIDS[]**：`TD-85349048-f741-4c77-8842-43b37af0902a`、`TD-7bd5d9b2-dac1-4c29-969d-14aa937345de`

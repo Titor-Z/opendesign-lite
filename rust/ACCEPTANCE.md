@@ -81,7 +81,8 @@ turnEndedByAskingUser / eventsEndedByAskingUser / eventsEndedWithUnfinishedWork
 | J-01 | `happy-3-rounds` 回放 | 轮次、事件序列、终态、分数 | **已对齐**（89 事件 × 3 种分块） |
 | J-02 | `duplicate-ship` | 告警标签 `duplicate_ship` 一致 | **已对齐**（90 事件 × 3 种分块） |
 | J-03 | `malformed-unbalanced` / `malformed-oversize` / `missing-artifact` | 退化原因标签一致 | **已对齐**（36/1/33 事件，错误类型分别为 Malformed/Oversize/MissingArtifact） |
-| J-04 | 面板权重与阈值（critic 0.4 / brand 0.2 / a11y 0.2 / copy 0.2，designer 0.0） | 数值逐位 | open |
+| J-04 | 面板权重与阈值（critic 0.4 / brand 0.2 / a11y 0.2 / copy 0.2，designer 0.0） | 数值逐位 | **已对齐**（`od-jury::contract` 默认值与校验，含 1e-9 容差） |
+| J-07 | 剧场语法剥离（`stripCritiqueGrammar`） | 逐字节 | **已对齐**（单测覆盖；上游 lookahead 改写为等价形式，已记入认知修正） |
 | J-05 | 终态只发一次（shipped/degraded/interrupted/failed） | 事件计数 | open |
 | J-06 | 持久化行（runs / rounds） | 逐字段 | open |
 

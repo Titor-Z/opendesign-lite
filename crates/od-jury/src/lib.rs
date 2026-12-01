@@ -3,4 +3,5 @@
 //! 对应上游 `apps/daemon/src/critique/`。当前已移植协议解析层（`v1`），
 //! 状态机与持久化见 `rust/MAP.md` 的 `od-jury` 行。
 
+pub mod contract;
 pub mod v1;

@@ -28,6 +28,7 @@ const FILES = [
   ['api/next-step-marker.ts', 'api/next-step-marker.ts'],
   ['api/question-form-markup.ts', 'api/question-form-markup.ts'],
   ['api/run-completeness.ts', 'api/run-completeness.ts'],
+  ['critique.ts', 'critique.ts'],
   ['artifacts/chat-protocol-context.ts', 'artifacts/chat-protocol-context.ts'],
   ['artifacts/od-card.ts', 'artifacts/od-card.ts'],
   ['prompts/ui-locale.ts', 'prompts/ui-locale.ts'],
