@@ -1,0 +1,9 @@
+[package]
+name = "od-agent"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+# preserve_order 是必需的：上游的 RPC 命令字段顺序是 { id, type, ...params }，
+# serde_json 默认按 BTreeMap 字典序输出，会让逐字节对拍失败。
+serde_json = { version = "1", features = ["preserve_order"] }
