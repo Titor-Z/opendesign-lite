@@ -206,3 +206,39 @@ node --experimental-transform-types turn-harness.ts --key 5e819e50c013db87 `
 4. 从现在起，用户每次纠正行为都用 rules --add 累积。
 
 **状态**：偏离已知并记录；补救第 1、2 条尚未执行。
+
+---
+
+## ADR-013 服务层改用 rust-anything 的 front-door + wire 接管（提案，待执行）
+
+**日期**：2026-12-02
+
+**背景**：`rust-anything analyze D:/open-design` 的结论已入库（`rust/ANALYZE-UPSTREAM.md`）：
+31 个包 / 1926 源文件 / 77 万行，切成 **484 个单元**，其中 220 ready、209 caution、13 blocked、42 留在源语言。
+
+**问题**：服务层是我**手写**的（`crates/od-server`），没有走工具的接管机制。后果：
+1. 没有 fallback：没实现的端点直接 501，页面因此不完整；
+2. 没有 kill switch：任何一处行为分歧都只能改代码；
+3. 没有 `gate`：单元级"算完成"的判据始终缺失（见 ADR-012）。
+
+**提案**：改用工具规定的整机迁移路径。
+
+| 步骤 | 命令 | 结果 |
+| --- | --- | --- |
+| 1 | `rust-anything app front-door D:/opendesign-lite` | 生成 `rust/app`（axum），**未接管的每条路由代理到原实现**，并有 kill switch |
+| 2 | 把手写端点拆成单元，逐个 `bridge` → `record` → `diff` → `gate` | 每个单元拿到 `cases.jsonl` 与 gate 结论 |
+| 3 | `rust-anything app wire <unit>` 逐个接管路由 | 该路由改走 Rust，其余仍走代理；每次 `wire` 后 `app replay` |
+| 4 | 全部单元过 gate、replay 通过且 fallback 率为 0 | `app lift` 去掉代理与 kill switch，成为纯 Rust 单二进制 |
+
+**收益**：页面立即完整（未移植的路由代理到原实现），移植过程可回退，且每个单元有录制证据。
+
+**代价与风险**：
+- 过渡期运行时**需要 Node**（跑原 daemon）——与"运行时零 Node"的终态冲突，但这是迁移路径，`lift` 之后消失；
+- `rust/app` 与现有 `crates/*` 并存，需要在 `lift` 时合并；
+- 已手写的 20 个端点要重做成"单元 + wire"，有重复劳动；
+- 需要原 daemon 常驻（本机已可运行，见 `rust/REPLAY.md` 的复现步骤）。
+
+**不采用的理由（若最终不做）**：若产品只需要"能用"而不需要"逐步替换"，手写路线更直接；
+但那样就必须接受 ADR-012 里记的现状：服务层没有 gate 证据。
+
+**状态**：提案，等待决定。

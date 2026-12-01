@@ -8,3 +8,8 @@
 {"name":"skills","method":"GET","path":"/api/skills"}
 {"name":"project-missing","method":"GET","path":"/api/projects/no-such-project"}
 {"name":"conversations-missing","method":"GET","path":"/api/projects/no-such-project/conversations"}
+{"name":"agents","method":"GET","path":"/api/agents"}
+{"name":"runs","method":"GET","path":"/api/runs"}
+{"name":"design-systems","method":"GET","path":"/api/design-systems"}
+{"name":"design-templates","method":"GET","path":"/api/design-templates"}
+{"name":"prompt-templates","method":"GET","path":"/api/prompt-templates"}
