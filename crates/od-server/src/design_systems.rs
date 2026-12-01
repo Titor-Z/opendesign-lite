@@ -47,9 +47,6 @@ fn re(pattern: &str) -> Regex {
     Regex::new(pattern).expect("正则")
 }
 
-))
-}
-
 /// 上游 `normalizeHex`：只接受 3/4/6/8 位十六进制并统一小写。
 fn normalize_hex(value: &str) -> Option<String> {
     let trimmed = value.trim();
