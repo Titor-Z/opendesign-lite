@@ -244,6 +244,72 @@ pub fn todo_items_from_todo_write_input(input: Option<&Value>) -> Option<Value> 
     None
 }
 
+/// 本轮是否以「把球抛回给用户」结束：可见文本渲染出了可填写的表单。
+pub fn turn_ended_by_asking_user(text: Option<&str>) -> bool {
+    match text {
+        Some(value) => crate::chat_protocol::emitted_renderable_question_form(value),
+        None => false,
+    }
+}
+
+/// 持久化事件形态的 `turn_ended_by_asking_user`：拼接 `kind: 'text'` 事件。
+pub fn events_ended_by_asking_user(events: Option<&Value>) -> bool {
+    let Some(Value::Array(items)) = events else {
+        return false;
+    };
+    let mut text = String::new();
+    for item in items {
+        let Some(record) = item.as_object() else {
+            continue;
+        };
+        if record.get("kind").and_then(Value::as_str) == Some("text")
+            && let Some(value) = record.get("text").and_then(Value::as_str)
+        {
+            text.push_str(value);
+        }
+    }
+    turn_ended_by_asking_user(Some(&text))
+}
+
+/// 持久化事件里是否「带着未完成的工作结束」。
+///
+/// 判定顺序就是优先级：截断 > 已认证完成声明 > 在问用户 > 最后一份清单快照。
+pub fn events_ended_with_unfinished_work(events: Option<&Value>) -> bool {
+    let Some(Value::Array(items)) = events else {
+        return false;
+    };
+    // 截断优先：生成被中断时，任何清单状态都不算完成。
+    for item in items {
+        let Some(record) = item.as_object() else {
+            continue;
+        };
+        if record.get("kind").and_then(Value::as_str) == Some("usage")
+            && stop_reason_is_truncation(record.get("stopReason").and_then(Value::as_str))
+        {
+            return true;
+        }
+    }
+    if events_have_authenticated_done_conclusion(events) {
+        return false;
+    }
+    if events_ended_by_asking_user(events) {
+        return false;
+    }
+    for item in items.iter().rev() {
+        let Some(record) = item.as_object() else {
+            continue;
+        };
+        if record.get("kind").and_then(Value::as_str) != Some("tool_use")
+            || !is_todo_write_tool_name(record.get("name").and_then(Value::as_str))
+        {
+            continue;
+        }
+        let items = todo_items_from_todo_write_input(record.get("input"));
+        return todo_snapshot_has_unfinished_work(items.as_ref());
+    }
+    false
+}
+
 /// 是否具备显式文件证据：已终止、结果为 completed、交付有效。
 pub fn strategy_task_proves_delivery(strategy_task: Option<&Value>) -> bool {
     let Some(record) = strategy_task.and_then(Value::as_object) else {

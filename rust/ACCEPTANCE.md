@@ -50,12 +50,14 @@
 | V-02 | 交付有效性 `deliverableValid` 全部分支 | 布尔 + 原因 | open |
 | V-03 | 回复被截断 | 布尔 | **已对齐**（`stop_reason_is_truncation`） |
 | V-04 | todo 未完成 | 布尔 | **已对齐**（清单快照与工具名判定） |
-| V-05 | 结算事实集（`productionReady`、`emptyReply`、`askedUserQuestion` 等） | 逐字段 | 部分：`productionReady` 已在 `od-flow`；`askedUserQuestion` 待扫描链 |
+| V-05 | 结算事实集（`productionReady`、`emptyReply`、`askedUserQuestion` 等） | 逐字段 | **已对齐**（`askedUserQuestion` 由扫描链提供，`productionReady` 在 `od-flow`） |
 | V-06 | 交付物路径合法性校验 | 通过/拒绝一致 | open |
 | V-07 | question-form 可渲染性（JSON 语法 + 旧式子标签）与开/闭标签识别 | 逐用例布尔 / 索引 | **已对齐**（45 个 golden 用例；闭标签索引在本实现为字节偏移，已记入认知修正） |
 | V-08 | 已认证 `<od-done>` 结论（含流式增量状态与事件序列） | 逐用例布尔 / 状态序列 | **已对齐**（`text_has_authenticated_done_conclusion` 系列） |
 | V-09 | 交付证明（terminal + completed + deliverableValid） | 布尔 | **已对齐**（`strategy_task_proves_delivery`） |
-| V-10 | 提问即否决（`turnEndedByAskingUser` 与事件序列版） | 布尔 | open（依赖 question-form 扫描链，链长见下） |
+| V-10 | 提问即否决（`turnEndedByAskingUser` 与事件序列版） | 布尔 | **已对齐**（`parity/scan-harness.ts` 覆盖围栏、行内代码、卡片内、嵌套、未闭合、标题/列表内等 14 种形态） |
+| V-11 | 「带着未完成的工作结束」的优先级（截断 > 已认证完成 > 在问用户 > 最后清单快照） | 布尔序列 | **已对齐**（12 种事件序列） |
+| V-12 | 写盘证据 `strategyRunWriteEvidence` | 字段 | 移交 `od-flow`（读 task store 与 run 行，不是纯函数） |
 
 ### V-10 的依赖链（下一次开工的入口）
 
