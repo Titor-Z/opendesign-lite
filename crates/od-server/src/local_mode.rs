@@ -119,7 +119,7 @@ pub fn agents() -> Value {
 /// 在 PATH 上找一个可执行文件（Windows 上还要试 `.cmd` / `.exe`）。
 fn which(bin: &str) -> Option<String> {
     let path = std::env::var("PATH").ok()?;
-    let suffixes: [&str; 3] = ["", ".exe", ".cmd"];
+    let suffixes: [&str; 3] = [".cmd", ".exe", ""];
     for dir in std::env::split_paths(&path) {
         for suffix in suffixes {
             let candidate = dir.join(format!("{bin}{suffix}"));
@@ -129,6 +129,79 @@ fn which(bin: &str) -> Option<String> {
         }
     }
     None
+}
+
+/// `POST /api/test/connection`：agent 连通性测试。
+///
+/// 上游会真的拉起 CLI 跑一轮模型调用（`connectionTest.ts`，约 2800 行，含 ACP/流式解析）。
+/// 这里先实现**最小可信**的一步：解析二进制并跑 `--version` 探测。
+/// 它回答的问题是「这个 CLI 能不能跑起来」，不是「模型通不通」——
+/// 后者需要真实调用，属于下一步（要按 provider 类型分别处理，工作量大且会花钱）。
+pub fn test_agent(bin: &str, agent_id: &str, model: Option<&str>) -> Value {
+    let started = std::time::Instant::now();
+    let Some(binary) = which(bin) else {
+        return json!({
+            "ok": false,
+            "kind": "agent",
+            "latencyMs": started.elapsed().as_millis() as u64,
+            "model": model,
+            "error": format!("{agent_id}: binary `{bin}` was not found on your PATH"),
+            "diagnostics": { "phase": "binary_resolution", "binaryPath": Value::Null },
+        });
+    };
+
+    // 直接跑 `--version`：Windows 上的 .cmd 需要经由 cmd.exe 执行。
+    let output =
+        if binary.to_lowercase().ends_with(".cmd") || binary.to_lowercase().ends_with(".bat") {
+            std::process::Command::new("cmd");
+            std::process::Command::new("cmd")
+                .arg("/C")
+                .arg(&binary)
+                .arg("--version")
+                .output()
+        } else {
+            std::process::Command::new(&binary)
+                .arg("--version")
+                .output()
+        };
+
+    match output {
+        Ok(output) => {
+            let stdout = String::from_utf8_lossy(&output.stdout).to_string();
+            let stderr = String::from_utf8_lossy(&output.stderr).to_string();
+            let version = stdout.lines().next().unwrap_or_default().trim().to_string();
+            json!({
+                "ok": output.status.success(),
+                "kind": "agent",
+                "latencyMs": started.elapsed().as_millis() as u64,
+                "model": model,
+                "diagnostics": {
+                    "phase": if output.status.success() { "model_list" } else { "version_probe" },
+                    "binaryPath": binary,
+                    "binaryVersion": if version.is_empty() { Value::Null } else { json!(version) },
+                    "exitCode": output.status.code(),
+                    "signal": Value::Null,
+                    "stdoutTail": tail(&stdout, 400),
+                    "stderrTail": tail(&stderr, 400),
+                },
+            })
+        }
+        Err(error) => json!({
+            "ok": false,
+            "kind": "agent",
+            "latencyMs": started.elapsed().as_millis() as u64,
+            "model": model,
+            "error": error.to_string(),
+            "diagnostics": { "phase": "spawn", "binaryPath": binary },
+        }),
+    }
+}
+
+/// 取末尾 n 个字符（上游用「最后 ~400 字节」做诊断尾巴）。
+fn tail(text: &str, limit: usize) -> String {
+    let chars: Vec<char> = text.chars().collect();
+    let start = chars.len().saturating_sub(limit);
+    chars[start..].iter().collect()
 }
 
 #[cfg(test)]

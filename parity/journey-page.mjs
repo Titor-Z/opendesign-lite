@@ -96,6 +96,16 @@ try {
     check('SSE 末尾有 done', text.includes('event: done'));
   }
 
+  {
+    const r = await fetch(`http://127.0.0.1:${PORT}/api/test/connection`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ mode: 'agent', agentId: 'pi', model: 'default' }),
+    });
+    const body = await r.json();
+    check('POST /api/test/connection（agent）返回 200 且 ok', r.status === 200 && body.ok === true, `phase=${body.diagnostics?.phase} ver=${body.diagnostics?.binaryVersion}`);
+  }
+
   for (const path of EXPECT_501) {
     const response = await fetch(`http://127.0.0.1:${PORT}${path}`);
     check(`${path} → 501（明确不做）`, response.status === 501, `实际 ${response.status}`);

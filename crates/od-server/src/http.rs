@@ -115,6 +115,63 @@ async fn skills_handler() -> Response {
     axum::Json(json!({ "skills": entries })).into_response()
 }
 
+/// `POST /api/test/connection`：agent 连通性测试（先做二进制解析 + version 探测）。
+async fn test_connection_handler(axum::Json(body): axum::Json<serde_json::Value>) -> Response {
+    let mode = body
+        .get("mode")
+        .and_then(serde_json::Value::as_str)
+        .unwrap_or_default()
+        .to_string();
+
+    if mode == "provider" {
+        // provider 直连需要出站代理，属 SURFACE 里明确不做的域；
+        // 但这里给明确的 501 语义，而不是假装失败。
+        return (
+            StatusCode::NOT_IMPLEMENTED,
+            axum::Json(json!({
+                "error": {
+                    "code": "NOT_IMPLEMENTED",
+                    "message": "provider connection tests are not implemented in the local build",
+                }
+            })),
+        )
+            .into_response();
+    }
+
+    let agent_id = body
+        .get("agentId")
+        .or_else(|| body.get("agent"))
+        .and_then(serde_json::Value::as_str)
+        .unwrap_or("pi")
+        .to_string();
+    let model = body
+        .get("model")
+        .and_then(serde_json::Value::as_str)
+        .map(|value| value.to_string());
+    let bin = match agent_id.as_str() {
+        "pi" => "pi",
+        "opencode" => "opencode",
+        other => {
+            return (
+                StatusCode::BAD_REQUEST,
+                axum::Json(json!({
+                    "error": { "code": "BAD_REQUEST", "message": format!("unsupported agent: {other}") }
+                })),
+            )
+                .into_response();
+        }
+    };
+
+    // 探测会起子进程，放到阻塞线程里，避免堵住事件循环。
+    let result = tokio::task::spawn_blocking(move || {
+        crate::local_mode::test_agent(bin, &agent_id, model.as_deref())
+    })
+    .await
+    .unwrap_or_else(|error| json!({ "ok": false, "kind": "agent", "error": error.to_string() }));
+
+    axum::Json(result).into_response()
+}
+
 /// `GET /api/projects/:id/files/:name/preview`：返回文件原文（含路径穿越防护）。
 async fn file_preview_handler(
     State(state): State<Arc<AppState>>,
@@ -951,6 +1008,7 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/api/prompt-templates", get(prompt_templates_handler))
         .route("/api/design-templates", get(design_templates_handler))
         .route("/api/agents", get(agents_handler))
+        .route("/api/test/connection", post(test_connection_handler))
         .route("/api/projects/{id}/files", get(files_handler))
         .route("/api/projects/{id}/folders", get(folders_handler))
         .route(
