@@ -101,6 +101,8 @@ turnEndedByAskingUser / eventsEndedByAskingUser / eventsEndedWithUnfinishedWork
 | S-03 | 错误响应体 | 逐字节 | **部分**（产物端点的四种 404 / 一种 400 已对齐） |
 | S-04 | `critique_runs` 表结构、状态白名单、`rounds_json` 两种编码 | 逐字节 | **已对齐**（`od-server::store`，5 例） |
 | S-05 | 影子对跑机制（同一请求双打、状态码/类型/字节比对） | 逐例 | **已建立**（`parity/shadow.mjs`） |
+| S-07 | 批次划分（418 条 → 112 批，读先写后） | 批 | **已建立**（`parity/batches.mjs` → `batches.json`） |
+| S-08 | `GET /api/projects` 与 `GET /api/projects/:id` | 逐字节 | **已对齐决策层**（`od-server::projects`，8 例：未绑定过滤、元数据解析、等待输入判定、响应形状） |
 
 ## 6 壳与前端
 

@@ -1,8 +1,10 @@
 {
   "total": 418,
-  "covered": 2,
-  "rate": 0.0048,
+  "covered": 4,
+  "rate": 0.0096,
   "coveredRoutes": [
+    "GET /api/projects",
+    "GET /api/projects/:id",
     "GET /api/projects/:projectId/critique/:runId/artifact",
     "POST /api/projects/:projectId/critique/:runId/interrupt"
   ],
@@ -10,7 +12,7 @@
     {
       "domain": "/api/projects",
       "total": 107,
-      "covered": 2
+      "covered": 4
     },
     {
       "domain": "/api/design-systems",

@@ -354,6 +354,7 @@ name = "od-server"
 version = "0.1.0"
 dependencies = [
  "axum",
+ "od-verify",
  "rusqlite",
  "serde",
  "serde_json",

@@ -115,10 +115,76 @@ async fn critique_artifact(
     }
 }
 
+/// `GET /api/projects`：无作用域目录 + 显示状态。
+async fn list_projects_handler(State(state): State<Arc<AppState>>) -> Response {
+    use crate::projects::{list_unbound_projects, projects_awaiting_input, projects_response};
+
+    let guard = state.db.lock().expect("数据库互斥量被毒化");
+    let projects = match list_unbound_projects(&guard) {
+        Ok(rows) => rows,
+        Err(_) => {
+            return (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                axum::Json(error_body("INTERNAL_ERROR", "store error")),
+            )
+                .into_response();
+        }
+    };
+    let awaiting = projects_awaiting_input(&guard).unwrap_or_default();
+    // 无作用域目录不读运行表：基状态就是「未开始」，运行状态由有作用域的
+    // 接口（`GET /api/workspaces/:id/projects`）提供。
+    let body = projects_response(projects, &awaiting, &|project| {
+        crate::project_status::ProjectStatus {
+            value: "not_started".to_string(),
+            updated_at: Some(project.updated_at),
+            run_id: None,
+        }
+    });
+    axum::Json(body).into_response()
+}
+
+/// `GET /api/projects/:id`
+async fn get_project_handler(
+    State(state): State<Arc<AppState>>,
+    Path(id): Path<String>,
+) -> Response {
+    use crate::projects::{get_project, project_detail_response, projects_awaiting_input};
+
+    let guard = state.db.lock().expect("数据库互斥量被毒化");
+    let project = match get_project(&guard, id.trim()) {
+        Ok(Some(project)) => project,
+        Ok(None) => {
+            return (
+                StatusCode::NOT_FOUND,
+                axum::Json(error_body("NOT_FOUND", "project not found")),
+            )
+                .into_response();
+        }
+        Err(_) => {
+            return (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                axum::Json(error_body("INTERNAL_ERROR", "store error")),
+            )
+                .into_response();
+        }
+    };
+    let awaiting = projects_awaiting_input(&guard).unwrap_or_default();
+    match project_detail_response(&project, &awaiting, None) {
+        Some(body) => axum::Json(body).into_response(),
+        None => (
+            StatusCode::NOT_FOUND,
+            axum::Json(error_body("NOT_FOUND", "project not found")),
+        )
+            .into_response(),
+    }
+}
+
 /// 把路由装到 `Router` 上，供测试与服务共用。
 pub fn router(state: Arc<AppState>) -> Router {
     Router::new()
         .route("/healthz", get(healthz))
+        .route("/api/projects", get(list_projects_handler))
+        .route("/api/projects/{id}", get(get_project_handler))
         .route(
             "/api/projects/{projectId}/critique/{runId}/artifact",
             get(critique_artifact),
@@ -205,14 +271,17 @@ mod tests {
     fn state(dir: &std::path::Path) -> Arc<AppState> {
         let connection = Connection::open_in_memory().expect("内存库");
         connection
-            .execute_batch(
-                "CREATE TABLE projects (id TEXT PRIMARY KEY);
-                 CREATE TABLE conversations (id TEXT PRIMARY KEY);",
-            )
+            .execute_batch("CREATE TABLE conversations (id TEXT PRIMARY KEY);")
             .expect("父表");
+        connection
+            .execute_batch(crate::projects::PROJECTS_SCHEMA)
+            .expect("项目表");
         init_schema(&connection).expect("建表");
         connection
-            .execute("INSERT INTO projects (id) VALUES ('p1')", [])
+            .execute(
+                "INSERT INTO projects (id, name, created_at, updated_at) VALUES ('p1', 'one', 0, 0)",
+                [],
+            )
             .expect("项目行");
         Arc::new(AppState::new(connection, dir.to_path_buf(), 1024))
     }
@@ -248,6 +317,27 @@ mod tests {
         let status = response.status();
         let bytes = to_bytes(response.into_body(), 65536).await.expect("体");
         (status, bytes.to_vec())
+    }
+
+    #[tokio::test]
+    async fn lists_unbound_projects() {
+        let dir = std::env::temp_dir().join("od-projects-list");
+        std::fs::create_dir_all(&dir).expect("目录");
+        let app = router(state(&dir));
+        let (status, body) = call(app, "GET", "/api/projects").await;
+        assert_eq!(status, StatusCode::OK);
+        let value: serde_json::Value = serde_json::from_slice(&body).expect("JSON");
+        assert_eq!(value["projects"].as_array().expect("数组").len(), 1);
+    }
+
+    #[tokio::test]
+    async fn missing_project_is_404() {
+        let dir = std::env::temp_dir().join("od-projects-404");
+        std::fs::create_dir_all(&dir).expect("目录");
+        let app = router(state(&dir));
+        let (status, body) = call(app, "GET", "/api/projects/nope").await;
+        assert_eq!(status, StatusCode::NOT_FOUND);
+        assert!(String::from_utf8_lossy(&body).contains("project not found"));
     }
 
     #[tokio::test]

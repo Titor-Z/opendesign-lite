@@ -1,0 +1,1321 @@
+{
+  "total": 418,
+  "batchCount": 112,
+  "maxPerBatch": 12,
+  "batches": [
+    {
+      "id": "C01",
+      "domain": "/api/projects",
+      "kind": "read",
+      "size": 12,
+      "routes": [
+        "GET /api/projects",
+        "GET /api/projects/:id",
+        "GET /api/projects/:id/archive",
+        "GET /api/projects/:id/chat-artifact-snapshots/:sid",
+        "GET /api/projects/:id/chat-artifact-snapshots/:sid/content",
+        "GET /api/projects/:id/chat-artifact-snapshots/:sid/thumbnail",
+        "GET /api/projects/:id/collab/status",
+        "GET /api/projects/:id/comments/read",
+        "GET /api/projects/:id/conversations",
+        "GET /api/projects/:id/conversations/:cid/comments",
+        "GET /api/projects/:id/conversations/:cid/messages",
+        "GET /api/projects/:id/conversations/:cid/messages/:mid/artifacts"
+      ]
+    },
+    {
+      "id": "C02",
+      "domain": "/api/projects",
+      "kind": "read",
+      "size": 12,
+      "routes": [
+        "GET /api/projects/:id/deployments",
+        "GET /api/projects/:id/design-system-package-audit",
+        "GET /api/projects/:id/design-token-suggestions",
+        "GET /api/projects/:id/events",
+        "GET /api/projects/:id/export/*splat",
+        "GET /api/projects/:id/export/manifest",
+        "GET /api/projects/:id/files",
+        "GET /api/projects/:id/files/:name/preview",
+        "GET /api/projects/:id/folders",
+        "GET /api/projects/:id/media/tasks",
+        "GET /api/projects/:id/plugin-candidates",
+        "GET /api/projects/:id/presence"
+      ]
+    },
+    {
+      "id": "C03",
+      "domain": "/api/projects",
+      "kind": "read",
+      "size": 11,
+      "routes": [
+        "GET /api/projects/:id/preview-url",
+        "GET /api/projects/:id/search",
+        "GET /api/projects/:id/share-state",
+        "GET /api/projects/:id/tabs",
+        "GET /api/projects/:id/terminals",
+        "GET /api/projects/:id/terminals/:tid/stream",
+        "GET /api/projects/:id/workspace-artifacts/:aid",
+        "GET /api/projects/:id/workspace-scope",
+        "GET /api/projects/:projectId/applied-plugins",
+        "GET /api/projects/:projectId/critique/:runId/artifact",
+        "GET /api/projects/:projectId/genui"
+      ]
+    },
+    {
+      "id": "C04",
+      "domain": "/api/projects",
+      "kind": "write",
+      "size": 12,
+      "routes": [
+        "POST /api/projects",
+        "DELETE /api/projects/:id",
+        "PATCH /api/projects/:id",
+        "POST /api/projects/:id/archive/batch",
+        "POST /api/projects/:id/browser-sessions",
+        "DELETE /api/projects/:id/browser-sessions/:sessionId",
+        "PUT /api/projects/:id/collab/bootstrap",
+        "POST /api/projects/:id/collab/changed",
+        "POST /api/projects/:id/collab/publish",
+        "POST /api/projects/:id/collab/pull",
+        "POST /api/projects/:id/collab/sync-intent",
+        "POST /api/projects/:id/collab/update"
+      ]
+    },
+    {
+      "id": "C05",
+      "domain": "/api/projects",
+      "kind": "write",
+      "size": 12,
+      "routes": [
+        "POST /api/projects/:id/comments/align",
+        "PUT /api/projects/:id/comments/read",
+        "POST /api/projects/:id/conversations",
+        "DELETE /api/projects/:id/conversations/:cid",
+        "PATCH /api/projects/:id/conversations/:cid",
+        "POST /api/projects/:id/conversations/:cid/comments",
+        "DELETE /api/projects/:id/conversations/:cid/comments/:commentId",
+        "PATCH /api/projects/:id/conversations/:cid/comments/:commentId",
+        "PATCH /api/projects/:id/conversations/:cid/comments/:commentId/anchor",
+        "PATCH /api/projects/:id/conversations/:cid/comments/:commentId/reorder",
+        "POST /api/projects/:id/conversations/:cid/comments/pull",
+        "PUT /api/projects/:id/conversations/:cid/messages/:mid"
+      ]
+    },
+    {
+      "id": "C06",
+      "domain": "/api/projects",
+      "kind": "write",
+      "size": 12,
+      "routes": [
+        "POST /api/projects/:id/deploy",
+        "POST /api/projects/:id/deploy/preflight",
+        "POST /api/projects/:id/deployments/:deploymentId/check-link",
+        "POST /api/projects/:id/design-system-copy",
+        "POST /api/projects/:id/duplicate",
+        "POST /api/projects/:id/export",
+        "POST /api/projects/:id/export/html",
+        "POST /api/projects/:id/export/image",
+        "POST /api/projects/:id/export/pdf",
+        "POST /api/projects/:id/export/pdf-image",
+        "POST /api/projects/:id/export/pptx",
+        "POST /api/projects/:id/figma/import"
+      ]
+    },
+    {
+      "id": "C07",
+      "domain": "/api/projects",
+      "kind": "write",
+      "size": 12,
+      "routes": [
+        "POST /api/projects/:id/files",
+        "DELETE /api/projects/:id/files/:name",
+        "POST /api/projects/:id/files/rename",
+        "POST /api/projects/:id/finalize/:provider",
+        "DELETE /api/projects/:id/folders",
+        "POST /api/projects/:id/folders",
+        "POST /api/projects/:id/handoff",
+        "POST /api/projects/:id/media/generate",
+        "POST /api/projects/:id/media/hyperframes/scaffold",
+        "POST /api/projects/:id/media/motion-compare",
+        "POST /api/projects/:id/media/motion-reference",
+        "POST /api/projects/:id/media/stock-search"
+      ]
+    },
+    {
+      "id": "C08",
+      "domain": "/api/projects",
+      "kind": "write",
+      "size": 12,
+      "routes": [
+        "POST /api/projects/:id/open-in",
+        "POST /api/projects/:id/plugin-candidates/:candidateId/dismiss",
+        "POST /api/projects/:id/plugin-candidates/:candidateId/draft",
+        "POST /api/projects/:id/plugin-candidates/:candidateId/share-tasks",
+        "POST /api/projects/:id/plugins/contribute-open-design",
+        "POST /api/projects/:id/plugins/install-folder",
+        "POST /api/projects/:id/plugins/publish-github",
+        "POST /api/projects/:id/plugins/share-tasks",
+        "POST /api/projects/:id/presence/heartbeat",
+        "POST /api/projects/:id/presence/leave",
+        "POST /api/projects/:id/preview/:scope/renew",
+        "POST /api/projects/:id/scenario/restore-automatic"
+      ]
+    },
+    {
+      "id": "C09",
+      "domain": "/api/projects",
+      "kind": "write",
+      "size": 12,
+      "routes": [
+        "POST /api/projects/:id/submissions",
+        "PUT /api/projects/:id/tabs",
+        "POST /api/projects/:id/terminals",
+        "DELETE /api/projects/:id/terminals/:tid",
+        "POST /api/projects/:id/terminals/:tid/kill",
+        "POST /api/projects/:id/terminals/:tid/resize",
+        "POST /api/projects/:id/terminals/:tid/stdin",
+        "POST /api/projects/:id/upload",
+        "POST /api/projects/:id/working-dir",
+        "POST /api/projects/:projectId/critique/:runId/interrupt",
+        "POST /api/projects/:projectId/genui/:surfaceId/revoke",
+        "POST /api/projects/:projectId/genui/prefill"
+      ]
+    },
+    {
+      "id": "C10",
+      "domain": "/api/design-systems",
+      "kind": "read",
+      "size": 10,
+      "routes": [
+        "GET /api/design-systems",
+        "GET /api/design-systems/:id",
+        "GET /api/design-systems/:id/archive",
+        "GET /api/design-systems/:id/file",
+        "GET /api/design-systems/:id/files",
+        "GET /api/design-systems/:id/preview",
+        "GET /api/design-systems/:id/revisions",
+        "GET /api/design-systems/:id/showcase",
+        "GET /api/design-systems/:id/static",
+        "GET /api/design-systems/generation-jobs/:jobId"
+      ]
+    },
+    {
+      "id": "C11",
+      "domain": "/api/design-systems",
+      "kind": "write",
+      "size": 12,
+      "routes": [
+        "POST /api/design-systems",
+        "DELETE /api/design-systems/:id",
+        "PATCH /api/design-systems/:id",
+        "POST /api/design-systems/:id/revision-jobs",
+        "PATCH /api/design-systems/:id/revisions/:revisionId",
+        "POST /api/design-systems/:id/sync-assets",
+        "POST /api/design-systems/:id/token-contract/rebuild-jobs",
+        "POST /api/design-systems/:id/workspace",
+        "POST /api/design-systems/generation-jobs",
+        "POST /api/design-systems/import/github",
+        "POST /api/design-systems/import/local",
+        "POST /api/design-systems/import/shadcn"
+      ]
+    },
+    {
+      "id": "C12",
+      "domain": "/api/design-systems",
+      "kind": "write",
+      "size": 1,
+      "routes": [
+        "POST /api/design-systems/install"
+      ]
+    },
+    {
+      "id": "C13",
+      "domain": "/api/plugins",
+      "kind": "read",
+      "size": 9,
+      "routes": [
+        "GET /api/plugins",
+        "GET /api/plugins/:id",
+        "GET /api/plugins/:id/asset/*splat",
+        "GET /api/plugins/:id/example/:name",
+        "GET /api/plugins/:id/preview",
+        "GET /api/plugins/events",
+        "GET /api/plugins/events/snapshot",
+        "GET /api/plugins/events/stats",
+        "GET /api/plugins/stats"
+      ]
+    },
+    {
+      "id": "C14",
+      "domain": "/api/plugins",
+      "kind": "write",
+      "size": 12,
+      "routes": [
+        "POST /api/plugins/:id/apply",
+        "POST /api/plugins/:id/apply-local",
+        "POST /api/plugins/:id/doctor",
+        "POST /api/plugins/:id/duplicate-project",
+        "POST /api/plugins/:id/share-project",
+        "POST /api/plugins/:id/trust",
+        "POST /api/plugins/:id/uninstall",
+        "POST /api/plugins/:id/upgrade",
+        "POST /api/plugins/events/purge",
+        "POST /api/plugins/install",
+        "POST /api/plugins/share-tasks/:id/wait",
+        "POST /api/plugins/upload-folder"
+      ]
+    },
+    {
+      "id": "C15",
+      "domain": "/api/plugins",
+      "kind": "write",
+      "size": 1,
+      "routes": [
+        "POST /api/plugins/upload-zip"
+      ]
+    },
+    {
+      "id": "C16",
+      "domain": "/api/workspace",
+      "kind": "read",
+      "size": 10,
+      "routes": [
+        "GET /api/workspace/billing",
+        "GET /api/workspace/billing/catalog",
+        "GET /api/workspace/billing/preflight",
+        "GET /api/workspace/billing/request-concurrency",
+        "GET /api/workspace/context",
+        "GET /api/workspace/directory",
+        "GET /api/workspace/events",
+        "GET /api/workspace/members",
+        "GET /api/workspace/projects/team",
+        "GET /api/workspace/resources/:kind/:id/state"
+      ]
+    },
+    {
+      "id": "C17",
+      "domain": "/api/workspace",
+      "kind": "write",
+      "size": 9,
+      "routes": [
+        "PUT /api/workspace/active",
+        "POST /api/workspace/billing/checkout",
+        "DELETE /api/workspace/billing/interests/:clientId",
+        "PUT /api/workspace/billing/interests/:clientId",
+        "PUT /api/workspace/context",
+        "POST /api/workspace/invite",
+        "POST /api/workspace/invite/continue",
+        "POST /api/workspace/resources/:kind/:id/copy-check",
+        "PUT /api/workspace/resources/:kind/:id/state"
+      ]
+    },
+    {
+      "id": "C18",
+      "domain": "/api/memory",
+      "kind": "read",
+      "size": 7,
+      "routes": [
+        "GET /api/memory",
+        "GET /api/memory/:id",
+        "GET /api/memory/events",
+        "GET /api/memory/extractions",
+        "GET /api/memory/system-prompt",
+        "GET /api/memory/tree",
+        "GET /api/memory/verifications"
+      ]
+    },
+    {
+      "id": "C19",
+      "domain": "/api/memory",
+      "kind": "write",
+      "size": 12,
+      "routes": [
+        "POST /api/memory",
+        "DELETE /api/memory/:id",
+        "PUT /api/memory/:id",
+        "PATCH /api/memory/config",
+        "POST /api/memory/connectors/extract",
+        "POST /api/memory/connectors/suggest",
+        "POST /api/memory/extract",
+        "DELETE /api/memory/extractions",
+        "DELETE /api/memory/extractions/:id",
+        "PUT /api/memory/index",
+        "POST /api/memory/rules/suggest",
+        "PATCH /api/memory/tree/:id"
+      ]
+    },
+    {
+      "id": "C20",
+      "domain": "/api/memory",
+      "kind": "write",
+      "size": 2,
+      "routes": [
+        "DELETE /api/memory/verifications",
+        "DELETE /api/memory/verifications/:id"
+      ]
+    },
+    {
+      "id": "C21",
+      "domain": "/api/runs",
+      "kind": "read",
+      "size": 10,
+      "routes": [
+        "GET /api/runs",
+        "GET /api/runs/:id",
+        "GET /api/runs/:id/agui",
+        "GET /api/runs/:id/events",
+        "GET /api/runs/:id/result-package",
+        "GET /api/runs/:runId/devloop-iterations",
+        "GET /api/runs/:runId/genui",
+        "GET /api/runs/:runId/genui/:surfaceId",
+        "GET /api/runs/active-count",
+        "GET /api/runs/by-plugin-workflow/:workflowId"
+      ]
+    },
+    {
+      "id": "C22",
+      "domain": "/api/runs",
+      "kind": "write",
+      "size": 6,
+      "routes": [
+        "POST /api/runs",
+        "POST /api/runs/:id/cancel",
+        "POST /api/runs/:id/feedback",
+        "POST /api/runs/:id/steer",
+        "POST /api/runs/:runId/genui/:surfaceId/respond",
+        "POST /api/runs/:runId/replay"
+      ]
+    },
+    {
+      "id": "C23",
+      "domain": "/api/library",
+      "kind": "read",
+      "size": 8,
+      "routes": [
+        "GET /api/library/assets",
+        "GET /api/library/assets/:id",
+        "GET /api/library/assets/:id/element",
+        "GET /api/library/assets/:id/figma",
+        "GET /api/library/assets/:id/raw",
+        "GET /api/library/clipper-probe",
+        "GET /api/library/connection",
+        "GET /api/library/events"
+      ]
+    },
+    {
+      "id": "C24",
+      "domain": "/api/library",
+      "kind": "write",
+      "size": 7,
+      "routes": [
+        "DELETE /api/library/assets/:id",
+        "POST /api/library/assets/:id/apply",
+        "POST /api/library/assets/:id/edit-as-page",
+        "POST /api/library/ingest",
+        "POST /api/library/pair",
+        "POST /api/library/pair/confirm",
+        "POST /api/library/sync"
+      ]
+    },
+    {
+      "id": "C25",
+      "domain": "/api/connectors",
+      "kind": "read",
+      "size": 7,
+      "routes": [
+        "GET /api/connectors",
+        "GET /api/connectors/:connectorId",
+        "GET /api/connectors/composio/config",
+        "GET /api/connectors/discovery",
+        "GET /api/connectors/logos/:slug",
+        "GET /api/connectors/oauth/callback/:connectorId",
+        "GET /api/connectors/status"
+      ]
+    },
+    {
+      "id": "C26",
+      "domain": "/api/connectors",
+      "kind": "write",
+      "size": 5,
+      "routes": [
+        "POST /api/connectors/:connectorId/authorization/cancel",
+        "POST /api/connectors/:connectorId/connect",
+        "DELETE /api/connectors/:connectorId/connection",
+        "POST /api/connectors/auth-configs/prepare",
+        "PUT /api/connectors/composio/config"
+      ]
+    },
+    {
+      "id": "C27",
+      "domain": "/api/mcp",
+      "kind": "read",
+      "size": 5,
+      "routes": [
+        "GET /api/mcp/install-info",
+        "GET /api/mcp/install/codex/status",
+        "GET /api/mcp/oauth/callback",
+        "GET /api/mcp/oauth/status",
+        "GET /api/mcp/servers"
+      ]
+    },
+    {
+      "id": "C28",
+      "domain": "/api/mcp",
+      "kind": "write",
+      "size": 5,
+      "routes": [
+        "DELETE /api/mcp/install/codex",
+        "POST /api/mcp/install/codex",
+        "POST /api/mcp/oauth/disconnect",
+        "POST /api/mcp/oauth/start",
+        "PUT /api/mcp/servers"
+      ]
+    },
+    {
+      "id": "C29",
+      "domain": "/api/skills",
+      "kind": "read",
+      "size": 5,
+      "routes": [
+        "GET /api/skills",
+        "GET /api/skills/:id",
+        "GET /api/skills/:id/assets/*splat",
+        "GET /api/skills/:id/example",
+        "GET /api/skills/:id/files"
+      ]
+    },
+    {
+      "id": "C30",
+      "domain": "/api/skills",
+      "kind": "write",
+      "size": 4,
+      "routes": [
+        "DELETE /api/skills/:id",
+        "PUT /api/skills/:id",
+        "POST /api/skills/import",
+        "POST /api/skills/install"
+      ]
+    },
+    {
+      "id": "C31",
+      "domain": "/api/brands",
+      "kind": "read",
+      "size": 3,
+      "routes": [
+        "GET /api/brands",
+        "GET /api/brands/:id",
+        "GET /api/brands/:id/logo"
+      ]
+    },
+    {
+      "id": "C32",
+      "domain": "/api/brands",
+      "kind": "write",
+      "size": 7,
+      "routes": [
+        "POST /api/brands",
+        "DELETE /api/brands/:id",
+        "POST /api/brands/:id/cancel-extraction",
+        "POST /api/brands/:id/continue-extraction",
+        "POST /api/brands/:id/extract-from-html",
+        "POST /api/brands/:id/finalize",
+        "POST /api/brands/:id/preview"
+      ]
+    },
+    {
+      "id": "C33",
+      "domain": "/api/tools",
+      "kind": "read",
+      "size": 2,
+      "routes": [
+        "GET /api/tools/connectors/list",
+        "GET /api/tools/live-artifacts/list"
+      ]
+    },
+    {
+      "id": "C34",
+      "domain": "/api/tools",
+      "kind": "write",
+      "size": 9,
+      "routes": [
+        "POST /api/tools/connectors/execute",
+        "POST /api/tools/deliverable-syntax/check",
+        "POST /api/tools/design-systems/read",
+        "POST /api/tools/library/apply",
+        "POST /api/tools/library/search",
+        "POST /api/tools/live-artifacts/create",
+        "POST /api/tools/live-artifacts/refresh",
+        "POST /api/tools/live-artifacts/update",
+        "POST /api/tools/media/generate"
+      ]
+    },
+    {
+      "id": "C35",
+      "domain": "/api/integrations",
+      "kind": "read",
+      "size": 3,
+      "routes": [
+        "GET /api/integrations/vela/message-center-public/messages",
+        "GET /api/integrations/vela/status",
+        "GET /api/integrations/vela/wallet"
+      ]
+    },
+    {
+      "id": "C36",
+      "domain": "/api/integrations",
+      "kind": "write",
+      "size": 5,
+      "routes": [
+        "POST /api/integrations/vela/analytics-entry",
+        "POST /api/integrations/vela/analytics-profile",
+        "POST /api/integrations/vela/login",
+        "POST /api/integrations/vela/login/cancel",
+        "POST /api/integrations/vela/logout"
+      ]
+    },
+    {
+      "id": "C37",
+      "domain": "/api/live-artifacts",
+      "kind": "read",
+      "size": 4,
+      "routes": [
+        "GET /api/live-artifacts",
+        "GET /api/live-artifacts/:artifactId",
+        "GET /api/live-artifacts/:artifactId/preview",
+        "GET /api/live-artifacts/:artifactId/refreshes"
+      ]
+    },
+    {
+      "id": "C38",
+      "domain": "/api/live-artifacts",
+      "kind": "write",
+      "size": 3,
+      "routes": [
+        "DELETE /api/live-artifacts/:artifactId",
+        "PATCH /api/live-artifacts/:artifactId",
+        "POST /api/live-artifacts/:artifactId/refresh"
+      ]
+    },
+    {
+      "id": "C39",
+      "domain": "/api/routines",
+      "kind": "read",
+      "size": 3,
+      "routes": [
+        "GET /api/routines",
+        "GET /api/routines/:id",
+        "GET /api/routines/:id/runs"
+      ]
+    },
+    {
+      "id": "C40",
+      "domain": "/api/routines",
+      "kind": "write",
+      "size": 5,
+      "routes": [
+        "POST /api/routines",
+        "DELETE /api/routines/:id",
+        "PATCH /api/routines/:id",
+        "POST /api/routines/:id/run",
+        "POST /api/routines/:id/runs/:runId/crystallize"
+      ]
+    },
+    {
+      "id": "C41",
+      "domain": "/api/marketplaces",
+      "kind": "read",
+      "size": 3,
+      "routes": [
+        "GET /api/marketplaces",
+        "GET /api/marketplaces/:id",
+        "GET /api/marketplaces/:id/plugins"
+      ]
+    },
+    {
+      "id": "C42",
+      "domain": "/api/marketplaces",
+      "kind": "write",
+      "size": 4,
+      "routes": [
+        "POST /api/marketplaces",
+        "DELETE /api/marketplaces/:id",
+        "POST /api/marketplaces/:id/refresh",
+        "POST /api/marketplaces/:id/trust"
+      ]
+    },
+    {
+      "id": "C43",
+      "domain": "/api/media",
+      "kind": "read",
+      "size": 4,
+      "routes": [
+        "GET /api/media/config",
+        "GET /api/media/models",
+        "GET /api/media/providers/aihubmix/models",
+        "GET /api/media/providers/elevenlabs/voices"
+      ]
+    },
+    {
+      "id": "C44",
+      "domain": "/api/media",
+      "kind": "write",
+      "size": 2,
+      "routes": [
+        "PUT /api/media/config",
+        "POST /api/media/tasks/:id/wait"
+      ]
+    },
+    {
+      "id": "C45",
+      "domain": "/api/applied-plugins",
+      "kind": "read",
+      "size": 3,
+      "routes": [
+        "GET /api/applied-plugins",
+        "GET /api/applied-plugins/:snapshotId",
+        "GET /api/applied-plugins/:snapshotId/canon"
+      ]
+    },
+    {
+      "id": "C46",
+      "domain": "/api/applied-plugins",
+      "kind": "write",
+      "size": 2,
+      "routes": [
+        "POST /api/applied-plugins/export",
+        "POST /api/applied-plugins/prune"
+      ]
+    },
+    {
+      "id": "C47",
+      "domain": "/api/automation-proposals",
+      "kind": "read",
+      "size": 2,
+      "routes": [
+        "GET /api/automation-proposals",
+        "GET /api/automation-proposals/:id"
+      ]
+    },
+    {
+      "id": "C48",
+      "domain": "/api/automation-proposals",
+      "kind": "write",
+      "size": 3,
+      "routes": [
+        "POST /api/automation-proposals",
+        "POST /api/automation-proposals/:id/apply",
+        "POST /api/automation-proposals/:id/reject"
+      ]
+    },
+    {
+      "id": "C49",
+      "domain": "/api/daemon",
+      "kind": "read",
+      "size": 2,
+      "routes": [
+        "GET /api/daemon/db",
+        "GET /api/daemon/status"
+      ]
+    },
+    {
+      "id": "C50",
+      "domain": "/api/daemon",
+      "kind": "write",
+      "size": 3,
+      "routes": [
+        "POST /api/daemon/db/vacuum",
+        "POST /api/daemon/db/verify",
+        "POST /api/daemon/shutdown"
+      ]
+    },
+    {
+      "id": "C51",
+      "domain": "/api/xai",
+      "kind": "read",
+      "size": 1,
+      "routes": [
+        "GET /api/xai/auth/status"
+      ]
+    },
+    {
+      "id": "C52",
+      "domain": "/api/xai",
+      "kind": "write",
+      "size": 5,
+      "routes": [
+        "POST /api/xai/oauth/cancel",
+        "POST /api/xai/oauth/complete",
+        "POST /api/xai/oauth/disconnect",
+        "POST /api/xai/oauth/start",
+        "POST /api/xai/search"
+      ]
+    },
+    {
+      "id": "C53",
+      "domain": "/api/proxy",
+      "kind": "write",
+      "size": 6,
+      "routes": [
+        "POST /api/proxy/:provider/stream",
+        "POST /api/proxy/anthropic/stream",
+        "POST /api/proxy/azure/stream",
+        "POST /api/proxy/google/stream",
+        "POST /api/proxy/ollama/stream",
+        "POST /api/proxy/openai/stream"
+      ]
+    },
+    {
+      "id": "C54",
+      "domain": "/api/templates",
+      "kind": "read",
+      "size": 2,
+      "routes": [
+        "GET /api/templates",
+        "GET /api/templates/:id"
+      ]
+    },
+    {
+      "id": "C55",
+      "domain": "/api/templates",
+      "kind": "write",
+      "size": 2,
+      "routes": [
+        "POST /api/templates",
+        "DELETE /api/templates/:id"
+      ]
+    },
+    {
+      "id": "C56",
+      "domain": "/api/analytics",
+      "kind": "read",
+      "size": 1,
+      "routes": [
+        "GET /api/analytics/config"
+      ]
+    },
+    {
+      "id": "C57",
+      "domain": "/api/analytics",
+      "kind": "write",
+      "size": 3,
+      "routes": [
+        "POST /api/analytics/input-checkpoint",
+        "POST /api/analytics/mcp/context",
+        "POST /api/analytics/mcp/event"
+      ]
+    },
+    {
+      "id": "C58",
+      "domain": "/api/codex-pets",
+      "kind": "read",
+      "size": 2,
+      "routes": [
+        "GET /api/codex-pets",
+        "GET /api/codex-pets/:id/spritesheet"
+      ]
+    },
+    {
+      "id": "C59",
+      "domain": "/api/codex-pets",
+      "kind": "write",
+      "size": 1,
+      "routes": [
+        "POST /api/codex-pets/sync"
+      ]
+    },
+    {
+      "id": "C60",
+      "domain": "/api/deploy",
+      "kind": "read",
+      "size": 2,
+      "routes": [
+        "GET /api/deploy/cloudflare-pages/zones",
+        "GET /api/deploy/config"
+      ]
+    },
+    {
+      "id": "C61",
+      "domain": "/api/deploy",
+      "kind": "write",
+      "size": 1,
+      "routes": [
+        "PUT /api/deploy/config"
+      ]
+    },
+    {
+      "id": "C62",
+      "domain": "/api/workspaces",
+      "kind": "read",
+      "size": 1,
+      "routes": [
+        "GET /api/workspaces/:workspaceId/projects"
+      ]
+    },
+    {
+      "id": "C63",
+      "domain": "/api/workspaces",
+      "kind": "write",
+      "size": 3,
+      "routes": [
+        "POST /api/workspaces/:workspaceId/projects/:projectId/move",
+        "POST /api/workspaces/:workspaceId/projects/batch-delete",
+        "POST /api/workspaces/:workspaceId/projects/batch-move"
+      ]
+    },
+    {
+      "id": "C64",
+      "domain": "/api/agents",
+      "kind": "read",
+      "size": 1,
+      "routes": [
+        "GET /api/agents"
+      ]
+    },
+    {
+      "id": "C65",
+      "domain": "/api/agents",
+      "kind": "write",
+      "size": 2,
+      "routes": [
+        "POST /api/agents/:agentId/companion/install",
+        "POST /api/agents/:agentId/oauth-launch"
+      ]
+    },
+    {
+      "id": "C66",
+      "domain": "/api/atoms",
+      "kind": "read",
+      "size": 2,
+      "routes": [
+        "GET /api/atoms",
+        "GET /api/atoms/:id"
+      ]
+    },
+    {
+      "id": "C67",
+      "domain": "/api/automation-source-packets",
+      "kind": "read",
+      "size": 2,
+      "routes": [
+        "GET /api/automation-source-packets",
+        "GET /api/automation-source-packets/:id"
+      ]
+    },
+    {
+      "id": "C68",
+      "domain": "/api/automation-templates",
+      "kind": "read",
+      "size": 2,
+      "routes": [
+        "GET /api/automation-templates",
+        "GET /api/automation-templates/:id"
+      ]
+    },
+    {
+      "id": "C69",
+      "domain": "/api/craft",
+      "kind": "read",
+      "size": 2,
+      "routes": [
+        "GET /api/craft",
+        "GET /api/craft/:id"
+      ]
+    },
+    {
+      "id": "C70",
+      "domain": "/api/design-templates",
+      "kind": "read",
+      "size": 2,
+      "routes": [
+        "GET /api/design-templates",
+        "GET /api/design-templates/:id"
+      ]
+    },
+    {
+      "id": "C71",
+      "domain": "/api/github",
+      "kind": "read",
+      "size": 2,
+      "routes": [
+        "GET /api/github/open-design",
+        "GET /api/github/open-design/releases/latest"
+      ]
+    },
+    {
+      "id": "C72",
+      "domain": "/api/project-locations",
+      "kind": "read",
+      "size": 1,
+      "routes": [
+        "GET /api/project-locations"
+      ]
+    },
+    {
+      "id": "C73",
+      "domain": "/api/project-locations",
+      "kind": "write",
+      "size": 2,
+      "routes": [
+        "PUT /api/project-locations",
+        "POST /api/project-locations/scan"
+      ]
+    },
+    {
+      "id": "C74",
+      "domain": "/api/prompt-templates",
+      "kind": "read",
+      "size": 2,
+      "routes": [
+        "GET /api/prompt-templates",
+        "GET /api/prompt-templates/:surface/:id"
+      ]
+    },
+    {
+      "id": "C75",
+      "domain": "/api/amr",
+      "kind": "read",
+      "size": 1,
+      "routes": [
+        "GET /api/amr/models"
+      ]
+    },
+    {
+      "id": "C76",
+      "domain": "/api/amr",
+      "kind": "write",
+      "size": 1,
+      "routes": [
+        "POST /api/amr/web-intent"
+      ]
+    },
+    {
+      "id": "C77",
+      "domain": "/api/app-config",
+      "kind": "read",
+      "size": 1,
+      "routes": [
+        "GET /api/app-config"
+      ]
+    },
+    {
+      "id": "C78",
+      "domain": "/api/app-config",
+      "kind": "write",
+      "size": 1,
+      "routes": [
+        "PUT /api/app-config"
+      ]
+    },
+    {
+      "id": "C79",
+      "domain": "/api/objects",
+      "kind": "write",
+      "size": 3,
+      "routes": [
+        "POST /api/objects/authorize",
+        "POST /api/objects/batch",
+        "POST /api/objects/devices/register"
+      ]
+    },
+    {
+      "id": "C80",
+      "domain": "/api/orbit",
+      "kind": "read",
+      "size": 1,
+      "routes": [
+        "GET /api/orbit/status"
+      ]
+    },
+    {
+      "id": "C81",
+      "domain": "/api/orbit",
+      "kind": "write",
+      "size": 1,
+      "routes": [
+        "POST /api/orbit/run"
+      ]
+    },
+    {
+      "id": "C82",
+      "domain": "/api/public-file-stops",
+      "kind": "read",
+      "size": 1,
+      "routes": [
+        "GET /api/public-file-stops"
+      ]
+    },
+    {
+      "id": "C83",
+      "domain": "/api/public-file-stops",
+      "kind": "write",
+      "size": 1,
+      "routes": [
+        "POST /api/public-file-stops/retry"
+      ]
+    },
+    {
+      "id": "C84",
+      "domain": "/*splat",
+      "kind": "read",
+      "size": 1,
+      "routes": [
+        "GET /*splat"
+      ]
+    },
+    {
+      "id": "C85",
+      "domain": "/api/artifacts",
+      "kind": "write",
+      "size": 2,
+      "routes": [
+        "POST /api/artifacts/lint",
+        "POST /api/artifacts/save"
+      ]
+    },
+    {
+      "id": "C86",
+      "domain": "/api/asset-cache",
+      "kind": "read",
+      "size": 1,
+      "routes": [
+        "GET /api/asset-cache"
+      ]
+    },
+    {
+      "id": "C87",
+      "domain": "/api/community",
+      "kind": "read",
+      "size": 1,
+      "routes": [
+        "GET /api/community/discord"
+      ]
+    },
+    {
+      "id": "C88",
+      "domain": "/api/critique",
+      "kind": "read",
+      "size": 1,
+      "routes": [
+        "GET /api/critique/conformance"
+      ]
+    },
+    {
+      "id": "C89",
+      "domain": "/api/diagnostics",
+      "kind": "read",
+      "size": 1,
+      "routes": [
+        "GET /api/diagnostics/amr-terminal-reports"
+      ]
+    },
+    {
+      "id": "C90",
+      "domain": "/api/editors",
+      "kind": "read",
+      "size": 1,
+      "routes": [
+        "GET /api/editors"
+      ]
+    },
+    {
+      "id": "C91",
+      "domain": "/api/health",
+      "kind": "read",
+      "size": 1,
+      "routes": [
+        "GET /api/health"
+      ]
+    },
+    {
+      "id": "C92",
+      "domain": "/api/import",
+      "kind": "write",
+      "size": 2,
+      "routes": [
+        "POST /api/import/claude-design",
+        "POST /api/import/folder"
+      ]
+    },
+    {
+      "id": "C93",
+      "domain": "/api/metrics",
+      "kind": "read",
+      "size": 1,
+      "routes": [
+        "GET /api/metrics"
+      ]
+    },
+    {
+      "id": "C94",
+      "domain": "/api/preview",
+      "kind": "read",
+      "size": 1,
+      "routes": [
+        "GET /api/preview/isolation"
+      ]
+    },
+    {
+      "id": "C95",
+      "domain": "/api/ready",
+      "kind": "read",
+      "size": 1,
+      "routes": [
+        "GET /api/ready"
+      ]
+    },
+    {
+      "id": "C96",
+      "domain": "/api/recent-dirs",
+      "kind": "read",
+      "size": 1,
+      "routes": [
+        "GET /api/recent-dirs"
+      ]
+    },
+    {
+      "id": "C97",
+      "domain": "/api/run-notices",
+      "kind": "read",
+      "size": 1,
+      "routes": [
+        "GET /api/run-notices"
+      ]
+    },
+    {
+      "id": "C98",
+      "domain": "/api/strategies",
+      "kind": "read",
+      "size": 1,
+      "routes": [
+        "GET /api/strategies/od-next/rollout"
+      ]
+    },
+    {
+      "id": "C99",
+      "domain": "/api/version",
+      "kind": "read",
+      "size": 1,
+      "routes": [
+        "GET /api/version"
+      ]
+    },
+    {
+      "id": "C100",
+      "domain": "/api/whats-new",
+      "kind": "read",
+      "size": 1,
+      "routes": [
+        "GET /api/whats-new"
+      ]
+    },
+    {
+      "id": "C101",
+      "domain": "/api/attribution",
+      "kind": "write",
+      "size": 1,
+      "routes": [
+        "POST /api/attribution/bridge-url"
+      ]
+    },
+    {
+      "id": "C102",
+      "domain": "/api/automation-ingestions",
+      "kind": "write",
+      "size": 1,
+      "routes": [
+        "POST /api/automation-ingestions"
+      ]
+    },
+    {
+      "id": "C103",
+      "domain": "/api/chat",
+      "kind": "write",
+      "size": 1,
+      "routes": [
+        "POST /api/chat"
+      ]
+    },
+    {
+      "id": "C104",
+      "domain": "/api/dialog",
+      "kind": "write",
+      "size": 1,
+      "routes": [
+        "POST /api/dialog/open-folder"
+      ]
+    },
+    {
+      "id": "C105",
+      "domain": "/api/dir-exists",
+      "kind": "write",
+      "size": 1,
+      "routes": [
+        "POST /api/dir-exists"
+      ]
+    },
+    {
+      "id": "C106",
+      "domain": "/api/observability",
+      "kind": "write",
+      "size": 1,
+      "routes": [
+        "POST /api/observability/event"
+      ]
+    },
+    {
+      "id": "C107",
+      "domain": "/api/provider",
+      "kind": "write",
+      "size": 1,
+      "routes": [
+        "POST /api/provider/models"
+      ]
+    },
+    {
+      "id": "C108",
+      "domain": "/api/research",
+      "kind": "write",
+      "size": 1,
+      "routes": [
+        "POST /api/research/search"
+      ]
+    },
+    {
+      "id": "C109",
+      "domain": "/api/social-share",
+      "kind": "write",
+      "size": 1,
+      "routes": [
+        "POST /api/social-share"
+      ]
+    },
+    {
+      "id": "C110",
+      "domain": "/api/system",
+      "kind": "write",
+      "size": 1,
+      "routes": [
+        "POST /api/system/open-external"
+      ]
+    },
+    {
+      "id": "C111",
+      "domain": "/api/test",
+      "kind": "write",
+      "size": 1,
+      "routes": [
+        "POST /api/test/connection"
+      ]
+    },
+    {
+      "id": "C112",
+      "domain": "/api/upload",
+      "kind": "write",
+      "size": 1,
+      "routes": [
+        "POST /api/upload"
+      ]
+    }
+  ]
+}

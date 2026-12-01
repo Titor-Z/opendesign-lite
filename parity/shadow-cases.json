@@ -5,7 +5,19 @@
       "path": "/healthz",
       "method": "GET",
       "implemented": true,
-      "note": "健康检查，两边都必须 200 且体为空对象"
+      "note": "健康检查，两边都必须 200 且体相同"
+    },
+    {
+      "path": "/api/projects",
+      "method": "GET",
+      "implemented": true,
+      "note": "无作用域目录：只返回未被工作区认领的项目"
+    },
+    {
+      "path": "/api/projects/p1",
+      "method": "GET",
+      "implemented": true,
+      "note": "项目详情；不存在 → 404 NOT_FOUND"
     },
     {
       "path": "/api/projects/p1/critique/run1/artifact",
