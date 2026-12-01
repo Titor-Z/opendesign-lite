@@ -35,6 +35,8 @@ const EXPECT_OK = [
   ['GET', '/api/projects/p1/conversations'],
   ['GET', '/api/projects/p1/conversations/c1/messages'],
   ['GET', '/api/templates'],
+  ['GET', '/api/mcp/servers'],
+  ['GET', '/api/whats-new'],
 ];
 
 // 明确不做的域（SURFACE.md 第一节），预期 501 并进入采集日志。

@@ -50,7 +50,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let state = AppState::new(connection, data_dir.join("critique-artifacts"), 262_144)
         .with_missing_calls_log(data_dir.join("..").join("logs").join("missing-calls.jsonl"))
-        .with_static_dir(static_dir.clone());
+        .with_static_dir(static_dir.clone())
+        .with_data_dir(data_dir.clone());
 
     let app = router(Arc::new(state));
     let address = SocketAddr::from(([127, 0, 0, 1], port));

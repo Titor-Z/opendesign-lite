@@ -31,6 +31,8 @@ pub struct AppState {
     pub missing_calls_log: Option<PathBuf>,
     /// 前端静态产物目录；None 表示只提供 API。
     pub static_dir: Option<PathBuf>,
+    /// 本地数据目录（配置、日志、库文件都在这下面）。
+    pub data_dir: PathBuf,
 }
 
 impl AppState {
@@ -42,12 +44,19 @@ impl AppState {
             response_cap_bytes,
             missing_calls_log: None,
             static_dir: None,
+            data_dir: PathBuf::from("data"),
         }
     }
 
     /// 打开采集：把前端打过来的未实现请求记进 jsonl，替代手工猜路由。
     pub fn with_missing_calls_log(mut self, path: PathBuf) -> Self {
         self.missing_calls_log = Some(path);
+        self
+    }
+
+    /// 指定本地数据目录。
+    pub fn with_data_dir(mut self, dir: PathBuf) -> Self {
+        self.data_dir = dir;
         self
     }
 
@@ -60,6 +69,18 @@ impl AppState {
 
 fn error_body(code: &str, message: &str) -> serde_json::Value {
     json!({ "error": { "code": code, "message": message } })
+}
+
+/// `GET /api/mcp/servers`
+async fn mcp_servers_handler(State(state): State<Arc<AppState>>) -> Response {
+    let config = crate::local_config::read_mcp_config(&state.data_dir);
+    axum::Json(config).into_response()
+}
+
+/// `GET /api/whats-new`
+async fn whats_new_handler() -> Response {
+    let info = crate::app_info::resolve_version_from_env();
+    axum::Json(crate::local_config::whats_new_body(&info.version)).into_response()
 }
 
 /// `GET /api/templates`
@@ -567,6 +588,8 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/healthz", get(healthz))
         .route("/api/version", get(version))
         .route("/api/templates", get(list_templates_handler))
+        .route("/api/mcp/servers", get(mcp_servers_handler))
+        .route("/api/whats-new", get(whats_new_handler))
         .route("/api/templates/{id}", get(get_template_handler))
         .route("/api/health", get(api_health))
         .route("/api/projects", get(list_projects_handler))
