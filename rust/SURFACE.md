@@ -4,6 +4,25 @@
 
 没有这张表，每遇到一个 501 都要重新犹豫一次"该不该补"——这是前几轮效率低的直接原因。
 
+
+## 0. 更正：设计系统与模板**是核心，必须保留**
+
+初版这张表把 `design-systems` / `templates` / `craft` 归进「不做」，是错的，而且自相矛盾——
+`GET /api/templates` **已经实现并在页面旅程里跑通**。
+
+重新核实后的结论：
+
+| 域 | 路由数 | 真实性质 | 结论 |
+| --- | --- | --- | --- |
+| `/api/templates`、`/api/design-templates`、`/api/prompt-templates` | 8 | 本地 sqlite 表 + 本地资产 | **保留**（templates 已实现） |
+| `/api/design-systems` | 23 | 本地设计系统库：设计系统目录（DESIGN.md + tokens）、预览、展示、文件读取；另有需要模型的生成/修订任务 | **保留**。读取面先做，生成任务后做 |
+| `/api/craft` | 2 | craft 规范；提示词资产已在 `od-core` 一对一移植 | **保留**（HTTP 面待接） |
+| `/api/library` | 15 | 本地素材/作品库（待核实是否为纯本地） | **保留**，待核实存储 |
+| `/api/brands` | 10 | 品牌提取流水线（需要模型，但机制本地） | **保留**，排在设计系统之后 |
+
+这条更正的意义：**「依赖模型」不等于「依赖云端」**。设计系统的读取、预览、文件列表全是本地
+文件操作；生成任务才需要模型。把整域砍掉等于砍掉产品的一半。
+
 ## 前提
 
 产品定位：**单机、单用户、本地**的设计工具，运行时零 Node，用 Tauri 包 WebView。
@@ -27,7 +46,6 @@
 | `/api/xai`、`/api/proxy`、`/api/provider` | 12 | 出站代理与厂商直连 | 与"零 Node、本地直连 agent CLI"的定位冲突 | 需要浏览器端直连上游 API 时 |
 | `/api/analytics`、`/api/metrics`、`/api/observability`、`/api/attribution`、`/api/diagnostics` | 13 | 遥测与指标上报 | 本地版不收集用户数据 | 需要产品分析时（要重新做隐私评估） |
 | `/api/codex-pets`、`/api/orbit`、`/api/atoms`、`/api/research`、`/api/dialog`、`/api/editors`、`/api/test`、`/api/system`、`/api/daemon` | 24 | 实验性/内部/诊断端点 | 与产品能力无关或仅上游开发使用 | 逐条评估，不批量恢复 |
-| `/api/brands`、`/api/design-systems`、`/api/library`、`/api/craft` | 50 | 品牌提取流水线、设计系统库、素材库、craft 规范 | 部分依赖云端；`craft` 的**提示词资产已移植**（`od-core`），只是不做它的 HTTP 面 | 需要素材库时优先本地方案 |
 | `/api/plugins`、`/api/applied-plugins` | 27 | 插件运行时与商店 | 插件需要沙箱与分发，超出单机范围 | 要做插件生态时 |
 
 ## 二、要做（只是还没做完）
