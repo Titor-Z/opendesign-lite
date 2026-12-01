@@ -17,14 +17,11 @@ const EXPECTED = new Map([
   ['app-config|$.config.telemetry|missing key', '本地版不收集遥测'],
   ['health|$.version|value', '版本号本来不同'],
   ['version|$.version.version|value', '版本号本来不同'],
-  ['mcp-servers|$.templates|missing key', '上游内置 MCP 模板目录未搬运'],
   ['design-systems|$.designSystems[50].swatches[1]|value', '51 套里仅 1 套的 support 槽取色与上游不同（回退优先级待核）'],
   ['prompt-templates|$.promptTemplates[69].id|value', '同一 surface 内的排序与上游有 1 处差异（内容一致，仅顺序）'],
   ['agents|$.agents[0].id|value', '上游列 27 个 CLI；我们只支持 pi / opencode（范围决定，见 SURFACE）'],
   ['design-templates|$.designTemplates[20].examplePrompt|value', 'derivePrompt 的取值与上游有 1 处差异（第 20 条），待核'],
   ['skills|$.skills[67].triggers[3]|type', '源文件里有一条畸形 trigger（`1 figma` 那行），两边的 YAML 解析器给出了不同形状；只此一条'],
-  ['design-templates|$.designTemplates[0].id|value', '条数已对齐（126，含 11 个派生条目）；仅整体顺序不同——上游不是按目录名字典序'],
-  ['skills|$.skills[0].id|value', '技能根目录不同'],
 ]);
 
 let report;
