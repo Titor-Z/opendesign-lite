@@ -2,3 +2,6 @@
 /parity/*.xml
 /parity/*.txt
 /parity/*.err
+/parity/*.jsonl.full
+/parity/craft-cases.full.jsonl
+/parity/*.log

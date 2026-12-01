@@ -1,4 +1,0 @@
-(node:6876) ExperimentalWarning: Transform Types is an experimental feature and might change at any time
-(Use `node --trace-warnings ...` to show where the warning was created)
-node v24.23.0
-cases 32771
