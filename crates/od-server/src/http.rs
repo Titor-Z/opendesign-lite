@@ -113,6 +113,13 @@ async fn skills_handler() -> Response {
     axum::Json(json!({ "skills": skills })).into_response()
 }
 
+/// `GET /api/prompt-templates`：读内置提示词模板（每条一个 JSON 文件）。
+async fn prompt_templates_handler() -> Response {
+    let root = std::path::PathBuf::from("assets-vendor/prompt-templates");
+    let entries = crate::design_systems::prompt_templates(&root);
+    axum::Json(json!({ "promptTemplates": entries })).into_response()
+}
+
 /// `GET /api/design-systems`：读内置设计系统目录（manifest + DESIGN.md 派生）。
 async fn design_systems_handler() -> Response {
     let root = crate::design_systems::default_root();
@@ -691,7 +698,10 @@ async fn normalize_json_content_type(mut response: Response) -> Response {
 /// 3. body 已知且不超过上限。
 ///
 /// SSE（没有 content-length）与静态资源因此被自然跳过。
-const ETAG_BODY_LIMIT: usize = 256 * 1024;
+/// JSON 上限。实测 `/api/prompt-templates` 这类清单会超过 256 KB，
+/// 而它们仍然是 JSON（不是静态资源），所以上限放到 1 MB；
+/// 真正的静态资源不设 Content-Length 上限，靠 content-type 判断跳过。
+const ETAG_BODY_LIMIT: usize = 1024 * 1024;
 
 fn etag_for(bytes: &[u8]) -> String {
     // FNV-1a 64：够散、够快，不需要加密强度。
@@ -746,6 +756,7 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/api/skills", get(skills_handler))
         .route("/api/runs", get(runs_handler))
         .route("/api/design-systems", get(design_systems_handler))
+        .route("/api/prompt-templates", get(prompt_templates_handler))
         .route("/api/connectors/status", get(connector_statuses_handler))
         .route(
             "/api/observability/event",

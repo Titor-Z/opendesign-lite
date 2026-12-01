@@ -361,6 +361,57 @@ pub fn default_root() -> PathBuf {
         .unwrap_or_else(|_| PathBuf::from("assets-vendor/design-systems"))
 }
 
+/// `GET /api/prompt-templates`：读 `prompt-templates/<surface>/*.json`。
+///
+/// 每条记录的字段直接来自文件本身，`id` 用文件名（不含扩展名）——这是录制里
+/// 唯一能确定 `id` 来源的地方。排序按 surface 再按 id，保证输出稳定。
+pub fn prompt_templates(root: &Path) -> Vec<Value> {
+    let Ok(surfaces) = std::fs::read_dir(root) else {
+        return Vec::new();
+    };
+    let mut out = Vec::new();
+    let mut surface_dirs: Vec<PathBuf> = surfaces
+        .flatten()
+        .map(|entry| entry.path())
+        .filter(|path| path.is_dir())
+        .collect();
+    surface_dirs.sort();
+    for dir in surface_dirs {
+        let Ok(files) = std::fs::read_dir(&dir) else {
+            continue;
+        };
+        let mut entries: Vec<PathBuf> = files
+            .flatten()
+            .map(|entry| entry.path())
+            .filter(|path| path.extension().is_some_and(|ext| ext == "json"))
+            .collect();
+        entries.sort();
+        for path in entries {
+            let Ok(raw) = std::fs::read_to_string(&path) else {
+                continue;
+            };
+            let Ok(mut value) = serde_json::from_str::<Value>(&raw) else {
+                continue;
+            };
+            // 上游会把正文型字段 `prompt` 从列表里剥掉（录制证据：多出这个键就是错），
+            // 前端需要正文时另走单条接口。
+            if let Some(record) = value.as_object_mut() {
+                record.remove("prompt");
+            }
+            if let Some(record) = value.as_object_mut()
+                && !record.contains_key("id")
+                && let Some(stem) = path
+                    .file_stem()
+                    .map(|stem| stem.to_string_lossy().to_string())
+            {
+                record.insert("id".to_string(), Value::String(stem));
+            }
+            out.push(value);
+        }
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
