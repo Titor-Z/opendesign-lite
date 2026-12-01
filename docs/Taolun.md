@@ -352,3 +352,24 @@
 5. 复现与回归：`node parity/smoke-served.mjs` 断言首页含 `data-theme`、CSS 可获取且 MIME 为 `text/css`。修复后 CSS 从 1103KB → 1626KB（补上的 home/module 样式 + excalidraw 373KB 单独一份）。
 
 **TodoIDS[]**：`TD-384a1b3c-c46a-460f-a027-78e5f4cc378a`
+
+---
+
+## TL20261202T150000 — 真 agent 黄金旅程：3 秒、7/7
+
+**议题**：用真实 pi（免费模型 XingChenAGI/Xing4.1-Preview）跑一次完整链路，验证
+「spawn → 事件 → 过滤 → SSE → done」在真进程下成立。
+
+**结论（知识点）**
+
+1. 真 pi 一轮 3.0 秒、流 1567 字节，帧序列：
+   agent.status, agent.usage, agent.thinking_delta, agent.text_delta, agent.done。
+   正文就是模型回的 "OK"，truncated=false。
+2. 之前手动录制花 75 秒是**录制脚本的问题**（只发一条命令后一直等），不是模型慢；
+   走服务端这条路径时拿到 text 就够了，agent_end 立刻到。
+3. 模型必须可从外部指定：服务端读 OD_PI_MODEL / OD_PI_THINKING，默认用 pi 自己的默认模型。
+   黄金旅程必须钉死免费模型，否则一次回归就是一次扣费。
+4. 截断判定的值域仍未有真实样本：这次是 stop（正常结束）。要证明 max_tokens / length
+   哪个才是 pi 的截断值，得构造一次真实截断——不能靠猜，也就先不写死。
+
+**TodoIDS[]**：TD-384a1b3c-c46a-460f-a027-78e5f4cc378a、TD-65362cab-d42a-402a-923c-a44ceb5877b6

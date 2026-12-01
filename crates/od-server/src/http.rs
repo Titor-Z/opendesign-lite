@@ -361,7 +361,13 @@ async fn send_message(
         }
     }
 
-    let options = od_agent::RunOptions::default();
+    // 模型从环境变量取：默认用 pi 自己的默认模型，但黄金旅程要指定免费模型
+    // （XingChenAGI/Xing4.1-Preview），其他模型会花钱。
+    let options = od_agent::RunOptions {
+        model: std::env::var("OD_PI_MODEL").ok().filter(|value| !value.is_empty()),
+        reasoning: std::env::var("OD_PI_THINKING").ok().filter(|value| !value.is_empty()),
+        ..od_agent::RunOptions::default()
+    };
     let session = match od_agent::runtime::spawn_pi(text, &options) {
         Ok(session) => session,
         Err(error) => {
