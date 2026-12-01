@@ -11,7 +11,7 @@ const ROOT = new URL('.', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$
 const NODE = join(ROOT, 'node');
 const SRC = join(UPSTREAM, 'packages', 'contracts', 'src');
 
-for (const stale of ['api', 'strategies']) rmSync(join(NODE, stale), { recursive: true, force: true });
+for (const stale of ['api', 'strategies', 'critique']) rmSync(join(NODE, stale), { recursive: true, force: true });
 
 function toTs(source) {
   return source.replace(/(from\s+'[^']+)\.js'/g, "$1.ts'");
@@ -47,5 +47,13 @@ const cold = readFileSync(
       + "import { renderOdNextProductionReadyInstructions } from '../prompts/od-next-production-marker.ts';",
   );
 put(join(NODE, 'strategies/cold-production.ts'), cold);
+
+// Design Jury 的流式解析器：只有 errors.js 一个相对依赖，其余均为 type-only 导入。
+for (const [from, to] of [
+  ['apps/daemon/src/critique/errors.ts', 'critique/errors.ts'],
+  ['apps/daemon/src/critique/parsers/v1.ts', 'critique/parsers/v1.ts'],
+]) {
+  put(join(NODE, to), toTs(readFileSync(join(UPSTREAM, from), 'utf8')));
+}
 
 console.log('copied upstream contracts modules into', NODE);
