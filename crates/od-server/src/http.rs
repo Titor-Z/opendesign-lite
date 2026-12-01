@@ -115,6 +115,76 @@ async fn skills_handler() -> Response {
     axum::Json(json!({ "skills": entries })).into_response()
 }
 
+/// `GET /api/projects/:id/files/:name/preview`：返回文件原文（含路径穿越防护）。
+async fn file_preview_handler(
+    State(state): State<Arc<AppState>>,
+    Path((id, name)): Path<(String, String)>,
+) -> Response {
+    use crate::files::{mime_for, project_dir};
+
+    let guard = state.db.lock().expect("数据库互斥量被毒化");
+    match crate::projects::get_project(&guard, id.trim()) {
+        Ok(Some(_)) => {}
+        Ok(None) => {
+            return (StatusCode::NOT_FOUND, axum::Json(files_not_found_body())).into_response();
+        }
+        Err(_) => {
+            return (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                axum::Json(error_body("INTERNAL_ERROR", "store error")),
+            )
+                .into_response();
+        }
+    }
+    drop(guard);
+
+    let root = project_dir(&state.data_dir, id.trim());
+    // 路径穿越防护：拼出来的路径必须仍在项目目录内。
+    let Ok(decoded) = percent_decode(&name) else {
+        return (StatusCode::NOT_FOUND, axum::Json(files_not_found_body())).into_response();
+    };
+    let candidate = root.join(&decoded);
+    if !candidate.starts_with(&root) || !candidate.is_file() {
+        return (
+            StatusCode::NOT_FOUND,
+            axum::Json(
+                json!({ "error": { "code": "FILE_NOT_FOUND", "message": "file not found" } }),
+            ),
+        )
+            .into_response();
+    }
+    let Ok(bytes) = std::fs::read(&candidate) else {
+        return (StatusCode::NOT_FOUND, axum::Json(files_not_found_body())).into_response();
+    };
+    let mut response = Response::new(Body::from(bytes));
+    if let Ok(value) = HeaderValue::from_str(mime_for(&decoded)) {
+        response.headers_mut().insert(header::CONTENT_TYPE, value);
+    }
+    response
+}
+
+/// 最小百分号解码；解出 `/` 或 `\\` 视为非法（会改变路径语义）。
+fn percent_decode(text: &str) -> Result<String, ()> {
+    let bytes = text.as_bytes();
+    let mut out: Vec<u8> = Vec::with_capacity(bytes.len());
+    let mut index = 0;
+    while index < bytes.len() {
+        if bytes[index] == b'%' && index + 2 < bytes.len() {
+            let hex = std::str::from_utf8(&bytes[index + 1..index + 3]).map_err(|_| ())?;
+            let value = u8::from_str_radix(hex, 16).map_err(|_| ())?;
+            if value == b'/' || value == b'\\' {
+                return Err(());
+            }
+            out.push(value);
+            index += 3;
+            continue;
+        }
+        out.push(bytes[index]);
+        index += 1;
+    }
+    String::from_utf8(out).map_err(|_| ())
+}
+
 /// `GET /api/projects/:id/files`（支持 `?since=<ms>` 增量）。
 async fn files_handler(
     State(state): State<Arc<AppState>>,
@@ -840,6 +910,10 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/api/agents", get(agents_handler))
         .route("/api/projects/{id}/files", get(files_handler))
         .route("/api/projects/{id}/folders", get(folders_handler))
+        .route(
+            "/api/projects/{id}/files/{name}/preview",
+            get(file_preview_handler),
+        )
         .route("/api/connectors/status", get(connector_statuses_handler))
         .route(
             "/api/observability/event",
