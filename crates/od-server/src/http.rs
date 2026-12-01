@@ -108,9 +108,11 @@ async fn recent_dirs_handler(State(state): State<Arc<AppState>>) -> Response {
 
 /// `GET /api/skills`：扫技能根目录，列表里不带正文（正文由 `/api/skills/:id` 提供）。
 async fn skills_handler() -> Response {
-    let roots = crate::skills::default_roots();
-    let skills = crate::skills::scan_skills(&roots);
-    axum::Json(json!({ "skills": skills })).into_response()
+    // 与 design-templates 同一套字段与排序，只是根目录不同。
+    // 曾经的实现只输出 skills.rs 里那个窄结构，回放因此逐键报缺。
+    let root = std::path::PathBuf::from("assets-vendor/skills");
+    let entries = crate::design_systems::skill_like_entries(&root, "built-in");
+    axum::Json(json!({ "skills": entries })).into_response()
 }
 
 /// `GET /api/agents`：只报我们支持的 agent（pi / opencode）。
@@ -121,7 +123,7 @@ async fn agents_handler() -> Response {
 /// `GET /api/design-templates`：字段集与 skills 相同，根目录不同。
 async fn design_templates_handler() -> Response {
     let root = std::path::PathBuf::from("assets-vendor/design-templates");
-    let entries = crate::design_systems::design_templates(&root);
+    let entries = crate::design_systems::skill_like_entries(&root, "built-in");
     axum::Json(json!({ "designTemplates": entries })).into_response()
 }
 
@@ -175,8 +177,17 @@ async fn observability_event_handler() -> Response {
 
 /// `GET /api/mcp/servers`
 async fn mcp_servers_handler(State(state): State<Arc<AppState>>) -> Response {
-    let config = crate::local_config::read_mcp_config(&state.data_dir);
-    axum::Json(config).into_response()
+    let mut body = crate::local_config::read_mcp_config(&state.data_dir);
+    // 内置模板目录：上游随包发布，我们把它作为资产文件搬了进来。
+    // 之前"只返回 servers"是错的——前端的「添加服务器」界面靠这份模板列表。
+    let templates = std::fs::read_to_string("assets-vendor/mcp-templates.json")
+        .ok()
+        .and_then(|text| serde_json::from_str::<serde_json::Value>(&text).ok())
+        .unwrap_or_else(|| serde_json::json!([]));
+    if let Some(record) = body.as_object_mut() {
+        record.insert("templates".to_string(), templates);
+    }
+    axum::Json(body).into_response()
 }
 
 /// `GET /api/whats-new`

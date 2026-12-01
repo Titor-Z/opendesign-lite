@@ -412,10 +412,11 @@ pub fn prompt_templates(root: &Path) -> Vec<Value> {
     out
 }
 
-/// `GET /api/design-templates`：字段集与 `skills` 相同，只是根目录不同。
+/// 技能类条目构建器：`/api/skills` 与 `/api/design-templates` 用的是**同一套字段**
+/// （23 个键，见录制），只是根目录不同。共用一份实现，避免两处字段漂移。
 ///
 /// 键顺序照录制的响应体排列——JSON 是逐字节比对的，顺序错了回放也会红。
-pub fn design_templates(root: &Path) -> Vec<Value> {
+pub fn skill_like_entries(root: &Path, source: &str) -> Vec<Value> {
     let Ok(entries) = std::fs::read_dir(root) else {
         return Vec::new();
     };
@@ -439,7 +440,10 @@ pub fn design_templates(root: &Path) -> Vec<Value> {
             .filter(|value| !value.is_empty())
             .unwrap_or(dir_name);
         let parent_id = id.clone();
-        let description = field_str(&data, &["description"]).unwrap_or_default();
+        let description = field_str(&data, &["description"])
+            .unwrap_or_default()
+            .trim_end()
+            .to_string();
         let mode = crate::skills::normalize_mode(
             field_str(&data, &["od", "mode"]).as_deref(),
             &body,
@@ -496,12 +500,20 @@ pub fn design_templates(root: &Path) -> Vec<Value> {
 
         let mut entry = serde_json::Map::new();
         entry.insert("id".to_string(), json!(id));
+        let display_name = localized_map(&data, "en_name", "zh_name");
         entry.insert("name".to_string(), json!(id));
         entry.insert("description".to_string(), json!(description));
+        if !display_name.is_null() {
+            entry.insert("displayName".to_string(), display_name);
+        }
+        let description_i18n = localized_map(&data, "en_description", "zh_description");
+        if !description_i18n.is_null() {
+            entry.insert("descriptionI18n".to_string(), description_i18n);
+        }
         entry.insert("triggers".to_string(), Value::Array(triggers));
         entry.insert("mode".to_string(), json!(mode));
         entry.insert("surface".to_string(), json!(surface));
-        entry.insert("source".to_string(), json!("built-in"));
+        entry.insert("source".to_string(), json!(source));
         entry.insert(
             "craftRequires".to_string(),
             Value::Array(
@@ -540,9 +552,23 @@ pub fn design_templates(root: &Path) -> Vec<Value> {
         );
         entry.insert("featured".to_string(), featured);
         entry.insert("fidelity".to_string(), fidelity);
-        entry.insert("speakerNotes".to_string(), json!(false));
-        entry.insert("animations".to_string(), json!(false));
-        entry.insert("examplePrompt".to_string(), Value::Null);
+        entry.insert(
+            "speakerNotes".to_string(),
+            bool_hint(&data, &["od", "speaker_notes"]),
+        );
+        entry.insert(
+            "animations".to_string(),
+            bool_hint(&data, &["od", "animations"]),
+        );
+        entry.insert("examplePrompt".to_string(), json!(derive_prompt(&data)));
+        // od.example_prompt_i18n 原样透传（录制里是 { "zh-CN": "…" } 这种映射）
+        if let Some(map) = data
+            .get("od")
+            .and_then(|od| od.get("example_prompt_i18n"))
+            .cloned()
+        {
+            entry.insert("examplePromptI18n".to_string(), map);
+        }
         entry.insert("aggregatesExamples".to_string(), json!(false));
         entry.insert("critiquePolicy".to_string(), critique_policy);
         entry.insert("hasBody".to_string(), json!(!body.trim().is_empty()));
@@ -577,6 +603,23 @@ pub fn design_templates(root: &Path) -> Vec<Value> {
             out.push(Value::Object(derived));
         }
     }
+    // 上游对两类条目用同一条排序规则：featured 升序（未标注排后），稳定排序。
+    // 缺了这一步，"字段全对但顺序不对"——回放只报 skills[0].id 不同，很容易被当成小问题放过。
+    out.sort_by(|left, right| {
+        let key = |value: &Value| {
+            value
+                .get("featured")
+                .and_then(|value| match value {
+                    Value::Number(number) => number.as_f64(),
+                    Value::String(text) => text.trim().parse::<f64>().ok(),
+                    _ => None,
+                })
+                .unwrap_or(f64::INFINITY)
+        };
+        key(left)
+            .partial_cmp(&key(right))
+            .unwrap_or(std::cmp::Ordering::Equal)
+    });
     out
 }
 
@@ -625,6 +668,43 @@ fn derive_prompt(data: &Value) -> String {
         })
         .map(|(index, ch)| collapsed[..index + ch.len_utf8()].trim().to_string());
     first.unwrap_or(collapsed).chars().take(320).collect()
+}
+
+/// 上游 normalizeBoolHint：true/false/"true"/"false"/"yes"/"no" 收敛成布尔，缺省为 null。
+/// localizedMapFromFields：只有 en/zh 至少一个存在时，才产出 { en, zh } 映射。
+fn localized_map(data: &Value, en_key: &str, zh_key: &str) -> Value {
+    let en = field_str(data, &[en_key]);
+    let zh = field_str(data, &[zh_key]);
+    if en.is_none() && zh.is_none() {
+        return Value::Null;
+    }
+    let mut map = serde_json::Map::new();
+    if let Some(text) = en {
+        map.insert("en".to_string(), json!(text));
+    }
+    if let Some(text) = zh {
+        map.insert("zh-CN".to_string(), json!(text));
+    }
+    Value::Object(map)
+}
+
+fn bool_hint(data: &Value, path: &[&str]) -> Value {
+    let mut current = data;
+    for key in path {
+        let Some(next) = current.get(*key) else {
+            return Value::Null;
+        };
+        current = next;
+    }
+    match current {
+        Value::Bool(value) => json!(value),
+        Value::String(text) => match text.trim().to_lowercase().as_str() {
+            "true" | "yes" | "1" => json!(true),
+            "false" | "no" | "0" => json!(false),
+            _ => Value::Null,
+        },
+        _ => Value::Null,
+    }
 }
 
 fn field_str(data: &Value, path: &[&str]) -> Option<String> {

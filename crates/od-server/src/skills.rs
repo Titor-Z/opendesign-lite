@@ -47,8 +47,12 @@ pub struct SkillInfo {
     pub scenario: String,
     /// 分类。
     pub category: Option<String>,
+    /// 预览类型（`od.preview.type`，缺省 html）。
+    pub preview_type: String,
     /// 是否有正文。
     pub has_body: bool,
+    /// 精选优先级（`od.featured`）。数字越小越靠前，未标注为 None。
+    pub featured: Option<f64>,
 }
 
 fn re(pattern: &str) -> Regex {
@@ -331,7 +335,10 @@ fn scan_root(root: &Path, source: &str) -> Vec<SkillInfo> {
             platform,
             scenario,
             category: normalize_category(text_field(&data, &["od", "category"]).as_deref()),
+            preview_type: text_field(&data, &["od", "preview", "type"])
+                .unwrap_or_else(|| "html".to_string()),
             has_body: !body.trim().is_empty(),
+            featured: normalize_featured(field(&data, &["od", "featured"])),
         });
     }
     out
@@ -342,7 +349,9 @@ pub fn scan_skills(roots: &[PathBuf]) -> Vec<SkillInfo> {
     let mut seen: HashSet<String> = HashSet::new();
     let mut out = Vec::new();
     for (index, root) in roots.iter().enumerate() {
-        let source = if index == 0 { "user" } else { "built-in" };
+        // 我们的根只有内置目录（assets-vendor/skills），因此 source 恒为 built-in；
+        // 上游的第一个根是「用户目录」，那也是它自己的用户目录，不是我们的。
+        let source = if index == 0 { "built-in" } else { "built-in" };
         for skill in scan_root(root, source) {
             if !seen.insert(skill.id.clone()) {
                 // 用户技能覆盖内置同名技能：先扫到的赢。
@@ -351,10 +360,33 @@ pub fn scan_skills(roots: &[PathBuf]) -> Vec<SkillInfo> {
             out.push(skill);
         }
     }
+    // 上游就是这个排序：featured 小的在前，未标注的排在后面；
+    // 因为 sort_by 是稳定排序，同优先级会保持扫描顺序（这正是上游的行为）。
+    out.sort_by(|left, right| {
+        let key = |value: Option<f64>| value.unwrap_or(f64::INFINITY);
+        key(left.featured)
+            .partial_cmp(&key(right.featured))
+            .unwrap_or(std::cmp::Ordering::Equal)
+    });
     out
 }
 
-/// 默认技能根目录：`$OD_SKILL_ROOTS`（分号/冒号分隔），否则 `~/.pi/agent/skills`。
+/// 上游 `normalizeFeatured`：把 `od.featured` 收敛成数字优先级，
+/// 缺省或认不出的都归 null（这样未标注的技能会排在已标注之后）。
+fn normalize_featured(value: Option<&Value>) -> Option<f64> {
+    match value? {
+        Value::Number(number) => number.as_f64(),
+        Value::String(text) => text.trim().parse::<f64>().ok(),
+        _ => None,
+    }
+}
+
+/// 默认技能根目录：`$OD_SKILL_ROOTS`（分号/冒号分隔），否则**应用内置**的
+/// `assets-vendor/skills`。
+///
+/// 这里曾经指向 `~/.pi/agent/skills`——那是**用户本机装有哪个 agent** 的技能，
+/// 与应用内置目录完全是两件事。回放把这条抓了出来（录制里的技能是内置目录的
+/// `motion-design` 等，我们却列了用户自己的技能）。
 pub fn default_roots() -> Vec<PathBuf> {
     if let Ok(raw) = std::env::var("OD_SKILL_ROOTS") {
         let roots: Vec<PathBuf> = raw
@@ -367,10 +399,7 @@ pub fn default_roots() -> Vec<PathBuf> {
             return roots;
         }
     }
-    let home = std::env::var("USERPROFILE")
-        .or_else(|_| std::env::var("HOME"))
-        .unwrap_or_default();
-    vec![PathBuf::from(home).join(".pi/agent/skills")]
+    vec![PathBuf::from("assets-vendor/skills")]
 }
 
 #[cfg(test)]
