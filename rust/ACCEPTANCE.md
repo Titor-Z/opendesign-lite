@@ -100,6 +100,16 @@ turnEndedByAskingUser / eventsEndedByAskingUser / eventsEndedWithUnfinishedWork
 | S-03 | 错误响应体 | 逐字节 | open |
 | S-04 | `critique_runs` 表结构、状态白名单、`rounds_json` 两种编码 | 逐字节 | **已对齐**（`od-server::store`，5 例：插入回读、非法状态、补丁与 `updated_at`、信封降级、排序；DDL 与上游逐字一致） |
 
+## 6 壳与前端
+
+| 编号 | 行为 | 粒度 | 状态 |
+| --- | --- | --- | --- |
+| H-01 | URL → 静态文件（哈希资源、目录 index、query/fragment 忽略） | 逐例 | **已对齐**（`od-shell::static_site`，7 例） |
+| H-02 | 路径穿越防护（`..`、`%2e`、`%2f`、盘符与绝对路径） | 逐例 | **已对齐**（6 种恶意路径全部拒） |
+| H-03 | MIME 表（js/css/wasm/字体/图片） | 逐项 | **已对齐** |
+| H-04 | SPA 回退策略（无扩展名 → `index.html`；缺资源 → 404） | 逐例 | **已对齐** |
+| H-05 | Tauri 2 窗口、WebView 加载、前端构建产物接入 | — | open（需要真机 WebView 与前端构建，CI 里无法证明） |
+
 ## 探针进度
 
 先用三个小单元验证“不建 napi 桥、靠 golden 逐字节比对”这个方法可行，再铺开。
