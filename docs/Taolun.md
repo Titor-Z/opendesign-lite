@@ -292,3 +292,20 @@
 6. `status.updatedAt` 来自基状态；基状态没带时间时它就是 `null`，不要拿 `project.updated_at` 去填——那是项目更新时间，不是运行更新时间。
 
 **TodoIDS[]**：`TD-a60a1038-5450-4ba5-971c-6ce12dcbf7f0`
+
+---
+
+## TL20261202T100000 — Vite 换壳：三个把构建卡住的真问题
+
+**议题**：把上游前端（46 万行）搬进本仓库，用 Vite 取代 Next 壳，跑出第一份静态产物。
+
+**结论（知识点）**
+
+1. 上游 `apps/web/src` 里 `next/*` 的引用是 **0**，`"use client"` 只有 1 处——Next 只是外壳（`app/` 5 个文件）。换 Vite 的成本主要在依赖解析，不在代码。
+2. **副本目录层级必须与上游一致**。`index.css` 有 `@import '../../../packages/components/src/styles.css'`；副本若把 `apps/web/src` 压成 `web/src`，相对路径就指到仓库外，构建报 `ENOENT: D:\packages\components\src\styles.css`。所以 vendor 里保留 `apps/web` 这一层。
+3. **别名必须是目录前缀，且要一条通用规则覆盖全部 `@open-design/*`**：上游大量使用 `@open-design/contracts/analytics` 这类子路径；逐个包补别名会变成打地鼠（contracts → release → platform…）。最终写成 `^@open-design/([a-z][a-z0-9-]*)(/.*)?$` 一条正则。
+4. **副本里的裸导入要能向上解析依赖**：给 `web-vendor/node_modules` 建一个指向 `web-vite/node_modules` 的目录联接（junction）即可，不必在每个包下装依赖。
+5. **pnpm 12 会拦截 build script**（`ERR_PNPM_IGNORED_BUILDS`，esbuild 的 postinstall），`package.json` 里的 `pnpm.onlyBuiltDependencies` 已不再被读取，`pnpm-workspace.yaml` 也没在本场景生效。改用 **npm** 安装即通过。
+6. 构建结果：3825 个模块，首次 13m46s，产物 360 文件 / 36.8MB；其中 `percentages-*.js` **15.28MB**（shiki 全语言包）。这是老笔记本上必须处理的一项——按需加载或裁剪语言集。
+
+**TodoIDS[]**：`TD-384a1b3c-c46a-460f-a027-78e5f4cc378a`、`TD-65362cab-d42a-402a-923c-a44ceb5877b6`

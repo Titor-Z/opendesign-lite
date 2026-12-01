@@ -64,6 +64,10 @@
 | Rust 字符串偏移 | 上游 TS（UTF-16 下标） | JS 的字符串下标是 UTF-16 码元，Rust 是 UTF-8 字节偏移。上游 `findQuestionFormCloseTag` 返回下标；直接对拷会得到错位值（`İ` 占两个字节），必须在类型上区分并按字节切片。 | TL20261202T023000 |
 | Rust `regex` 缺少 lookaround | regex 1.x | 上游用零宽前瞻表达「标签名后必须紧跟空白、`/` 或 `>`」（`critiqueGrammarTagPattern`、`od-card` 开标签）。Rust `regex` 不支 lookaround，需改写为等价形式：`(?:[\s/][^>]*)?>` 或匹配后手工校验边界字符。 | TL20261202T024000 |
 | Node 对照环境缺 `zod` | 上游 `packages/contracts` | `contracts/critique.ts` 顶层 `import { z } from 'zod'`，未装依赖时整个文件无法导入。**已解决**：`parity/` 内 `pnpm add zod@3.25.76`（与上游 `packages/contracts/package.json` 同一版本），只用于生成 golden，不进发布物；`parity/node_modules/` 已入 `.gitignore`。 | TL20261202T024000 |
+| 副本目录层级 | 上游 `apps/web` | `src/index.css` 用 `../../../packages/components/src/styles.css` 这种跨包相对导入。副本必须保留 `apps/web` 这一层（`web-vendor/apps/web/src`），压成 `web-vendor/web/src` 会让相对路径指到仓库外，构建报 ENOENT。 | TL20261202T100000 |
+| pnpm 12 拦截构建脚本 | pnpm 12.25.1 | `ERR_PNPM_IGNORED_BUILDS` 会让 `pnpm install` 直接失败（esbuild 的 postinstall 被拦）；`package.json` 的 `pnpm.onlyBuiltDependencies` 已不再被读取。前端依赖改用 **npm** 安装。 | TL20261202T100000 |
+| 副本内裸导入解析 | Node 模块解析 | `web-vendor/**` 里的文件向上找不到 `node_modules`。做法：`web-vendor/node_modules` 建目录联接（junction）指向 `web-vite/node_modules`，一次解决，不必逐包安装。 | TL20261202T100000 |
+| Vite 别名要一条通配 | 上游 import 形态 | 上游大量 `@open-design/contracts/analytics` 这类子路径导入；逐个包写别名会连续失败（contracts → release → platform）。用 `^@open-design/([a-z][a-z0-9-]*)(/.*)?$` 一条正则映射到 `web-vendor/packages/$1/src$2`。 | TL20261202T100000 |
 | Node.js | v24.23.0 与 v22.23.4 并存 | 本机存在两份 Node 运行时：pnpm 自带的 `AppData/Local/pnpm/bin/node.exe` 与 pi 自带的 `AppData/Local/pi-node/current/node.exe`。同一 shell 内不同时机可能解析到不同版本，
 真值生成与回放脚本必须在开头打印 `process.version` 并写入记录。 | TL20261202T022000 |
 | pnpm / Node engines | 本地 pnpm 12.25.1，上游 pin 10.33.2 | 上游 `engines` 要求 pnpm `>=10.33.2 <11`，本地 12.x 超出上界。应通过 corepack 或 mise 使用仓库固定版本，不以全局版本执行 install。 | TL20261202T022000 |
