@@ -333,3 +333,22 @@
    项目第一次有了「一条命令就能跑起来」的形态：`cargo run -p od-server`。
 
 **TodoIDS[]**：`TD-a60a1038-5450-4ba5-971c-6ce12dcbf7f0`、`TD-65362cab-d42a-402a-923c-a44ceb5877b6`
+
+---
+
+## TL20261202T130000 — 「页面没有样式」的真正原因：Next 壳里藏着两件事
+
+**议题**：用户反馈换 Vite 后页面无 CSS。排查结论：**不是 Tailwind 的问题**。
+
+**结论（知识点）**
+
+1. 整个 `apps/web/src` 里**没有任何 `@tailwind` / `@import "tailwindcss"` 指令**——Tailwind 4.3 只是 package.json 里的残留配置（postcss 插件装了但从未被用上）。样式全部来自普通 CSS 与 `*.module.css`。所以「加个 tailwind 插件就好了」是错误方向。
+2. 真正缺失的第一件事：**`data-theme="light"`**。它由上游 `app/layout.tsx` 里一段内联 `themeInitScript` 在 React 挂载前写入，应用是**仅浅色**设计，大量规则以 `[data-theme='light']` 或「属性缺失」为条件书写。属性没写，等于整套主题规则不生效——看起来就是「完全没有样式」。
+3. 第二件事：`layout.tsx` 还导入了 6 个我们漏掉的样式，并包了两层 Provider：
+   `@excalidraw/excalidraw/index.css`、`src/styles/home/index.css`、
+   `TestCampaignModal/HoverTouchpointOverlay/ProductionCampaignBadge/OnboardingWelcome` 四个 `.module.css`，
+   以及 `I18nProvider` → `AnalyticsProvider` 的包裹顺序。
+4. 因此 **Next 壳不能只换入口文件**：`app/layout.tsx` 承担了「根样式清单 + 主题初始化 + Provider 层级」三件事，取代它时必须逐条抄过来，否则就会以「样式丢失」这种难定位的方式体现。
+5. 复现与回归：`node parity/smoke-served.mjs` 断言首页含 `data-theme`、CSS 可获取且 MIME 为 `text/css`。修复后 CSS 从 1103KB → 1626KB（补上的 home/module 样式 + excalidraw 373KB 单独一份）。
+
+**TodoIDS[]**：`TD-384a1b3c-c46a-460f-a027-78e5f4cc378a`
