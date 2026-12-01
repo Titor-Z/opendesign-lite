@@ -673,7 +673,7 @@ async fn normalize_json_content_type(mut response: Response) -> Response {
 /// 1. 是 2xx 的 GET；
 /// 2. content-type 是 JSON；
 /// 3. body 已知且不超过上限。
-/// SSE（无 content-length）与静态资源因此被自然跳过。
+///\n/// SSE（无 content-length）与静态资源因此被自然跳过。
 const ETAG_BODY_LIMIT: usize = 256 * 1024;
 
 fn etag_for(bytes: &[u8]) -> String {
@@ -943,7 +943,8 @@ mod tests {
         let app = router(state(&dir));
         let (status, body) = call(app, "GET", "/api/projects/nope").await;
         assert_eq!(status, StatusCode::NOT_FOUND);
-        assert!(String::from_utf8_lossy(&body).contains("project not found"));
+        // 形状以录制为准：{"error":{"code":"PROJECT_NOT_FOUND","message":"not found"}}
+        assert!(String::from_utf8_lossy(&body).contains("PROJECT_NOT_FOUND"));
     }
 
     #[tokio::test]
