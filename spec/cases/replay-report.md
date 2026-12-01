@@ -1,6 +1,6 @@
 # App replay
 
-Build: `D:/opendesign-lite/target/release/od-server.exe --port 7461 --data D:/opendesign-lite/tmp-replay7`
+Build: `D:/opendesign-lite/target/release/od-server.exe --port 7461 --data D:/opendesign-lite/tmp-replay-guard`
 
 Passed: 5/10
 
