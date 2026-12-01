@@ -224,4 +224,4 @@
 5. 棘轮 `ratchet.ts` 是纯函数，可以直提 golden（包括原因文案——它会被 operator 直接读到）；`(x*100).toFixed(0)` 与 Rust 的 `{:.0}` 在同值上一致。
 6. 日期计算不能引第三方库：`isoDay` 是 UTC 日期，用 Hinnant 的 `civil_from_days` 自实现，14 行。
 
-**TodoIDS[]**：`TD-85349048-f741-4c77-8842-43b37af0902a`、`TD-a60a1038-5d4e-4c1e-9a08-4c26b6d97d3b`
+**TodoIDS[]**：`TD-85349048-f741-4c77-8842-43b37af0902a`、`TD-a60a1038-5450-4ba5-971c-6ce12dcbf7f0`
