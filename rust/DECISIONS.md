@@ -180,3 +180,29 @@ node --experimental-transform-types turn-harness.ts --key 5e819e50c013db87 `
 ```
 
 2026-12-01 两组 diff 均为空（plan 轮 87027 字节，生产轮 7213 字节）。
+
+---
+
+## ADR-012 验收流程偏离 rust-anything 规定的流程（已知偏离，附补救路径）
+
+**日期**：2026-12-02
+
+**现状**：该工具规定一个单元算完成的判据是 record（从原实现录行为）→ diff（N/N）→ bench → shadow → **gate 通过**；整机迁移用 app_record / app_replay / app_wire / app_lift / app_drift；用户纠正过的行为进 rules --add，有意差异进 known-diffs.jsonl。
+
+**我们实际做的**：
+1. 5 个纯函数核心（craft / 流式过滤 / 解析器 / 评分 / 验收判定）：手写 golden harness，期望值由上游真实代码产出。质量等价于 record+diff，但没有走工具契约：无 crate 脚手架、无 cases.jsonl、无 gate。
+2. 服务层（HTTP/SSE）：只有单元测试与自写旅程脚本，从未录制原实现。
+
+**为什么偏离**：
+1. 工作区是手搭的，未用 bridge 生成 crate，因此没有 rust-anything.json，record/diff/gate 无对象可跑。
+2. 原实现（Node daemon）在本机跑不起来：pnpm install 在 better-sqlite3@12.10.0 失败（node-gyp 缺 MSVC 工具链，Node 24 无预编译包）。无运行的原实现 → app_record 无从录制 → gate 无从判定。
+
+**后果**：gate 从未对任何单元通过过；服务层的已对齐只有代码阅读与自写测试支撑，没有录制证据。
+
+**补救路径**：
+1. 用 Node 22 LTS（有 better-sqlite3 预编译包）重装上游依赖，再 app_record 录制端点，以 app_replay + gate 作为服务层完成判据。
+2. 若原生模块始终装不上：在容器里跑上游 daemon 录制一次，结果作为 fixture 入库，之后离线 diff。
+3. 纯函数核心保留 harness，但在 ACCEPTANCE 里标注：以 harness 代替 record/diff，未过 gate。
+4. 从现在起，用户每次纠正行为都用 rules --add 累积。
+
+**状态**：偏离已知并记录；补救第 1、2 条尚未执行。
