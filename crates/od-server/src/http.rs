@@ -673,6 +673,7 @@ async fn normalize_json_content_type(mut response: Response) -> Response {
 /// 1. 是 2xx 的 GET；
 /// 2. content-type 是 JSON；
 /// 3. body 已知且不超过上限。
+///
 /// SSE（没有 content-length）与静态资源因此被自然跳过。
 const ETAG_BODY_LIMIT: usize = 256 * 1024;
 
