@@ -1,0 +1,82 @@
+{"fn":"stopReason","input":{"stopReason":"max_tokens"},"out":true}
+{"fn":"stopReason","input":{"stopReason":"max_output_tokens"},"out":true}
+{"fn":"stopReason","input":{"stopReason":"end_turn"},"out":false}
+{"fn":"stopReason","input":{"stopReason":"stop"},"out":false}
+{"fn":"stopReason","input":{"stopReason":""},"out":false}
+{"fn":"stopReason","input":{"stopReason":null},"out":false}
+{"fn":"stopReason","input":{"stopReason":42},"out":false}
+{"fn":"todoStatus","input":{"status":"completed"},"out":false}
+{"fn":"todoStatus","input":{"status":"pending"},"out":true}
+{"fn":"todoStatus","input":{"status":"in_progress"},"out":true}
+{"fn":"todoStatus","input":{"status":"stopped"},"out":true}
+{"fn":"todoStatus","input":{"status":"COMPLETED"},"out":true}
+{"fn":"todoStatus","input":{"status":""},"out":true}
+{"fn":"todoStatus","input":{"status":null},"out":true}
+{"fn":"todoStatus","input":{"status":7},"out":true}
+{"fn":"doneConclusion","input":{"name":"markerOnly","text":"<od-done key=\"5e819e50c013db87\"/>","key":"5e819e50c013db87"},"out":false}
+{"fn":"doneMarker","input":{"name":"markerOnly","text":"<od-done key=\"5e819e50c013db87\"/>","key":"5e819e50c013db87"},"out":true}
+{"fn":"doneConclusion","input":{"name":"markerThenProse","text":"<od-done key=\"5e819e50c013db87\"/>\nDelivered index.html.","key":"5e819e50c013db87"},"out":true}
+{"fn":"doneMarker","input":{"name":"markerThenProse","text":"<od-done key=\"5e819e50c013db87\"/>\nDelivered index.html.","key":"5e819e50c013db87"},"out":true}
+{"fn":"doneConclusion","input":{"name":"markerThenWhitespace","text":"<od-done key=\"5e819e50c013db87\"/>\n   \n","key":"5e819e50c013db87"},"out":false}
+{"fn":"doneMarker","input":{"name":"markerThenWhitespace","text":"<od-done key=\"5e819e50c013db87\"/>\n   \n","key":"5e819e50c013db87"},"out":true}
+{"fn":"doneConclusion","input":{"name":"proseThenMarker","text":"Done.\n<od-done key=\"5e819e50c013db87\"/>","key":"5e819e50c013db87"},"out":false}
+{"fn":"doneMarker","input":{"name":"proseThenMarker","text":"Done.\n<od-done key=\"5e819e50c013db87\"/>","key":"5e819e50c013db87"},"out":true}
+{"fn":"doneConclusion","input":{"name":"markerTrailing","text":"Summary text <od-done key=\"5e819e50c013db87\"/>","key":"5e819e50c013db87"},"out":false}
+{"fn":"doneMarker","input":{"name":"markerTrailing","text":"Summary text <od-done key=\"5e819e50c013db87\"/>","key":"5e819e50c013db87"},"out":true}
+{"fn":"doneConclusion","input":{"name":"fenced","text":"```\n<od-done key=\"5e819e50c013db87\"/>\n```\nAfter.","key":"5e819e50c013db87"},"out":false}
+{"fn":"doneMarker","input":{"name":"fenced","text":"```\n<od-done key=\"5e819e50c013db87\"/>\n```\nAfter.","key":"5e819e50c013db87"},"out":false}
+{"fn":"doneConclusion","input":{"name":"inline","text":"see `<od-done key=\"5e819e50c013db87\"/>` here","key":"5e819e50c013db87"},"out":false}
+{"fn":"doneMarker","input":{"name":"inline","text":"see `<od-done key=\"5e819e50c013db87\"/>` here","key":"5e819e50c013db87"},"out":false}
+{"fn":"doneConclusion","input":{"name":"wrongKey","text":"<od-done key=\"0000000000000000\"/>\nAfter.","key":"5e819e50c013db87"},"out":false}
+{"fn":"doneMarker","input":{"name":"wrongKey","text":"<od-done key=\"0000000000000000\"/>\nAfter.","key":"5e819e50c013db87"},"out":false}
+{"fn":"doneConclusion","input":{"name":"emptyKey","text":"<od-done key=\"5e819e50c013db87\"/>\nAfter.","key":""},"out":false}
+{"fn":"doneMarker","input":{"name":"emptyKey","text":"<od-done key=\"5e819e50c013db87\"/>\nAfter.","key":""},"out":false}
+{"fn":"doneConclusion","input":{"name":"doubleMarker","text":"<od-done key=\"5e819e50c013db87\"/>\n<od-done key=\"5e819e50c013db87\"/>\nAfter.","key":"5e819e50c013db87"},"out":true}
+{"fn":"doneMarker","input":{"name":"doubleMarker","text":"<od-done key=\"5e819e50c013db87\"/>\n<od-done key=\"5e819e50c013db87\"/>\nAfter.","key":"5e819e50c013db87"},"out":true}
+{"fn":"doneConclusion","input":{"name":"nonAscii","text":"İstanbul\n<od-done key=\"5e819e50c013db87\"/>\nTamam.","key":"5e819e50c013db87"},"out":true}
+{"fn":"doneMarker","input":{"name":"nonAscii","text":"İstanbul\n<od-done key=\"5e819e50c013db87\"/>\nTamam.","key":"5e819e50c013db87"},"out":true}
+{"fn":"advance","input":{"name":"markerThenProse","deltas":["<od-done key=\"5e819e50c013db87\"/>","\nDelivered"]},"out":[{"markerTail":"od-done key=\"5e819e50c013db87\"/>","awaitingConclusion":true,"authenticatedConclusion":false},{"markerTail":"y=\"5e819e50c013db87\"/>\nDelivered","awaitingConclusion":false,"authenticatedConclusion":true}]}
+{"fn":"advance","input":{"name":"markerThenWhitespace","deltas":["<od-done key=\"5e819e50c013db87\"/>","\n  "]},"out":[{"markerTail":"od-done key=\"5e819e50c013db87\"/>","awaitingConclusion":true,"authenticatedConclusion":false},{"markerTail":"done key=\"5e819e50c013db87\"/>\n  ","awaitingConclusion":true,"authenticatedConclusion":false}]}
+{"fn":"advance","input":{"name":"splitMarker","deltas":["<","o","d","-","d","o","n","e"," ","k","e","y","=","\"","5","e","8","1","9","e","5","0","c","0","1","3","d","b","8","7","\"","/",">"]},"out":[{"markerTail":"<","awaitingConclusion":false,"authenticatedConclusion":false},{"markerTail":"<o","awaitingConclusion":false,"authenticatedConclusion":false},{"markerTail":"<od","awaitingConclusion":false,"authenticatedConclusion":false},{"markerTail":"<od-","awaitingConclusion":false,"authenticatedConclusion":false},{"markerTail":"<od-d","awaitingConclusion":false,"authenticatedConclusion":false},{"markerTail":"<od-do","awaitingConclusion":false,"authenticatedConclusion":false},{"markerTail":"<od-don","awaitingConclusion":false,"authenticatedConclusion":false},{"markerTail":"<od-done","awaitingConclusion":false,"authenticatedConclusion":false},{"markerTail":"<od-done ","awaitingConclusion":false,"authenticatedConclusion":false},{"markerTail":"<od-done k","awaitingConclusion":false,"authenticatedConclusion":false},{"markerTail":"<od-done ke","awaitingConclusion":false,"authenticatedConclusion":false},{"markerTail":"<od-done key","awaitingConclusion":false,"authenticatedConclusion":false},{"markerTail":"<od-done key=","awaitingConclusion":false,"authenticatedConclusion":false},{"markerTail":"<od-done key=\"","awaitingConclusion":false,"authenticatedConclusion":false},{"markerTail":"<od-done key=\"5","awaitingConclusion":false,"authenticatedConclusion":false},{"markerTail":"<od-done key=\"5e","awaitingConclusion":false,"authenticatedConclusion":false},{"markerTail":"<od-done key=\"5e8","awaitingConclusion":false,"authenticatedConclusion":false},{"markerTail":"<od-done key=\"5e81","awaitingConclusion":false,"authenticatedConclusion":false},{"markerTail":"<od-done key=\"5e819","awaitingConclusion":false,"authenticatedConclusion":false},{"markerTail":"<od-done key=\"5e819e","awaitingConclusion":false,"authenticatedConclusion":false},{"markerTail":"<od-done key=\"5e819e5","awaitingConclusion":false,"authenticatedConclusion":false},{"markerTail":"<od-done key=\"5e819e50","awaitingConclusion":false,"authenticatedConclusion":false},{"markerTail":"<od-done key=\"5e819e50c","awaitingConclusion":false,"authenticatedConclusion":false},{"markerTail":"<od-done key=\"5e819e50c0","awaitingConclusion":false,"authenticatedConclusion":false},{"markerTail":"<od-done key=\"5e819e50c01","awaitingConclusion":false,"authenticatedConclusion":false},{"markerTail":"<od-done key=\"5e819e50c013","awaitingConclusion":false,"authenticatedConclusion":false},{"markerTail":"<od-done key=\"5e819e50c013d","awaitingConclusion":false,"authenticatedConclusion":false},{"markerTail":"<od-done key=\"5e819e50c013db","awaitingConclusion":false,"authenticatedConclusion":false},{"markerTail":"<od-done key=\"5e819e50c013db8","awaitingConclusion":false,"authenticatedConclusion":false},{"markerTail":"<od-done key=\"5e819e50c013db87","awaitingConclusion":false,"authenticatedConclusion":false},{"markerTail":"<od-done key=\"5e819e50c013db87\"","awaitingConclusion":false,"authenticatedConclusion":false},{"markerTail":"<od-done key=\"5e819e50c013db87\"/","awaitingConclusion":false,"authenticatedConclusion":false},{"markerTail":"od-done key=\"5e819e50c013db87\"/>","awaitingConclusion":true,"authenticatedConclusion":false}]}
+{"fn":"advance","input":{"name":"proseOnly","deltas":["Hello"," world"]},"out":[{"markerTail":"Hello","awaitingConclusion":false,"authenticatedConclusion":false},{"markerTail":"Hello world","awaitingConclusion":false,"authenticatedConclusion":false}]}
+{"fn":"todoToolName","input":{"name":"TodoWrite"},"out":true}
+{"fn":"todoToolName","input":{"name":"todowrite"},"out":true}
+{"fn":"todoToolName","input":{"name":"TODO_WRITE"},"out":true}
+{"fn":"todoToolName","input":{"name":"todo_write"},"out":true}
+{"fn":"todoToolName","input":{"name":"update_plan"},"out":true}
+{"fn":"todoToolName","input":{"name":"write_todos"},"out":true}
+{"fn":"todoToolName","input":{"name":"mcp__server__todo_write"},"out":true}
+{"fn":"todoToolName","input":{"name":"mcp__server__todowrite"},"out":true}
+{"fn":"todoToolName","input":{"name":"Todowrite"},"out":true}
+{"fn":"todoToolName","input":{"name":"TodoWriteExtra"},"out":false}
+{"fn":"todoToolName","input":{"name":"read"},"out":false}
+{"fn":"todoToolName","input":{"name":""},"out":false}
+{"fn":"todoToolName","input":{"name":null},"out":false}
+{"fn":"todoSnapshot","input":{"todos":[{"status":"completed"}]},"out":false}
+{"fn":"todoSnapshot","input":{"todos":[{"status":"pending"}]},"out":true}
+{"fn":"todoSnapshot","input":{"todos":[{"status":"completed"},{"status":"in_progress"}]},"out":true}
+{"fn":"todoSnapshot","input":{"todos":[]},"out":false}
+{"fn":"todoSnapshot","input":{"todos":null},"out":false}
+{"fn":"todoSnapshot","input":{"todos":[null]},"out":false}
+{"fn":"todoSnapshot","input":{"todos":["text"]},"out":false}
+{"fn":"todoSnapshot","input":{"todos":{"status":"pending"}},"out":false}
+{"fn":"todoSnapshot","input":{"todos":"n"},"out":false}
+{"fn":"todoItems","input":{"input":{"todos":[{"status":"pending"}]}},"out":[{"status":"pending"}]}
+{"fn":"todoItems","input":{"input":{"plan":[{"status":"in_progress"}]}},"out":[{"status":"in_progress"}]}
+{"fn":"todoItems","input":{"input":{"todos":[],"plan":[{"status":"pending"}]}},"out":[]}
+{"fn":"todoItems","input":{"input":{}},"out":null}
+{"fn":"todoItems","input":{"input":null},"out":null}
+{"fn":"todoItems","input":{"input":[{"status":"pending"}]},"out":null}
+{"fn":"provesDelivery","input":{"strategyTask":{"terminal":true,"outcome":"completed","deliverableValid":true}},"out":true}
+{"fn":"provesDelivery","input":{"strategyTask":{"terminal":true,"outcome":"completed","deliverableValid":false}},"out":false}
+{"fn":"provesDelivery","input":{"strategyTask":{"terminal":true,"outcome":"failed","deliverableValid":true}},"out":false}
+{"fn":"provesDelivery","input":{"strategyTask":{"terminal":false,"outcome":"completed","deliverableValid":true}},"out":false}
+{"fn":"provesDelivery","input":{"strategyTask":{}},"out":false}
+{"fn":"provesDelivery","input":{"strategyTask":null},"out":false}
+{"fn":"eventsDone","input":{"name":"keyAndConclusion","events":[{"kind":"done_key","key":"5e819e50c013db87"},{"kind":"text","text":"Done."}]},"out":false}
+{"fn":"eventsDone","input":{"name":"keyOnly","events":[{"kind":"done_key","key":"5e819e50c013db87"}]},"out":false}
+{"fn":"eventsDone","input":{"name":"textOnly","events":[{"kind":"text","text":"Done."}]},"out":false}
+{"fn":"eventsDone","input":{"name":"markerNoConclusion","events":[{"kind":"done_key","key":"5e819e50c013db87"},{"kind":"text","text":"<od-done key=\"5e819e50c013db87\"/>"}]},"out":false}
+{"fn":"eventsDone","input":{"name":"spacedKey","events":[{"kind":"done_key","key":"  5e819e50c013db87  "},{"kind":"text","text":"x<od-done key=\"5e819e50c013db87\"/>"}]},"out":false}
+{"fn":"eventsDone","input":{"name":"junk","events":[null,3,"text"]},"out":false}
+{"fn":"eventsDone","input":{"name":"notArray","events":null},"out":false}
