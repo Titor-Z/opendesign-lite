@@ -20,6 +20,7 @@ const EXPECTED = new Map([
   ['mcp-servers|$.templates|missing key', '上游内置 MCP 模板目录未搬运'],
   ['design-systems|$.designSystems[50].swatches[1]|value', '51 套里仅 1 套的 support 槽取色与上游不同（回退优先级待核）'],
   ['prompt-templates|$.promptTemplates[].id|value', '同一 surface 内的排序与上游有 1 处差异（内容一致，仅顺序）'],
+  ['agents|$.agents[].id|value', '上游列 27 个 CLI；我们只支持 pi / opencode（范围决定，见 SURFACE）'],
   ['design-templates|$.designTemplates[].id|value', '条数 115 vs 126 且顺序不同：上游含 collectDerivedExamples 派生的条目，尚未移植'],
   ['skills|$.skills[0].id|value', '技能根目录不同'],
 ]);

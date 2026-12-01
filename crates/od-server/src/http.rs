@@ -113,6 +113,11 @@ async fn skills_handler() -> Response {
     axum::Json(json!({ "skills": skills })).into_response()
 }
 
+/// `GET /api/agents`：只报我们支持的 agent（pi / opencode）。
+async fn agents_handler() -> Response {
+    axum::Json(crate::local_mode::agents()).into_response()
+}
+
 /// `GET /api/design-templates`：字段集与 skills 相同，根目录不同。
 async fn design_templates_handler() -> Response {
     let root = std::path::PathBuf::from("assets-vendor/design-templates");
@@ -765,6 +770,7 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/api/design-systems", get(design_systems_handler))
         .route("/api/prompt-templates", get(prompt_templates_handler))
         .route("/api/design-templates", get(design_templates_handler))
+        .route("/api/agents", get(agents_handler))
         .route("/api/connectors/status", get(connector_statuses_handler))
         .route(
             "/api/observability/event",

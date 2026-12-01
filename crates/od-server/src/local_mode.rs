@@ -59,6 +59,78 @@ pub fn observability_event_accepted() -> Value {
     json!({ "ok": true })
 }
 
+/// `GET /api/agents`：**只报我们支持的 agent**（pi / opencode）。
+///
+/// 上游列出 27 个 CLI（每个带 models、installUrl、docsUrl、版本探测）。我们的产品定位
+/// 只支持两个，其余不报——不是"漏了"，是**范围决定**（见 `rust/SURFACE.md`）。
+/// 于是这里的响应是"我们的 agent 清单"，与上游的差异属于预期差异。
+///
+/// `available` 用 PATH 查找判断：找不到就是 false，前端据此显示"未安装"。
+pub fn agents() -> Value {
+    let specs: Vec<Value> = vec![
+        json!({
+            "id": "pi",
+            "name": "Pi",
+            "bin": "pi",
+            "versionArgs": ["--version"],
+            "reasoningOptions": [
+                { "id": "default", "label": "Default" },
+                { "id": "off", "label": "Off" },
+                { "id": "minimal", "label": "Minimal" },
+                { "id": "low", "label": "Low" },
+                { "id": "medium", "label": "Medium" },
+                { "id": "high", "label": "High" },
+                { "id": "xhigh", "label": "XHigh" }
+            ],
+            "promptViaStdin": true,
+            "streamFormat": "pi-rpc",
+            "supportsImagePaths": true,
+            "models": [{ "id": "default", "label": "Default (CLI config)" }],
+            "modelsSource": "fallback",
+            "available": which("pi").is_some(),
+            "path": which("pi").map(Value::String).unwrap_or(Value::Null),
+            "version": Value::Null,
+            "installUrl": Value::Null,
+            "docsUrl": Value::Null,
+        }),
+        json!({
+            "id": "opencode",
+            "name": "OpenCode",
+            "bin": "opencode",
+            "versionArgs": ["--version"],
+            "promptViaStdin": true,
+            "resumesSessionViaCli": true,
+            "capturesSessionIdFromStream": true,
+            "streamFormat": "json-event-stream",
+            "eventParser": "opencode",
+            "externalMcpInjection": "opencode-env-content",
+            "models": [{ "id": "default", "label": "Default (CLI config)" }],
+            "modelsSource": "fallback",
+            "available": which("opencode").is_some(),
+            "path": which("opencode").map(Value::String).unwrap_or(Value::Null),
+            "version": Value::Null,
+            "installUrl": Value::Null,
+            "docsUrl": Value::Null,
+        }),
+    ];
+    json!({ "agents": specs })
+}
+
+/// 在 PATH 上找一个可执行文件（Windows 上还要试 `.cmd` / `.exe`）。
+fn which(bin: &str) -> Option<String> {
+    let path = std::env::var("PATH").ok()?;
+    let suffixes: [&str; 3] = ["", ".exe", ".cmd"];
+    for dir in std::env::split_paths(&path) {
+        for suffix in suffixes {
+            let candidate = dir.join(format!("{bin}{suffix}"));
+            if candidate.is_file() {
+                return Some(candidate.to_string_lossy().to_string());
+            }
+        }
+    }
+    None
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
