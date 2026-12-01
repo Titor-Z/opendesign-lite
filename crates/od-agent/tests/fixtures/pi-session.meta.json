@@ -1,0 +1,21 @@
+{
+  "model": "XingChenAGI/Xing4.1-Preview",
+  "prompt": "Reply with exactly: OK",
+  "command": "{\"id\":\"rec-1796157237143\",\"type\":\"prompt\",\"message\":\"Reply with exactly: OK\"}",
+  "reason": "exit code=null signal=SIGTERM",
+  "durationMs": 75017,
+  "eventCount": 45,
+  "types": [
+    "extension_ui_request",
+    "response",
+    "agent_start",
+    "turn_start",
+    "message_start",
+    "message_end",
+    "message_update",
+    "turn_end",
+    "agent_end",
+    "agent_settled"
+  ],
+  "stderrTail": ""
+}

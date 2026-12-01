@@ -24,3 +24,7 @@ web-vendor/**/*.ttf binary
 web-vendor/**/*.gif binary
 web-vendor/**/*.webp binary
 web-vendor/**/*.svg -text
+
+# pi 真实会话录制（逐字节，供事件映射回归）
+parity/pi-session*.json* -text
+crates/od-agent/tests/fixtures/*.json* -text
