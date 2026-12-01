@@ -1,0 +1,28 @@
+{"fn":"constants","out":{"PANELIST_ROLES":["designer","critic","brand","a11y","copy"],"FALLBACK_POLICIES":["ship_best","ship_last","fail"],"DEGRADED_REASONS":["malformed_block","oversize_block","adapter_unsupported","protocol_version_mismatch","missing_artifact"],"FAILED_CAUSES":["cli_exit_nonzero","per_round_timeout","total_timeout","orchestrator_internal"],"PARSER_WARNING_KINDS":["weak_debate","unknown_role","score_clamped","composite_mismatch","duplicate_ship"],"ROUND_DECISIONS":["continue","ship"],"SHIP_STATUSES":["shipped","below_threshold","timed_out","interrupted"],"CRITIQUE_INLINE_TAGS":["PANELIST","MUST_FIX","RESOLVED","SHIP"],"CRITIQUE_BLOCK_TAGS":["CRITIQUE_RUN","ROUND","ROUND_END"],"CRITIQUE_PROTOCOL_VERSION":1}}
+{"fn":"defaults","out":{"enabled":false,"cast":["designer","critic","brand","a11y","copy"],"maxRounds":3,"scoreScale":10,"scoreThreshold":8,"weights":{"designer":0,"critic":0.4,"brand":0.2,"a11y":0.2,"copy":0.2},"perRoundTimeoutMs":90000,"totalTimeoutMs":240000,"parserMaxBlockBytes":262144,"fallbackPolicy":"ship_best","protocolVersion":1,"maxConcurrentRuns":4}}
+{"fn":"validate","name":"ok","ok":true,"message":null}
+{"fn":"validate","name":"maxRounds0","ok":false,"message":"Number must be greater than or equal to 1"}
+{"fn":"validate","name":"maxRounds11","ok":false,"message":"Number must be less than or equal to 10"}
+{"fn":"validate","name":"maxRoundsFloat","ok":false,"message":"Expected integer, received float"}
+{"fn":"validate","name":"scoreScale0","ok":false,"message":"Number must be greater than or equal to 1"}
+{"fn":"validate","name":"scoreScale101","ok":false,"message":"Number must be less than or equal to 100"}
+{"fn":"validate","name":"thresholdAbove","ok":false,"message":"scoreThreshold must be <= scoreScale"}
+{"fn":"validate","name":"thresholdTolerance","ok":true,"message":null}
+{"fn":"validate","name":"thresholdNegative","ok":false,"message":"Number must be greater than or equal to 0"}
+{"fn":"validate","name":"perRoundTimeout","ok":false,"message":"Number must be greater than or equal to 1000"}
+{"fn":"validate","name":"parserMaxBlock","ok":false,"message":"Number must be greater than or equal to 1024"}
+{"fn":"validate","name":"weightAbove","ok":false,"message":"Number must be less than or equal to 1"}
+{"fn":"validate","name":"weightNegative","ok":false,"message":"Number must be greater than or equal to 0"}
+{"fn":"validate","name":"badPolicy","ok":false,"message":"Invalid enum value. Expected 'ship_best' | 'ship_last' | 'fail', received 'nope'"}
+{"fn":"validate","name":"maxConcurrent0","ok":false,"message":"Number must be greater than or equal to 1"}
+{"fn":"validate","name":"castEmpty","ok":false,"message":"Array must contain at least 1 element(s)"}
+{"fn":"strip","text":"<CRITIQUE_RUN version=\"1\">\n<PANELIST role=\"Critic\" score=\"9.0\">已完成…</PANELIST>","out":"\n已完成…"}
+{"fn":"strip","text":"<PANELISTS>not a tag</PANELISTS>","out":"<PANELISTS>not a tag</PANELISTS>"}
+{"fn":"strip","text":"no tags at all","out":"no tags at all"}
+{"fn":"strip","text":"<MUST_FIX id=\"1\">fix it</MUST_FIX>","out":"fix it"}
+{"fn":"strip","text":"<SHIP round=\"1\">ok</SHIP>","out":"ok"}
+{"fn":"strip","text":"<ROUND n=\"1\">x</ROUND>\n<ROUND_END n=\"1\">y</ROUND_END>","out":"x\ny"}
+{"fn":"strip","text":"\n\n\n\n<CRITIQUE_RUN>x</CRITIQUE_RUN>\n\n\n\ntext","out":"\n\nx\n\ntext"}
+{"fn":"strip","text":"a\n\n\n\nb","out":"a\n\n\n\nb"}
+{"fn":"strip","text":"<RESOLVED>x</RESOLVED>","out":"x"}
+{"fn":"strip","text":"","out":""}

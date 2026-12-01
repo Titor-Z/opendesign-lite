@@ -191,3 +191,20 @@
 6. 剧场语法剥离的语义：只摘标记、不吞标记之间的字，仅 3 个以上连续换行被折成一段。
 
 **TodoIDS[]**：`TD-85349048-f741-4c77-8842-43b37af0902a`、`TD-7bd5d9b2-dac1-4c29-969d-14aa937345de`
+
+---
+
+## TL20261202T031000 — 评分链对齐与 zod 依赖的处理
+
+**议题**：移植 `scoreboard.ts` 并把上一轮无法生成 golden 的契约层补上验证。
+
+**结论（知识点）**
+
+1. `apps/daemon/src/critique/scoreboard.ts` 只有三个纯函数：`computeComposite`、`decideRound`、`selectFallbackRound`，是评审层最值得先钉住的部分。
+2. 合成分语义：缺席角色的权重不记零，而是在在场角色间按比例重分配；无人打分或权重和小于 1e-9 → 0。
+3. 收敛规则：`composite >= threshold - 1e-9` 且 `mustFix === 0` 才 ship；mustFix 一票否决。
+4. 兜底：`ship_best` 取合成分最高、同分取轮次大者；`ship_last` 取最后一轮；`fail` 返回空。
+5. `contracts/critique.ts` 依赖 zod 3.25.76（与上游 `packages/contracts/package.json` 同版），在 `parity/` 里装同一版本后即可导入；golden 因此从“只能靠单测”恢复为真实代码比对。
+6. `CritiqueConfigSchema` 的 `cast` 有 `min(1)` 约束，Rust 側必须建模为字段并校验，否则空 cast 会漏判。
+
+**TodoIDS[]**：`TD-85349048-f741-4c77-8842-43b37af0902a`

@@ -35,13 +35,11 @@ pub const FAILED_CAUSES: [&str; 4] = [
 ];
 
 /// 解析器告警类型。
-pub const PARSER_WARNING_KINDS: [&str; 6] = [
+pub const PARSER_WARNING_KINDS: [&str; 5] = [
     "weak_debate",
     "unknown_role",
     "score_clamped",
     "composite_mismatch",
-    "duplicate_ship",
-    // 上游 PARSER_WARNING_KINDS 实际为五项；保留占位以便与类型同步时一处修改。
     "duplicate_ship",
 ];
 
@@ -82,10 +80,12 @@ impl RoleWeights {
 }
 
 /// 一次评审的配置。
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct CritiqueConfig {
     /// 总开关。
     pub enabled: bool,
+    /// 评审团角色，不能为空，且必须是已知角色。
+    pub cast: Vec<&'static str>,
     /// 最大轮次。
     pub max_rounds: u32,
     /// 打分上限。
@@ -118,6 +118,7 @@ impl Default for CritiqueConfig {
 pub fn default_critique_config() -> CritiqueConfig {
     CritiqueConfig {
         enabled: false,
+        cast: PANELIST_ROLES.to_vec(),
         max_rounds: 3,
         score_scale: 10,
         score_threshold: 8.0,
@@ -140,6 +141,8 @@ pub fn default_critique_config() -> CritiqueConfig {
 /// 配置校验失败的原因。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ConfigError {
+    /// cast 为空或含未知角色。
+    Cast,
     /// 轮次不在 1..=10。
     MaxRounds,
     /// 打分上限不在 1..=100。
@@ -164,6 +167,7 @@ impl ConfigError {
     /// 与上游 refine 消息对应的稳定标识。
     pub fn message(&self) -> &'static str {
         match self {
+            ConfigError::Cast => "cast must contain at least one known panelist role",
             ConfigError::MaxRounds => "maxRounds must be an integer between 1 and 10",
             ConfigError::ScoreScale => "scoreScale must be an integer between 1 and 100",
             ConfigError::ScoreThresholdRange => "scoreThreshold must be between 0 and 100",
@@ -179,6 +183,14 @@ impl ConfigError {
 
 /// 上游 `CritiqueConfigSchema` 的运行时校验（含跨字段的阈值检查）。
 pub fn validate_config(config: &CritiqueConfig) -> Result<(), ConfigError> {
+    if config.cast.is_empty()
+        || config
+            .cast
+            .iter()
+            .any(|role| !PANELIST_ROLES.contains(role))
+    {
+        return Err(ConfigError::Cast);
+    }
     if !(1..=10).contains(&config.max_rounds) {
         return Err(ConfigError::MaxRounds);
     }

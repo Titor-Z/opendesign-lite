@@ -4,4 +4,5 @@
 //! 状态机与持久化见 `rust/MAP.md` 的 `od-jury` 行。
 
 pub mod contract;
+pub mod scoreboard;
 pub mod v1;

@@ -63,7 +63,7 @@
 | 工程流程 | — | 只保留一份进度真相源：进度以根 `AGENTS.md` 为准，`rust/MAP.md` 与 `rust/DECISIONS.md` 降级为工具产物与决策档案。 | TL20261202T010000 |
 | Rust 字符串偏移 | 上游 TS（UTF-16 下标） | JS 的字符串下标是 UTF-16 码元，Rust 是 UTF-8 字节偏移。上游 `findQuestionFormCloseTag` 返回下标；直接对拷会得到错位值（`İ` 占两个字节），必须在类型上区分并按字节切片。 | TL20261202T023000 |
 | Rust `regex` 缺少 lookaround | regex 1.x | 上游用零宽前瞻表达「标签名后必须紧跟空白、`/` 或 `>`」（`critiqueGrammarTagPattern`、`od-card` 开标签）。Rust `regex` 不支 lookaround，需改写为等价形式：`(?:[\s/][^>]*)?>` 或匹配后手工校验边界字符。 | TL20261202T024000 |
-| Node 对照环境缺 `zod` | 上游 `packages/contracts` | `contracts/critique.ts` 在模块顶层 `import { z } from 'zod'`，在未安装依赖的对照环境里无法导入，导致该文件的 golden 无法生成。解法：执行 TD-ENV（装上游依赖）或为 zod 写最小替身；在解决前，契约层只能靠单测验证。 | TL20261202T024000 |
+| Node 对照环境缺 `zod` | 上游 `packages/contracts` | `contracts/critique.ts` 顶层 `import { z } from 'zod'`，未装依赖时整个文件无法导入。**已解决**：`parity/` 内 `pnpm add zod@3.25.76`（与上游 `packages/contracts/package.json` 同一版本），只用于生成 golden，不进发布物；`parity/node_modules/` 已入 `.gitignore`。 | TL20261202T024000 |
 | Node.js | v24.23.0 与 v22.23.4 并存 | 本机存在两份 Node 运行时：pnpm 自带的 `AppData/Local/pnpm/bin/node.exe` 与 pi 自带的 `AppData/Local/pi-node/current/node.exe`。同一 shell 内不同时机可能解析到不同版本，
 真值生成与回放脚本必须在开头打印 `process.version` 并写入记录。 | TL20261202T022000 |
 | pnpm / Node engines | 本地 pnpm 12.25.1，上游 pin 10.33.2 | 上游 `engines` 要求 pnpm `>=10.33.2 <11`，本地 12.x 超出上界。应通过 corepack 或 mise 使用仓库固定版本，不以全局版本执行 install。 | TL20261202T022000 |

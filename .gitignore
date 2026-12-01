@@ -5,3 +5,5 @@
 /parity/*.jsonl.full
 /parity/craft-cases.full.jsonl
 /parity/*.log
+/node_modules
+/parity/node_modules
