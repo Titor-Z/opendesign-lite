@@ -572,7 +572,6 @@ pub fn skill_like_entries(root: &Path, source: &str) -> Vec<Value> {
         entry.insert("aggregatesExamples".to_string(), json!(false));
         entry.insert("critiquePolicy".to_string(), critique_policy);
         entry.insert("hasBody".to_string(), json!(!body.trim().is_empty()));
-        out.push(Value::Object(entry.clone()));
 
         // 派生示例：模板目录下 `examples/*.html` 每个文件是一张卡片。
         // id 是 `<parent>:<key>`，其余字段继承父条目（上游 skills.ts 的注释写明：
@@ -587,6 +586,10 @@ pub fn skill_like_entries(root: &Path, source: &str) -> Vec<Value> {
             })
             .unwrap_or_default();
         examples.sort();
+        if !examples.is_empty() {
+            entry.insert("aggregatesExamples".to_string(), json!(true));
+        }
+        out.push(Value::Object(entry.clone()));
         for file in examples {
             let key = file[..file.len() - 5].to_string();
             if !is_safe_example_key(&key) {
@@ -673,8 +676,8 @@ fn derive_prompt(data: &Value) -> String {
 /// 上游 normalizeBoolHint：true/false/"true"/"false"/"yes"/"no" 收敛成布尔，缺省为 null。
 /// localizedMapFromFields：只有 en/zh 至少一个存在时，才产出 { en, zh } 映射。
 fn localized_map(data: &Value, en_key: &str, zh_key: &str) -> Value {
-    let en = field_str(data, &[en_key]);
-    let zh = field_str(data, &[zh_key]);
+    let en = field_str(data, &[en_key]).map(|text| text.trim_end().to_string());
+    let zh = field_str(data, &[zh_key]).map(|text| text.trim_end().to_string());
     if en.is_none() && zh.is_none() {
         return Value::Null;
     }
