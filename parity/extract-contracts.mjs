@@ -11,7 +11,7 @@ const ROOT = new URL('.', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$
 const NODE = join(ROOT, 'node');
 const SRC = join(UPSTREAM, 'packages', 'contracts', 'src');
 
-for (const stale of ['api', 'strategies', 'critique']) rmSync(join(NODE, stale), { recursive: true, force: true });
+for (const stale of ['api', 'strategies', 'critique', 'flow']) rmSync(join(NODE, stale), { recursive: true, force: true });
 
 function toTs(source) {
   return source.replace(/(from\s+'[^']+)\.js'/g, "$1.ts'");
@@ -47,6 +47,14 @@ const cold = readFileSync(
       + "import { renderOdNextProductionReadyInstructions } from '../prompts/od-next-production-marker.ts';",
   );
 put(join(NODE, 'strategies/cold-production.ts'), cold);
+
+// 调度层的流式前端：production-marker.ts（daemon 版，与 prompts 里的同名文件不同）与 protocol.ts。
+for (const [from, to] of [
+  ['apps/daemon/src/strategies/od-next/production-marker.ts', 'flow/production-marker.ts'],
+  ['apps/daemon/src/strategies/od-next/protocol.ts', 'flow/protocol.ts'],
+]) {
+  put(join(NODE, to), toTs(readFileSync(join(UPSTREAM, from), 'utf8')));
+}
 
 // Design Jury 的 canonical transcript：测试要离线可跑，所以拷进 crate 的 tests 目录。
 const FIXTURE_SRC = join(UPSTREAM, 'apps/daemon/src/critique/__fixtures__/v1');
