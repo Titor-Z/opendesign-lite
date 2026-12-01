@@ -33,6 +33,8 @@ pub struct AppState {
     pub static_dir: Option<PathBuf>,
     /// 本地数据目录（配置、日志、库文件都在这下面）。
     pub data_dir: PathBuf,
+    /// 采集日志的写锁：并发请求各自 append 会交错，写出半行 JSON 就再也解析不了。
+    pub log_lock: Mutex<()>,
 }
 
 impl AppState {
@@ -45,6 +47,7 @@ impl AppState {
             missing_calls_log: None,
             static_dir: None,
             data_dir: PathBuf::from("data"),
+            log_lock: Mutex::new(()),
         }
     }
 
@@ -334,6 +337,8 @@ async fn missing_route(
         && let Some(parent) = log_path.parent()
     {
         let _ = std::fs::create_dir_all(parent);
+        // 串行化：不加锁时两个请求的行会互相插入，产出的日志无法解析。
+        let _guard = state.log_lock.lock();
         if let Ok(mut file) = std::fs::OpenOptions::new()
             .create(true)
             .append(true)
