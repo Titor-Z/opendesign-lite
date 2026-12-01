@@ -14,3 +14,4 @@ pub mod schema;
 pub mod schema_init;
 pub mod sse;
 pub mod store;
+pub mod templates;

@@ -62,6 +62,40 @@ fn error_body(code: &str, message: &str) -> serde_json::Value {
     json!({ "error": { "code": code, "message": message } })
 }
 
+/// `GET /api/templates`
+async fn list_templates_handler(State(state): State<Arc<AppState>>) -> Response {
+    let guard = state.db.lock().expect("数据库互斥量被毒化");
+    match crate::templates::list_templates(&guard) {
+        Ok(rows) => axum::Json(json!({ "templates": rows })).into_response(),
+        Err(_) => (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            axum::Json(error_body("INTERNAL_ERROR", "store error")),
+        )
+            .into_response(),
+    }
+}
+
+/// `GET /api/templates/:id`
+async fn get_template_handler(
+    State(state): State<Arc<AppState>>,
+    Path(id): Path<String>,
+) -> Response {
+    let guard = state.db.lock().expect("数据库互斥量被毒化");
+    match crate::templates::get_template(&guard, id.trim()) {
+        Ok(Some(template)) => axum::Json(json!({ "template": template })).into_response(),
+        Ok(None) => (
+            StatusCode::NOT_FOUND,
+            axum::Json(json!({ "error": "not found" })),
+        )
+            .into_response(),
+        Err(_) => (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            axum::Json(error_body("INTERNAL_ERROR", "store error")),
+        )
+            .into_response(),
+    }
+}
+
 /// `GET /api/version`
 async fn version() -> Response {
     let info = crate::app_info::resolve_version_from_env();
@@ -532,6 +566,8 @@ pub fn router(state: Arc<AppState>) -> Router {
     Router::new()
         .route("/healthz", get(healthz))
         .route("/api/version", get(version))
+        .route("/api/templates", get(list_templates_handler))
+        .route("/api/templates/{id}", get(get_template_handler))
         .route("/api/health", get(api_health))
         .route("/api/projects", get(list_projects_handler))
         .route("/api/projects/{id}", get(get_project_handler))
