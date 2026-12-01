@@ -1,0 +1,13 @@
+# 统一换行：仓库内一律 LF，避免 Git 反复提示 "LF will be replaced by CRLF"。
+* text=auto eol=lf
+
+# golden 与 fixture 必须字节稳定，禁止任何换行转换。
+parity/*.jsonl -text
+crates/od-jury/tests/fixtures/*.txt -text
+assets/** -text
+
+# 二进制资源不参与文本处理。
+*.png binary
+*.jpg binary
+*.ico binary
+*.woff2 binary
