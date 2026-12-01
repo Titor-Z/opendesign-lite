@@ -7,3 +7,9 @@
 /parity/*.log
 /node_modules
 /parity/node_modules
+
+# 前端：依赖与构建产物都不入库
+/web-vite/node_modules
+/web-vite/dist
+/web-vendor/node_modules
+/web-vendor/apps/web/node_modules

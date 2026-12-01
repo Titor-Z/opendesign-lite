@@ -12,3 +12,15 @@ assets/** -text
 *.jpg binary
 *.ico binary
 *.woff2 binary
+
+# 上游前端副本是**逐字节副本**：禁止任何换行/编码转换，否则和上游的
+# 差异就再也说不清是「上游改的」还是「我们自己弄的」。
+web-vendor/** -text
+
+web-vendor/**/*.mp4 binary
+web-vendor/**/*.webm binary
+web-vendor/**/*.woff binary
+web-vendor/**/*.ttf binary
+web-vendor/**/*.gif binary
+web-vendor/**/*.webp binary
+web-vendor/**/*.svg -text
