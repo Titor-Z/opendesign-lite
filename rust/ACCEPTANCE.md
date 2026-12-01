@@ -95,10 +95,11 @@ turnEndedByAskingUser / eventsEndedByAskingUser / eventsEndedWithUnfinishedWork
 
 | 编号 | 行为 | 粒度 | 状态 |
 | --- | --- | --- | --- |
-| S-01 | 路由路径、方法、状态码 | 逐项 | open（上游 392 条路由，尚未开始搬） |
+| S-01 | 路由路径、方法、状态码 | 逐项 | **进行中：2 / 418**（产物端点、中断端点；覆盖率由 `parity/coverage.mjs` 计算，`od-server/tests/coverage.rs` 钉住基线） |
 | S-02 | SSE 事件类型与顺序 | 序列 | open |
-| S-03 | 错误响应体 | 逐字节 | open |
-| S-04 | `critique_runs` 表结构、状态白名单、`rounds_json` 两种编码 | 逐字节 | **已对齐**（`od-server::store`，5 例：插入回读、非法状态、补丁与 `updated_at`、信封降级、排序；DDL 与上游逐字一致） |
+| S-03 | 错误响应体 | 逐字节 | **部分**（产物端点的四种 404 / 一种 400 已对齐） |
+| S-04 | `critique_runs` 表结构、状态白名单、`rounds_json` 两种编码 | 逐字节 | **已对齐**（`od-server::store`，5 例） |
+| S-05 | 影子对跑机制（同一请求双打、状态码/类型/字节比对） | 逐例 | **已建立**（`parity/shadow.mjs`） |
 
 ## 6 壳与前端
 

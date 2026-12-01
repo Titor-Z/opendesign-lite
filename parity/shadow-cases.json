@@ -1,0 +1,36 @@
+{
+  "_comment": "影子对跑用例。coverage 由 parity/coverage.mjs 生成：把 routes.json 与本文件对比，得出已实现路由占比。",
+  "cases": [
+    {
+      "path": "/healthz",
+      "method": "GET",
+      "implemented": true,
+      "note": "健康检查，两边都必须 200 且体为空对象"
+    },
+    {
+      "path": "/api/projects/p1/critique/run1/artifact",
+      "method": "GET",
+      "implemented": true,
+      "note": "不存在的 run → 404 NOT_FOUND"
+    },
+    {
+      "path": "/api/projects/p1/critique//artifact",
+      "method": "GET",
+      "implemented": true,
+      "note": "空 runId → 400 BAD_REQUEST"
+    },
+    {
+      "path": "/api/critique/conformance",
+      "method": "GET",
+      "implemented": false,
+      "skip": true,
+      "note": "需要日汇总表，尚未实现"
+    },
+    {
+      "path": "/api/projects/p1/critique/run1/interrupt",
+      "method": "POST",
+      "implemented": true,
+      "note": "运行中的行翻成 interrupted；终态幂等返回 200"
+    }
+  ]
+}

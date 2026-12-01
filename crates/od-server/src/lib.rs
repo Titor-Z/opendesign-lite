@@ -2,4 +2,6 @@
 //!
 //! 能力层归属与验收条目见 `rust/MAP.md` 与 `rust/ACCEPTANCE.md`。
 
+pub mod artifact;
+pub mod http;
 pub mod store;

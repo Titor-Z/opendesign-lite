@@ -1,0 +1,361 @@
+{
+  "total": 418,
+  "covered": 2,
+  "rate": 0.0048,
+  "coveredRoutes": [
+    "GET /api/projects/:projectId/critique/:runId/artifact",
+    "POST /api/projects/:projectId/critique/:runId/interrupt"
+  ],
+  "domains": [
+    {
+      "domain": "/api/projects",
+      "total": 107,
+      "covered": 2
+    },
+    {
+      "domain": "/api/design-systems",
+      "total": 23,
+      "covered": 0
+    },
+    {
+      "domain": "/api/plugins",
+      "total": 22,
+      "covered": 0
+    },
+    {
+      "domain": "/api/memory",
+      "total": 21,
+      "covered": 0
+    },
+    {
+      "domain": "/api/workspace",
+      "total": 19,
+      "covered": 0
+    },
+    {
+      "domain": "/api/runs",
+      "total": 16,
+      "covered": 0
+    },
+    {
+      "domain": "/api/library",
+      "total": 15,
+      "covered": 0
+    },
+    {
+      "domain": "/api/connectors",
+      "total": 12,
+      "covered": 0
+    },
+    {
+      "domain": "/api/tools",
+      "total": 11,
+      "covered": 0
+    },
+    {
+      "domain": "/api/brands",
+      "total": 10,
+      "covered": 0
+    },
+    {
+      "domain": "/api/mcp",
+      "total": 10,
+      "covered": 0
+    },
+    {
+      "domain": "/api/skills",
+      "total": 9,
+      "covered": 0
+    },
+    {
+      "domain": "/api/integrations",
+      "total": 8,
+      "covered": 0
+    },
+    {
+      "domain": "/api/routines",
+      "total": 8,
+      "covered": 0
+    },
+    {
+      "domain": "/api/live-artifacts",
+      "total": 7,
+      "covered": 0
+    },
+    {
+      "domain": "/api/marketplaces",
+      "total": 7,
+      "covered": 0
+    },
+    {
+      "domain": "/api/media",
+      "total": 6,
+      "covered": 0
+    },
+    {
+      "domain": "/api/proxy",
+      "total": 6,
+      "covered": 0
+    },
+    {
+      "domain": "/api/xai",
+      "total": 6,
+      "covered": 0
+    },
+    {
+      "domain": "/api/applied-plugins",
+      "total": 5,
+      "covered": 0
+    },
+    {
+      "domain": "/api/automation-proposals",
+      "total": 5,
+      "covered": 0
+    },
+    {
+      "domain": "/api/daemon",
+      "total": 5,
+      "covered": 0
+    },
+    {
+      "domain": "/api/analytics",
+      "total": 4,
+      "covered": 0
+    },
+    {
+      "domain": "/api/templates",
+      "total": 4,
+      "covered": 0
+    },
+    {
+      "domain": "/api/workspaces",
+      "total": 4,
+      "covered": 0
+    },
+    {
+      "domain": "/api/agents",
+      "total": 3,
+      "covered": 0
+    },
+    {
+      "domain": "/api/codex-pets",
+      "total": 3,
+      "covered": 0
+    },
+    {
+      "domain": "/api/deploy",
+      "total": 3,
+      "covered": 0
+    },
+    {
+      "domain": "/api/objects",
+      "total": 3,
+      "covered": 0
+    },
+    {
+      "domain": "/api/project-locations",
+      "total": 3,
+      "covered": 0
+    },
+    {
+      "domain": "/api/amr",
+      "total": 2,
+      "covered": 0
+    },
+    {
+      "domain": "/api/app-config",
+      "total": 2,
+      "covered": 0
+    },
+    {
+      "domain": "/api/artifacts",
+      "total": 2,
+      "covered": 0
+    },
+    {
+      "domain": "/api/atoms",
+      "total": 2,
+      "covered": 0
+    },
+    {
+      "domain": "/api/automation-source-packets",
+      "total": 2,
+      "covered": 0
+    },
+    {
+      "domain": "/api/automation-templates",
+      "total": 2,
+      "covered": 0
+    },
+    {
+      "domain": "/api/craft",
+      "total": 2,
+      "covered": 0
+    },
+    {
+      "domain": "/api/design-templates",
+      "total": 2,
+      "covered": 0
+    },
+    {
+      "domain": "/api/github",
+      "total": 2,
+      "covered": 0
+    },
+    {
+      "domain": "/api/import",
+      "total": 2,
+      "covered": 0
+    },
+    {
+      "domain": "/api/orbit",
+      "total": 2,
+      "covered": 0
+    },
+    {
+      "domain": "/api/prompt-templates",
+      "total": 2,
+      "covered": 0
+    },
+    {
+      "domain": "/api/public-file-stops",
+      "total": 2,
+      "covered": 0
+    },
+    {
+      "domain": "/*splat/",
+      "total": 1,
+      "covered": 0
+    },
+    {
+      "domain": "/api/asset-cache",
+      "total": 1,
+      "covered": 0
+    },
+    {
+      "domain": "/api/attribution",
+      "total": 1,
+      "covered": 0
+    },
+    {
+      "domain": "/api/automation-ingestions",
+      "total": 1,
+      "covered": 0
+    },
+    {
+      "domain": "/api/chat",
+      "total": 1,
+      "covered": 0
+    },
+    {
+      "domain": "/api/community",
+      "total": 1,
+      "covered": 0
+    },
+    {
+      "domain": "/api/critique",
+      "total": 1,
+      "covered": 0
+    },
+    {
+      "domain": "/api/diagnostics",
+      "total": 1,
+      "covered": 0
+    },
+    {
+      "domain": "/api/dialog",
+      "total": 1,
+      "covered": 0
+    },
+    {
+      "domain": "/api/dir-exists",
+      "total": 1,
+      "covered": 0
+    },
+    {
+      "domain": "/api/editors",
+      "total": 1,
+      "covered": 0
+    },
+    {
+      "domain": "/api/health",
+      "total": 1,
+      "covered": 0
+    },
+    {
+      "domain": "/api/metrics",
+      "total": 1,
+      "covered": 0
+    },
+    {
+      "domain": "/api/observability",
+      "total": 1,
+      "covered": 0
+    },
+    {
+      "domain": "/api/preview",
+      "total": 1,
+      "covered": 0
+    },
+    {
+      "domain": "/api/provider",
+      "total": 1,
+      "covered": 0
+    },
+    {
+      "domain": "/api/ready",
+      "total": 1,
+      "covered": 0
+    },
+    {
+      "domain": "/api/recent-dirs",
+      "total": 1,
+      "covered": 0
+    },
+    {
+      "domain": "/api/research",
+      "total": 1,
+      "covered": 0
+    },
+    {
+      "domain": "/api/run-notices",
+      "total": 1,
+      "covered": 0
+    },
+    {
+      "domain": "/api/social-share",
+      "total": 1,
+      "covered": 0
+    },
+    {
+      "domain": "/api/strategies",
+      "total": 1,
+      "covered": 0
+    },
+    {
+      "domain": "/api/system",
+      "total": 1,
+      "covered": 0
+    },
+    {
+      "domain": "/api/test",
+      "total": 1,
+      "covered": 0
+    },
+    {
+      "domain": "/api/upload",
+      "total": 1,
+      "covered": 0
+    },
+    {
+      "domain": "/api/version",
+      "total": 1,
+      "covered": 0
+    },
+    {
+      "domain": "/api/whats-new",
+      "total": 1,
+      "covered": 0
+    }
+  ]
+}
