@@ -37,10 +37,14 @@ const EXPECT_OK = [
   ['GET', '/api/templates'],
   ['GET', '/api/mcp/servers'],
   ['GET', '/api/whats-new'],
+  // 单机版"空事实"：回答 200 + 空形状，而不是让前端无限重试
+  ['GET', '/api/workspace/directory'],
+  ['GET', '/api/connectors'],
+  ['GET', '/api/connectors/status'],
 ];
 
-// 明确不做的域（SURFACE.md 第一节），预期 501 并进入采集日志。
-const EXPECT_501 = ['/api/workspace/directory', '/api/connectors', '/api/marketplaces'];
+// 仍然欠账的域：这些是真该有、但还没实现的，预期 501。
+const EXPECT_501 = ['/api/marketplaces', '/api/skills'];
 
 try {
   await delay(2000);
@@ -49,6 +53,16 @@ try {
     const response = await fetch(`http://127.0.0.1:${PORT}${path}`, { method });
     const text = await response.text();
     check(`${method} ${path} → 200`, response.status === 200, `实际 ${response.status} ${text.slice(0, 40)}`);
+  }
+
+  // POST 也不该再 501（接受并丢弃，避免前端重试风暴）
+  {
+    const response = await fetch(`http://127.0.0.1:${PORT}/api/observability/event`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ event: 'app_boot' }),
+    });
+    check('POST /api/observability/event → 200', response.status === 200, `实际 ${response.status}`);
   }
 
   for (const path of EXPECT_501) {

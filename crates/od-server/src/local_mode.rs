@@ -1,0 +1,73 @@
+//! 「本构建里确实没有」的接口：单机版没有云端，所以答案是**空事实**而不是 501。
+//!
+//! 为什么要改：501 对前端像“临时故障”，会退避重试。实测 `workspace/directory`
+//! 在一次会话里被打了 124 次——不是用户点了 124 次，是重试循环。老笔记本上这是
+//! 实打实的 CPU 与日志开销。
+//!
+//! 判据：**事实上的“没有”用 200 + 空形状；欠账（该有还没实现）才用 501。**
+//! 每个形状都对着上游源码核过，不是编的。
+
+use serde_json::{Value, json};
+
+/// `GET /api/workspace/directory`（上游 `routes/collab-context.ts`：
+/// `const body: WorkspaceDirectoryResponse = { items, activeWorkspaceId }`）。
+///
+/// 单机构建没有任何工作区，因此 `items` 为空、`activeWorkspaceId` 为 null——
+/// 这就是真实答案。
+pub fn workspace_directory() -> Value {
+    json!({ "items": [], "activeWorkspaceId": Value::Null })
+}
+
+/// `GET /api/connectors`（上游 `connectors/routes.ts`：
+/// `res.json({ connectors: await service.listConnectors() })`）。
+pub fn connectors() -> Value {
+    json!({ "connectors": [] })
+}
+
+/// `GET /api/connectors/status`（上游：`res.json({ statuses: service.listConnectorStatuses() })`，
+/// 返回的是 **以连接器 id 为键的对象**，不是数组）。
+pub fn connector_statuses() -> Value {
+    json!({ "statuses": {} })
+}
+
+/// `POST /api/observability/event`（上游 `routes/telemetry.ts`：接受后
+/// `res.json({ ok: true })`）。
+///
+/// 本地版不收集遥测：**接受并丢弃**，而不是报错——否则前端每次启动都会重试。
+/// 这与 `SURFACE.md` 的“不做遥测上报”一致：不上报，但也不让客户端因此报错。
+pub fn observability_event_accepted() -> Value {
+    json!({ "ok": true })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn workspace_directory_is_empty_and_null() {
+        let body = workspace_directory();
+        assert_eq!(body["items"].as_array().expect("数组").len(), 0);
+        assert!(body["activeWorkspaceId"].is_null());
+    }
+
+    #[test]
+    fn connectors_are_empty_arrays() {
+        assert_eq!(
+            connectors()["connectors"].as_array().expect("数组").len(),
+            0
+        );
+    }
+
+    #[test]
+    fn connector_statuses_is_an_object_not_an_array() {
+        // 上游这个字段是以 id 为键的对象；写成 [] 前端会读不到任何状态。
+        let statuses = &connector_statuses()["statuses"];
+        assert!(statuses.is_object(), "必须是对象，不是数组");
+        assert_eq!(statuses.as_object().expect("对象").len(), 0);
+    }
+
+    #[test]
+    fn observability_event_is_accepted() {
+        assert_eq!(observability_event_accepted()["ok"], true);
+    }
+}

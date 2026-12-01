@@ -74,6 +74,26 @@ fn error_body(code: &str, message: &str) -> serde_json::Value {
     json!({ "error": { "code": code, "message": message } })
 }
 
+/// `GET /api/workspace/directory`：单机版没有工作区（空事实）。
+async fn workspace_directory_handler() -> Response {
+    axum::Json(crate::local_mode::workspace_directory()).into_response()
+}
+
+/// `GET /api/connectors`：没有配置任何连接器（空事实）。
+async fn connectors_handler() -> Response {
+    axum::Json(crate::local_mode::connectors()).into_response()
+}
+
+/// `GET /api/connectors/status`：状态是以 id 为键的对象。
+async fn connector_statuses_handler() -> Response {
+    axum::Json(crate::local_mode::connector_statuses()).into_response()
+}
+
+/// `POST /api/observability/event`：接受并丢弃（本地不收集遥测）。
+async fn observability_event_handler() -> Response {
+    axum::Json(crate::local_mode::observability_event_accepted()).into_response()
+}
+
 /// `GET /api/mcp/servers`
 async fn mcp_servers_handler(State(state): State<Arc<AppState>>) -> Response {
     let config = crate::local_config::read_mcp_config(&state.data_dir);
@@ -594,6 +614,13 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/api/version", get(version))
         .route("/api/templates", get(list_templates_handler))
         .route("/api/mcp/servers", get(mcp_servers_handler))
+        .route("/api/workspace/directory", get(workspace_directory_handler))
+        .route("/api/connectors", get(connectors_handler))
+        .route("/api/connectors/status", get(connector_statuses_handler))
+        .route(
+            "/api/observability/event",
+            post(observability_event_handler),
+        )
         .route("/api/whats-new", get(whats_new_handler))
         .route("/api/templates/{id}", get(get_template_handler))
         .route("/api/health", get(api_health))

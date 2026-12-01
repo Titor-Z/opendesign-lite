@@ -8,6 +8,7 @@ pub mod chat;
 pub mod conversations;
 pub mod http;
 pub mod local_config;
+pub mod local_mode;
 pub mod messages;
 pub mod project_status;
 pub mod projects;
