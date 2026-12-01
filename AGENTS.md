@@ -61,6 +61,7 @@
 | Electron / Next.js | Electron 41.3.0、Next.js（`apps/web`） | 打包版走 `OD_WEB_OUTPUT_MODE=server`，即独立的 Next SSR sidecar 进程；非打包版本身支持静态导出 `apps/web/out`。启动慢的主因是 Electron + Next 服务 + Node daemon 三进程叠加，与核心逻辑无关。 | TL20261201T221500 |
 | Node / rust-anything | — | rust-anything 提供取真值、逐单元对照、性能对比三种能力，属于工具；项目目标由项目初衷决定，不因工具目录规范或审批流程而调整。 | TL20261201T220000 |
 | 工程流程 | — | 只保留一份进度真相源：进度以根 `AGENTS.md` 为准，`rust/MAP.md` 与 `rust/DECISIONS.md` 降级为工具产物与决策档案。 | TL20261202T010000 |
+| Rust 字符串偏移 | 上游 TS（UTF-16 下标） | JS 的字符串下标是 UTF-16 码元，Rust 是 UTF-8 字节偏移。上游 `findQuestionFormCloseTag` 返回下标；直接对拷会得到错位值（`İ` 占两个字节），必须在类型上区分并按字节切片。 | TL20261202T023000 |
 | Node.js | v24.23.0 与 v22.23.4 并存 | 本机存在两份 Node 运行时：pnpm 自带的 `AppData/Local/pnpm/bin/node.exe` 与 pi 自带的 `AppData/Local/pi-node/current/node.exe`。同一 shell 内不同时机可能解析到不同版本，
 真值生成与回放脚本必须在开头打印 `process.version` 并写入记录。 | TL20261202T022000 |
 | pnpm / Node engines | 本地 pnpm 12.25.1，上游 pin 10.33.2 | 上游 `engines` 要求 pnpm `>=10.33.2 <11`，本地 12.x 超出上界。应通过 corepack 或 mise 使用仓库固定版本，不以全局版本执行 install。 | TL20261202T022000 |

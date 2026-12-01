@@ -52,6 +52,7 @@
 | V-04 | todo 未完成 | 布尔 | open |
 | V-05 | 结算事实集（`productionReady`、`emptyReply`、`askedUserQuestion` 等） | 逐字段 | open |
 | V-06 | 交付物路径合法性校验 | 通过/拒绝一致 | open |
+| V-07 | question-form 可渲染性（JSON 语法 + 旧式子标签）与开/闭标签识别 | 逐用例布尔 / 索引 | **已对齐**（45 个 golden 用例；闭标签索引在本实现为字节偏移，已记入认知修正） |
 
 ## 4 评审
 
@@ -80,7 +81,7 @@
 | --- | --- | --- | --- |
 | A | `craft.ts` → `od-core` | 106 行 | **已通过**：`crates/od-core/src/craft.rs` + `parity/craft-harness.ts`（3283 个用例，仓内保留 4682 行采样） |
 | B | `critique/parser.ts` + `critique/parsers/v1.ts` → `od-jury` | 770 行 | **已通过**：`crates/od-jury/src/v1.rs` + `parity/jury-harness.ts`，15 个 golden 用例（5 fixture × 3 分块）逐事件一致 |
-| C | `contracts/api/question-form-markup.ts` + `api/run-completeness.ts` → `od-verify` | 634 行（另依赖 `artifacts/chat-protocol-context.ts`） | 待做（原定 `run-write-evidence.ts` 依赖 sqlite 与 task-store，不是纯函数单元，已换为目标） |
+| C | `contracts/api/question-form-markup.ts` + `api/run-completeness.ts` → `od-verify` | 634 行 | **部分通过**：question-form 判定子集（开标签、正文可渲染性、闭标签查找）已对齐 45 个 golden 用例；`run-completeness.ts`（截断、未完成、已认证 done 标记）待做 |
 
 已从 golden 得到、必须在移植里保住的事实：
 

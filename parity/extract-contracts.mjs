@@ -11,7 +11,7 @@ const ROOT = new URL('.', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$
 const NODE = join(ROOT, 'node');
 const SRC = join(UPSTREAM, 'packages', 'contracts', 'src');
 
-for (const stale of ['api', 'strategies', 'critique', 'flow']) rmSync(join(NODE, stale), { recursive: true, force: true });
+for (const stale of ['api', 'strategies', 'critique', 'flow', 'artifacts']) rmSync(join(NODE, stale), { recursive: true, force: true });
 
 function toTs(source) {
   return source.replace(/(from\s+'[^']+)\.js'/g, "$1.ts'");
@@ -26,6 +26,9 @@ const FILES = [
   ['api/artifact-focus-marker.ts', 'api/artifact-focus-marker.ts'],
   ['api/done-marker.ts', 'api/done-marker.ts'],
   ['api/next-step-marker.ts', 'api/next-step-marker.ts'],
+  ['api/question-form-markup.ts', 'api/question-form-markup.ts'],
+  ['artifacts/chat-protocol-context.ts', 'artifacts/chat-protocol-context.ts'],
+  ['artifacts/od-card.ts', 'artifacts/od-card.ts'],
   ['prompts/ui-locale.ts', 'prompts/ui-locale.ts'],
   ['prompts/chat-turn-host-protocol.ts', 'prompts/chat-turn-host-protocol.ts'],
 ];

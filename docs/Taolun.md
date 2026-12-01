@@ -158,3 +158,19 @@
 8. 验收层在上游分散于多个文件，Rust 侧集中到 `od-verify`，行为一比一但结构不照拄，列为已知偏离。
 
 **TodoIDS[]**：`TD-384a1b3c-c46a-460f-a027-78e5f4cc378a`、`TD-3ea459b1-82e8-4d17-a95d-d391d76f3fa3`、`TD-991e3823-a9c2-421d-bc7e-854c637797d6`、`TD-c6af8165-4f0a-4458-8f31-63336c5bdc96`、`TD-85349048-f741-4c77-8842-43b37af0902a`、`TD-a60a1038-5450-4ba5-971c-6ce12dcbf7f0`
+
+---
+
+## TL20261202T023000 — 验收层第一批与字符串单位差异
+
+**议题**：开始移植验收层，确认可独立验证的子集与移植陷阱。
+
+**结论（知识点）**
+
+1. `question-form-markup.ts` 的六个导出中，`scanQuestionForms` / `countRenderableQuestionForms` / `emittedRenderableQuestionForm` 依赖 `chatProtocolSkipRanges`，而后者又依赖 `od-card.ts`（514 行）；本批先移植不依赖这一链的部分。
+2. 可独立验证的子集：开标签识别、正文可渲染性（JSON 语法含围栏与裸数组、旧式 `question-select`/`question-text` 子标签语法）、闭合标签查找。共 45 个 golden 用例。
+3. JS 字符串下标是 UTF-16 码元，Rust 是 UTF-8 字节偏移。上游闭合标签查找返回下标，直接对拷会在非 ASCII 文本上错位（`İ` 占两个字节，上游返回 3，本实现返回 6）。Rust 侧统一按字节偏移，并在测试中区分“值一致”（纯 ASCII）与“是否找到”（含非 ASCII）。
+4. 旧式子标签语法的正则使用了 `lastIndex` 重定位；移植时用 `captures_at(text, cursor)` 代替，语义等价。
+5. `legacySelectOptionsAreRenderable` 的“前导文本只允许一次”规则容易被忽略：第二个非空文本段直接判为不可渲染。
+
+**TodoIDS[]**：`TD-c6af8165-4f0a-4458-8f31-63336c5bdc96`

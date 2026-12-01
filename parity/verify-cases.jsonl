@@ -1,0 +1,45 @@
+{"fn":"body","body":"","out":false}
+{"fn":"body","body":"   ","out":false}
+{"fn":"body","body":"{\"questions\":[{\"id\":\"a\",\"label\":\"A?\"}]}","out":true}
+{"fn":"body","body":"{\"questions\":[]}","out":false}
+{"fn":"body","body":"{\"questions\":[{}]}","out":true}
+{"fn":"body","body":"{\"questions\":null}","out":false}
+{"fn":"body","body":"{\"questions\":[1,2]}","out":false}
+{"fn":"body","body":"[]","out":false}
+{"fn":"body","body":"[{\"id\":\"a\"}]","out":true}
+{"fn":"body","body":"[{}]","out":true}
+{"fn":"body","body":"[1]","out":false}
+{"fn":"body","body":"{}","out":false}
+{"fn":"body","body":"\"text\"","out":false}
+{"fn":"body","body":"null","out":false}
+{"fn":"body","body":"not json","out":false}
+{"fn":"body","body":"```json\n{\"questions\":[{\"id\":\"a\"}]}\n```","out":true}
+{"fn":"body","body":"```\n{\"questions\":[{\"id\":\"a\"}]}\n```","out":true}
+{"fn":"body","body":"```json\n{\"questions\":[]}\n```","out":false}
+{"fn":"body","body":"<question-select><option value=\"a\">A</option></question-select>","out":true}
+{"fn":"body","body":"<question-select><option value=\"a\">A</option><option value=\"b\">B</option></question-select>","out":true}
+{"fn":"body","body":"<question-select></question-select>","out":false}
+{"fn":"body","body":"<question-select><option value=\"a\"></option></question-select>","out":false}
+{"fn":"body","body":"<question-select><option value=\"a\">A</option></question-select>\n<question-text>Why?</question-text>","out":true}
+{"fn":"body","body":"<question-text>Why?</question-text>","out":true}
+{"fn":"body","body":"<question-text>Why <b>now</b>?</question-text>","out":false}
+{"fn":"body","body":"<question-text>unclosed","out":false}
+{"fn":"body","body":"<question-select/><question-text/>","out":false}
+{"fn":"body","body":"<question-select/> trailing","out":false}
+{"fn":"body","body":"leading text <question-select/>","out":false}
+{"fn":"body","body":"<question-select><option>A</option></question-select><unexpected/>","out":false}
+{"fn":"body","body":"<QUESTION-SELECT><option value=\"a\">A</option></QUESTION-SELECT>","out":true}
+{"fn":"body","body":"<question-select><option value=\"a\">İstanbul</option></question-select>","out":true}
+{"fn":"body","body":"{\"questions\":[{\"id\":\"a\"}]}\n<question-text>x</question-text>","out":false}
+{"fn":"close","text":"</question-form>","from":0,"closeTag":"</question-form>","out":0}
+{"fn":"close","text":"xxxx</QUESTION-FORM>","from":4,"closeTag":"</question-form>","out":4}
+{"fn":"close","text":"İİİ</question-form>","from":0,"closeTag":"</question-form>","out":3}
+{"fn":"close","text":"</question-form>","from":1,"closeTag":"</question-form>","out":-1}
+{"fn":"close","text":"no close here","from":0,"closeTag":"</question-form>","out":-1}
+{"fn":"close","text":"a</b>c</b>","from":2,"closeTag":"</b>","out":6}
+{"fn":"close","text":"","from":0,"closeTag":"</x>","out":-1}
+{"fn":"open","sample":"<question-form>","out":true}
+{"fn":"open","sample":"<ask-question id=\"1\">","out":true}
+{"fn":"open","sample":"<QUESTION-FORM>","out":true}
+{"fn":"open","sample":"<question-formx>","out":false}
+{"fn":"open","sample":"text","out":false}
