@@ -3,3 +3,8 @@
 {"name":"projects","method":"GET","path":"/api/projects"}
 {"name":"templates","method":"GET","path":"/api/templates"}
 {"name":"app-config","method":"GET","path":"/api/app-config"}
+{"name":"recent-dirs","method":"GET","path":"/api/recent-dirs"}
+{"name":"mcp-servers","method":"GET","path":"/api/mcp/servers"}
+{"name":"skills","method":"GET","path":"/api/skills"}
+{"name":"project-missing","method":"GET","path":"/api/projects/no-such-project"}
+{"name":"conversations-missing","method":"GET","path":"/api/projects/no-such-project/conversations"}

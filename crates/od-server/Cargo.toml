@@ -9,6 +9,7 @@ path = "src/main.rs"
 
 [dependencies]
 axum = "0.8"
+http-body = "1"
 od-agent = { path = "../od-agent" }
 od-flow = { path = "../od-flow" }
 od-shell = { path = "../od-shell" }

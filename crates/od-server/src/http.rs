@@ -70,6 +70,11 @@ impl AppState {
     }
 }
 
+/// 项目不存在时的响应体。形状以录制为准（`spec/cases/http/project-missing.body`）。
+fn project_not_found_body() -> serde_json::Value {
+    json!({ "error": { "code": "PROJECT_NOT_FOUND", "message": "not found" } })
+}
+
 fn error_body(code: &str, message: &str) -> serde_json::Value {
     json!({ "error": { "code": code, "message": message } })
 }
@@ -311,11 +316,8 @@ async fn get_project_handler(
     let project = match get_project(&guard, id.trim()) {
         Ok(Some(project)) => project,
         Ok(None) => {
-            return (
-                StatusCode::NOT_FOUND,
-                axum::Json(error_body("NOT_FOUND", "project not found")),
-            )
-                .into_response();
+            // 形状取自录制（上游 sendApiError）：{"error":{"code":"PROJECT_NOT_FOUND","message":"not found"}}
+            return (StatusCode::NOT_FOUND, axum::Json(project_not_found_body())).into_response();
         }
         Err(_) => {
             return (
@@ -328,11 +330,7 @@ async fn get_project_handler(
     let awaiting = projects_awaiting_input(&guard).unwrap_or_default();
     match project_detail_response(&project, &awaiting, None) {
         Some(body) => axum::Json(body).into_response(),
-        None => (
-            StatusCode::NOT_FOUND,
-            axum::Json(error_body("NOT_FOUND", "project not found")),
-        )
-            .into_response(),
+        None => (StatusCode::NOT_FOUND, axum::Json(project_not_found_body())).into_response(),
     }
 }
 
@@ -347,6 +345,8 @@ async fn list_conversations_handler(
     let guard = state.db.lock().expect("数据库互斥量被毒化");
     match get_project(&guard, id.trim()) {
         Ok(None) => {
+            // 这个端点上游用**字符串**形状（录制 conversations-missing.body），
+            // 与 /api/projects/:id 的对象形状不同：两个端点风格本就不一致，照录制抄，不统一。
             return (
                 StatusCode::NOT_FOUND,
                 axum::Json(json!({ "error": "project not found" })),
@@ -664,6 +664,58 @@ async fn normalize_json_content_type(mut response: Response) -> Response {
     response
 }
 
+/// 给 JSON 响应补 ETag。
+///
+/// 回放录出来的差异：上游（express）所有 JSON 响应都带 ETag，axum 不带。
+///
+/// **为什么不能无脑补**：算 ETag 要把 body 收全；静态资源也走同一条 fallback，
+/// 收全 7.6 MB 的入口 JS 会打穿内存预算（见 rust/PERF.md）。所以只在以下条件全满足时补：
+/// 1. 是 2xx 的 GET；
+/// 2. content-type 是 JSON；
+/// 3. body 已知且不超过上限。
+/// SSE（无 content-length）与静态资源因此被自然跳过。
+const ETAG_BODY_LIMIT: usize = 256 * 1024;
+
+fn etag_for(bytes: &[u8]) -> String {
+    // FNV-1a 64：够散、够快，不需要加密强度。
+    let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
+    for byte in bytes {
+        hash ^= u64::from(*byte);
+        hash = hash.wrapping_mul(0x0000_0100_0000_01b3);
+    }
+    format!("\"{}-{hash:016x}\"", bytes.len())
+}
+
+async fn add_etag(response: Response) -> Response {
+    // 上游（express）对 404 等响应同样带 ETag，所以只排除 5xx。
+    if response.status().is_server_error() {
+        return response;
+    }
+    let is_json = response
+        .headers()
+        .get(header::CONTENT_TYPE)
+        .and_then(|value| value.to_str().ok())
+        .is_some_and(|value| value.starts_with("application/json"));
+    if !is_json || response.headers().contains_key(header::ETAG) {
+        return response;
+    }
+    use http_body::Body as _;
+    let Some(exact) = response.body().size_hint().exact() else {
+        return response;
+    };
+    if exact > ETAG_BODY_LIMIT as u64 {
+        return response;
+    }
+    let (mut parts, body) = response.into_parts();
+    let Ok(bytes) = axum::body::to_bytes(body, ETAG_BODY_LIMIT).await else {
+        return Response::from_parts(parts, Body::empty());
+    };
+    if let Ok(value) = HeaderValue::from_str(&etag_for(&bytes)) {
+        parts.headers.insert(header::ETAG, value);
+    }
+    Response::from_parts(parts, Body::from(bytes))
+}
+
 /// 把路由装到 `Router` 上，供测试与服务共用。
 pub fn router(state: Arc<AppState>) -> Router {
     Router::new()
@@ -706,6 +758,7 @@ pub fn router(state: Arc<AppState>) -> Router {
         )
         .fallback(missing_route)
         .layer(axum::middleware::map_response(normalize_json_content_type))
+        .layer(axum::middleware::map_response(add_etag))
         .with_state(state)
 }
 

@@ -34,7 +34,45 @@ rust-anything app replay D:/opendesign-lite `
 5. `pnpm --filter '@open-design/daemon^...' build`
 6. 用 Node 22 启动，用 Node 24 会 ABI 不匹配
 
-## 当前结果（5 个端点）
+## 当前结果（10 个端点，逐步收敛）
+
+| 阶段 | 结果 |
+| --- | --- |
+| 第一次回放 | **0/10**（那时只录了 5 个，0/5） |
+| 补 `content-type; charset=utf-8` | 0/5 → 4 类差异 |
+| 录到 10 个端点 | 3/10 通过 |
+| 补 ETag（非 5xx、JSON、≤256KB） | ETag 差异清零 |
+| 对齐 `/api/projects/:id` 404 形状（对象） | 4/10 |
+| 对齐 `/api/projects/:id/conversations` 404 形状（字符串） | **5/10** |
+
+### 剩下的 5 条差异：全部是**预期差异**
+
+| 用例 | 差异 | 为什么保留 |
+| --- | --- | --- |
+| `app-config` | `$.config.telemetry` 缺键 | 本地版不收集遥测，不写这个键 |
+| `health` | `$.version` 值不同 | 版本号本来不同（0.1.0 vs 0.27.3） |
+| `version` | `$.version.version` 值不同 | 同上 |
+| `mcp-servers` | `$.templates` 缺键 | 上游内置一份 MCP 模板目录（产品内容），未搬运 |
+| `skills` | `$.skills[0].id` 不同 | 技能根目录不同（我们用 `~/.pi/agent/skills`，上游用自带目录） |
+
+> `app replay` 没有 `known-diffs.jsonl` 这个 app 级机制（那是单元级 `gate` 的东西），
+> 所以这 5 条会一直出现在报告里。**上表就是我们的 known-diffs**；
+> 判断新差异是否属于这 5 类，是每次回放的第一步。
+
+## 两个 404 形状故意不统一
+
+录制证据（`spec/cases/http/*.body`）：
+
+```
+/api/projects/no-such-project               → {"error":{"code":"PROJECT_NOT_FOUND","message":"not found"}}
+/api/projects/no-such-project/conversations → {"error":"project not found"}
+```
+
+同一个 daemon 的两个端点，错误体形状不一样（一个对象、一个字符串）。
+我**没有**顺手统一——统一了就与录制不符。这类"上游本来就不一致"的地方，
+照抄才是对齐。
+
+## 历史记录（5 个端点时）
 
 第一次回放：**0/5 通过，5 类差异**。
 

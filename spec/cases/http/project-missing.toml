@@ -1,0 +1,11 @@
+[request]
+method = "GET"
+path = "/api/projects/no-such-project"
+
+[response]
+status = 404
+optional_headers = []
+
+[response.headers]
+content-type = "application/json; charset=utf-8"
+etag = "[..]"

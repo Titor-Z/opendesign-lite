@@ -7,7 +7,9 @@
     "daemon",
     "start",
     "--headless",
-    "--serve-web"
+    "--serve-web",
+    "--port",
+    "7461"
   ],
   "timeout_secs": 90,
   "http": {
@@ -17,8 +19,13 @@
   },
   "recorded": [
     "app-config",
+    "conversations-missing",
     "health",
+    "mcp-servers",
+    "project-missing",
     "projects",
+    "recent-dirs",
+    "skills",
     "templates",
     "version"
   ]
