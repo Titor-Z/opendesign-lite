@@ -28,3 +28,6 @@ web-vendor/**/*.svg -text
 # pi 真实会话录制（逐字节，供事件映射回归）
 parity/pi-session*.json* -text
 crates/od-agent/tests/fixtures/*.json* -text
+
+# 上游内置资产同样是逐字节副本，禁止换行转换。
+assets-vendor/** -text
