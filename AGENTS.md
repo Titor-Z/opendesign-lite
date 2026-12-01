@@ -21,13 +21,14 @@
 | TodoID | TodoName | TodoContent | TaolunID |
 | --- | --- | --- | --- |
 | TD-65362cab-d42a-402a-923c-a44ceb5877b6 | M0 性能基线量化 | 在老笔记本上测冷启动秒数、空项目常驻内存、打开已有项目秒数三项数字，与上游 `556ccc524a` 一并记录；三项数字齐全即验收 | TL20261201T224500 |
-| TD-7bd5d9b2-dac1-4c29-969d-14aa937345de | TD-ENV 上游运行环境准备 | 优先用 corepack 或 mise 启用仓库固定的 pnpm 10.33.2 完成安装；不可用时允许改用 bun 1.4.4 或更高版本 pnpm，但需在工作副本中补上 `package.json` 的 `workspaces`（上游把 workspace 与 overrides 写在 `pnpm-workspace.yaml`），不得改动上游仓库本身；能跑起 daemon 与 web 即验收 | TL20261202T022000 |
-| TD-384a1b3c-c46a-460f-a027-78e5f4cc378a | M1 Tauri 换壳 | 用 Tauri 2 加载前端静态导出，去掉 Electron 主进程与 Next SSR 进程；界面代码不改；上游 Playwright e2e 子集通过即验收 | TL20261201T224500 |
-| TD-3ea459b1-82e8-4d17-a95d-d391d76f3fa3 | M2 核心库 od-core | 把提示词渲染、skill/atom/场景加载、craft 规范注入、设计系统选择做成无 IO 的 Rust 库，JSON 进 JSON 出；与上游逐字节一致即验收 | TL20261201T224500 |
-| TD-991e3823-a9c2-421d-bc7e-854c637797d6 | M3 设计流程状态机 | 迁 discovery→plan→generate 与 marker 结算、冷启动续跑、run 注册表；顺境与逆境（无 marker、提问、中断）逐条一致即验收 | TL20261201T224500 |
-| TD-85349048-f741-4c77-8842-43b37af0902a | M4 评审流程 Design Jury | 迁评审状态机、协议解析、打分与持久化；用上游 `__fixtures__/v1/` 回放，同 transcript 得同轮次、同分数、同终态即验收 | TL20261201T224500 |
-| TD-a60a1038-5450-4ba5-971c-6ce12dcbf7f0 | M5 Rust 后端影子并行 | 用 axum + sqlite 承接 daemon 的 HTTP/SSE，与 Node daemon 同请求双跑比对；一致率 100% 后再切换 | TL20261201T224500 |
-| TD-8e27ad34-84e0-4bed-afc6-f64923ca3918 | M6 前端瘦身 | Next.js 换成 Vite + React，重面板按需接 WASM；包体与常驻内存对比达标即验收 | TL20261201T224500 |
+| TD-7bd5d9b2-dac1-4c29-969d-14aa937345de | TD-ENV 上游运行环境准备（已降级） | 仅在需要跑上游 e2e 回归时执行：用 corepack 或 mise 启用 pnpm 10.33.2 与 Node 24，或工作副本中用 bun 1.4.4 补 `workspaces`；上游仓库保持只读 | TL20261202T020257 |
+| TD-384a1b3c-c46a-460f-a027-78e5f4cc378a | od-shell 壳与前端 | 能力层：Tauri 2 包 WebView 加载 Vite 静态产物；前端 React 代码不改；构建期才用 Node；冷启动 < 2s 即验收 | TL20261202T020257 |
+| TD-3ea459b1-82e8-4d17-a95d-d391d76f3fa3 | od-core 与 od-assets | 能力层：提示词渲染、skill 选择、craft 注入、设计系统匹配，资产编译期嵌入；与上游逐字节一致即验收 | TL20261202T020257 |
+| TD-991e3823-a9c2-421d-bc7e-854c637797d6 | od-flow 调度与控制 | 能力层：`od-next/` 与 `task-store`（约 6.4k 行）的状态迁移、marker 结算、续跑、冷启动；状态序列逐字段一致含逆境即验收 | TL20261202T020257 |
+| TD-c6af8165-4f0a-4458-8f31-63336c5bdc96 | od-verify 验收 | 能力层：写盘证据、交付有效性、截断与未完成判定、提问即否决、结算事实；同一模型输出得同一结论即验收 | TL20261202T020257 |
+| TD-85349048-f741-4c77-8842-43b37af0902a | od-jury 评审 | 能力层：Design Jury 状态机、协议解析、打分与持久化；用上游 5 个 canonical fixture 回放，同轮次同分数同终态即验收 | TL20261202T020257 |
+| TD-a60a1038-5450-4ba5-971c-6ce12dcbf7f0 | od-server 后端 | 能力层：axum + rusqlite 承接 daemon HTTP/SSE；与 Node daemon 同请求双跑，一致率 100% 后切换 | TL20261202T020257 |
+| TD-8e27ad34-84e0-4bed-afc6-f64923ca3918 | 前端重计算 wasm 化 | 大 diff、缩略图批处理等重计算走 wasm；包体与常驻内存对比达标即验收 | TL20261202T020257 |
 
 ### 已完成
 
@@ -98,6 +99,15 @@ Rust 无 class：用 `struct + impl + trait` 表达 OOP，trait 承担接口与�
 "公共能力独立模块" 对应拆成独立 crate 或独立 `mod`，对外只暴露稳定接口。
 中文注释、禁止中文标识符、命名有意义、循环不超过 2 层，原样适用。
 TS 相关条款仅约束保留下来的 React 前端与 `.d.ts` 文件。
+
+### 技术取舍阶梯（硬规则）
+
+1. 一级：**纯 Rust**（默认选项）
+2. 二级：**Rust 核心 + wasm**（浏览器侧必须运行的重计算）
+3. 三级：**Rust 核心 + 极薄 JS 适配**（仅限无法避免的 DOM/事件桥）
+4. 级外：**Node/Bun 只允许出现在构建期**，发布物不得包含 `node` 或 `node_modules`
+5. 禁止：Node 常驻进程、Electron、Next SSR、napi 绑定
+6. 上游把依赖标为 `unknown` 时，按上述阶梯依次尝试，不得直接回退到 Node
 
 ## 5 发布记录
 

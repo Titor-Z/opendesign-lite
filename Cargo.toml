@@ -5,3 +5,6 @@ edition = "2024"
 
 [dependencies]
 getrandom = "0.3"
+
+[workspace]
+members = ["crates/*"]

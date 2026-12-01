@@ -1,0 +1,88 @@
+# 对齐验收矩阵
+
+每个关注点必须写清三件事：真值从哪里生成、比对到什么粒度、哪些逆境必须一致。
+没有进入本矩阵的行为，不视为已对齐。
+
+## 真值生成方式
+
+| 关注点 | 真值来源 | 生成命令 |
+| --- | --- | --- |
+| 提示词 bundle | 上游 `packages/contracts/src/prompts/` 真实代码 | `parity/harness.ts` |
+| 生产轮消息 | 上游 `chat-turn-host-protocol.ts` + `od-next-production-marker.ts` | `parity/turn-harness.ts` |
+| craft 规范 | 上游 `apps/daemon/src/craft.ts` 真实函数 | 待补 `parity/craft-harness.ts` |
+| 验收判定 | 上游 `run-write-evidence.ts`、`question-form-detect.ts`、runtimes 判定 | 待补 `parity/verify-harness.ts` |
+| 调度与控制 | 上游 `strategies/od-next/` 与 `task-store.ts` | 待补 `parity/flow-harness.ts`（状态序列回放） |
+| 评审 | 上游 `critique/__fixtures__/v1/` 5 个 canonical transcript | 待补 `parity/jury-harness.ts` |
+
+生成脚本一律先打印 `process.version`，版本写入对比记录（见 `AGENTS.md` 认知修正）。
+
+## 1 提示词与规范资产
+
+| 编号 | 行为 | 粒度 | 状态 |
+| --- | --- | --- | --- |
+| P-01 | plan 轮 bundle 整体 | 逐字节（87027 字节基线） | 已对齐 |
+| P-02 | 生产轮消息整体 | 逐字节（7213 字节基线） | 已对齐 |
+| P-03 | `--profile` 全部取值 | 逐字节，每 profile 一份 golden | open |
+| P-04 | `--locale` / `--agent` / `--session-mode` 组合 | 逐字节 | open（`zh-CN` + `pi` 已验） |
+| P-05 | 设计系统注入（DESIGN.md / USAGE.md / tokens.css / components） | 逐字节 | open |
+| P-06 | craft 段落拼接顺序与缺失文件的静默跳过 | 逐字节 | **已对齐**（`parity/craft-harness.ts` → 4681 个 resolve 用例 + 10 个 sections 用例全绿） |
+| P-07 | 资产嵌入后与上游文件字节相同 | 逐字节（sha256） | open |
+
+## 2 调度与控制
+
+| 编号 | 行为 | 粒度 | 状态 |
+| --- | --- | --- | --- |
+| F-01 | route / inputStage / outcome 迁移序列 | 逐字段 | open |
+| F-02 | marker 结算：合法 marker 触发 plan_ready | 结论 + 可见文本 | open |
+| F-03 | 逆境：无 marker / 代码块内 / key 不匹配 / 非末行 / 空计划 | 拒绝原因一致 | open（CLI 已覆盖 25 例，待接入状态机） |
+| F-04 | 逆境：回复含 question-form 时不许续跑 | 布尔结论 | open |
+| F-05 | 逆境：中断、失败、取消的终态 | 状态 + 结算事实 | open |
+| F-06 | 冷启动续跑（native session 不可用） | 续跑消息逐字节 | open |
+| F-07 | 任务版本号与并发比对（revision） | 冲突判定一致 | open |
+| F-08 | 重复回合 / 重复 marker 的处理 | 结论一致 | open |
+
+## 3 验收
+
+| 编号 | 行为 | 粒度 | 状态 |
+| --- | --- | --- | --- |
+| V-01 | 写盘证据：产物存在且非空 | 布尔 + 证据字段 | open |
+| V-02 | 交付有效性 `deliverableValid` 全部分支 | 布尔 + 原因 | open |
+| V-03 | 回复被截断 | 布尔 | open |
+| V-04 | todo 未完成 | 布尔 | open |
+| V-05 | 结算事实集（`productionReady`、`emptyReply`、`askedUserQuestion` 等） | 逐字段 | open |
+| V-06 | 交付物路径合法性校验 | 通过/拒绝一致 | open |
+
+## 4 评审
+
+| 编号 | 行为 | 粒度 | 状态 |
+| --- | --- | --- | --- |
+| J-01 | `happy-3-rounds` 回放 | 轮次、事件序列、终态、分数 | open |
+| J-02 | `duplicate-ship` | 告警标签 `duplicate_ship` 一致 | open |
+| J-03 | `malformed-unbalanced` / `malformed-oversize` / `missing-artifact` | 退化原因标签一致 | open |
+| J-04 | 面板权重与阈值（critic 0.4 / brand 0.2 / a11y 0.2 / copy 0.2，designer 0.0） | 数值逐位 | open |
+| J-05 | 终态只发一次（shipped/degraded/interrupted/failed） | 事件计数 | open |
+| J-06 | 持久化行（runs / rounds） | 逐字段 | open |
+
+## 5 后端
+
+| 编号 | 行为 | 粒度 | 状态 |
+| --- | --- | --- | --- |
+| S-01 | 路由路径、方法、状态码 | 逐项 | open |
+| S-02 | SSE 事件类型与顺序 | 序列 | open |
+| S-03 | 错误响应体 | 逐字节 | open |
+
+## 探针进度
+
+先用三个小单元验证“不建 napi 桥、靠 golden 逐字节比对”这个方法可行，再铺开。
+
+| 探针 | 目标 | 上游体量 | 状态 |
+| --- | --- | --- | --- |
+| A | `craft.ts` → `od-core` | 106 行 | **已通过**：`crates/od-core/src/craft.rs` + `parity/craft-harness.ts`（3283 个用例，仓内保留 4682 行采样） |
+| B | `critique/parser.ts` + `critique/parsers/v1.ts` → `od-jury` | 770 行 | 待做 |
+| C | `contracts/api/question-form-markup.ts` + `api/run-completeness.ts` → `od-verify` | 634 行 | 待做（原定 `run-write-evidence.ts` 依赖 sqlite 与 task-store，不是纯函数单元，已换为目标） |
+
+## 记法
+
+- `已对齐`：有 golden 且 diff 为空，命令写入 `rust/DECISIONS.md` 的「怎么验」。
+- `open`：尚未开始或尚未通过。
+- 新增行为先加一行，再写代码；没有编号的行为改动视为范围外。

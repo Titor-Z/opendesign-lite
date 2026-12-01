@@ -1,0 +1,3 @@
+//! 后端：HTTP/SSE 与 sqlite 访问（对应上游 daemon 的 HTTP 面）。
+//!
+//! 能力层归属与验收条目见 `rust/MAP.md` 与 `rust/ACCEPTANCE.md`。

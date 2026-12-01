@@ -95,6 +95,67 @@ Decision: 移植产物留在 `D:/opendesign-lite`，`rust/` 子目录承载 `MAP
 Consequences: `rust-anything map --write`、`app wire` 这类假设产物在原仓库内的命令
 不能直接用，需要显式路径或手工维护 map。
 
+## ADR-007: 放弃 napi-rs 桥接，运行时零 Node/Bun
+
+Status: accepted (2026-12-02)
+
+Context: rust-anything 的默认路线是 napi-rs 绑定，在原仓库内就地替换单个单元。
+这种方式保留 Node 应用，Node、Electron、Next 仍然启动，性能目标不成立。
+
+Decision: 不做 Node 内嵌 Rust。技术取舍阶栞：纯 Rust → Rust + wasm → Rust 核心 + 极薄 JS 适配；
+Node/Bun 仅限构建期，发布物不含 `node` 与 `node_modules`。
+
+Consequences: `record`/`diff`/`gate` 只用于纯函数单元，不建桥；
+等价性靠 `parity/` 生成的 golden 做逐字节比对。
+
+## ADR-008: 核心四关注点独立成 crate
+
+Status: accepted (2026-12-02)
+
+Context: 项目价值集中在提示词与规范资产、调度与控制、验收、评审四项；
+上游对应体量约为 `contracts` 提示词子集 + `od-next`/`task-store` 6.4k 行 + 验收约 300～500 行 + `critique` 3482 行。
+其余 80 万行是界面、打包、市场、媒体、多语言等外围。
+
+Decision: 按能力层拆为 `od-assets`、`od-core`、`od-flow`、`od-verify`、`od-jury`、`od-server`、`od-shell`，
+依赖方向单向：`shell → server → flow → verify/jury → core → assets`。
+
+Consequences: 484 个源码单元不再作为施工计划，仅作索引（ADR-011）。
+
+## ADR-009: 验收层集中到单一 crate（结构偏离）
+
+Status: accepted (2026-12-02)
+
+Context: 上游的交付有效性判定分散在 `run-write-evidence.ts`、`question-form-detect.ts`
+与 `runtimes/runs.ts`、`chat-run-records.ts`、`server.ts`、`automatic-simple-production.ts` 中。
+分散是历史原因，不是语义需求。
+
+Decision: Rust 侧集中到 `od-verify` 一个 crate，行为一比一，文件结构不照拄。
+
+Consequences: “结构不照拄”属于已知偏离，需在验收矩阵中逐条列出行为对应关系，
+避免集中后遗漏分支。
+
+## ADR-010: 媒体与文档管线本期不做
+
+Status: accepted (2026-12-02)
+
+Context: `ffmpeg`、`pptxgenjs`、`pdf-lib`、`remotion` 在 rust-anything 的依赖表中均为 `unknown`，
+属于独立产品能力，与核心设计链路无耦合。
+
+Decision: 本期不迁。将来以 Rust 库或外部二进制 sidecar 接入，仍不引入 Node。
+
+Consequences: 带媒体输出的场景在本期不保证可用，需在文档中明示。
+
+## ADR-011: 484 个单元降级为索引
+
+Status: accepted (2026-12-02)
+
+Context: `analyze --whole-app` 输出 484 个单元、八个 wave，按 package 排序，最小单元 27 行。
+按此推进会在可见收益前消耗数月。
+
+Decision: 单元清单仅作目录与风险索引；施工按能力层与验收矩阵推进。
+
+Consequences: `rust/MAP.md` 以能力层为主表，单元清单作为附表。
+
 ## 怎么验（可复制）
 
 ```powershell

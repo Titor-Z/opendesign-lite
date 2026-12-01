@@ -139,3 +139,22 @@
 7. 结论：TD-ENV 的验收条件为「能跑起 daemon 与 web」，安装器不作为验收条件；优先顺序为 corepack 启用 pnpm 10.33.2，失败时改用 bun。
 
 **TodoIDS[]**：`TD-7bd5d9b2-dac1-4c29-969d-14aa937345de`
+
+---
+
+## TL20261202T020257 — 核心边界与能力层拆分定稿
+
+**议题**：确定项目核心的准确边界、拆分口径与技术取舍规则。
+
+**结论（知识点）**
+
+1. 核心为四项关注点：提示词与规范资产、调度与控制、验收、评审。四项必须与上游一比一。
+2. 体量实测：调度与控制为 `strategies/od-next/` 全部 24 文件 4627 行加 `task-store.ts` 1759 行；验收为 `run-write-evidence.ts` 66 行、`question-form-detect.ts` 24 行，加分散在 runtimes 层的交付有效性判定约 300～500 行；评审为 `critique/` 18 文件 3482 行与 5 个 canonical fixture。核心合计约 1.1 万行，不含提示词与规范资产。
+3. 其余约 80 万行属于界面、打包、市场、媒体、多语言等外围，不在本期。
+4. 技术取舍阶栞：纯 Rust → Rust + wasm → Rust 核心 + 极薄 JS 适配；Node/Bun 仅限构建期，发布物不含 `node` 与 `node_modules`；禁止 Node 常驻进程、Electron、Next SSR、napi 绑定。
+5. 前端保留 React，由 Tauri 2 包 WebView 加载 Vite 静态产物；前端内部重计算走 wasm。
+6. 媒体与文档管线（`ffmpeg`、`pptxgenjs`、`pdf-lib`、`remotion`）本期不做，将来以 Rust 库或外部二进制 sidecar 接入。
+7. 上游运行环境准备降级：仅在需要跑上游 e2e 回归时执行，行为真值由 `parity/` 生成，不依赖上游常驻可运行。
+8. 验收层在上游分散于多个文件，Rust 侧集中到 `od-verify`，行为一比一但结构不照拄，列为已知偏离。
+
+**TodoIDS[]**：`TD-384a1b3c-c46a-460f-a027-78e5f4cc378a`、`TD-3ea459b1-82e8-4d17-a95d-d391d76f3fa3`、`TD-991e3823-a9c2-421d-bc7e-854c637797d6`、`TD-c6af8165-4f0a-4458-8f31-63336c5bdc96`、`TD-85349048-f741-4c77-8842-43b37af0902a`、`TD-a60a1038-5450-4ba5-971c-6ce12dcbf7f0`
