@@ -121,3 +121,21 @@
 6. 结论：M0 之前需要先准备可运行的上游环境，该动作单独登记为待办，不并入 M0 的测量步骤。
 
 **TodoIDS[]**：`TD-7bd5d9b2-dac1-4c29-969d-14aa937345de`、`TD-65362cab-d42a-402a-923c-a44ceb5877b6`
+
+---
+
+## TL20261202T015517 — 包管理器可替换性
+
+**议题**：确认上游锁定的 pnpm 版本是否构成硬约束，能否改用 bun。
+
+**结论（知识点）**
+
+1. 上游 `packageManager` 与 `engines` 固定 pnpm `10.33.2`，但该约束针对安装与发布流程，不构成运行行为的契约。
+2. 本机已安装 bun 1.4.4，可作为替代安装器。
+3. 上游将 `packages` 列表、`overrides`、`onlyBuiltDependencies`、`ignoredBuiltDependencies` 写在 `pnpm-workspace.yaml`，bun 不读该文件，需要在 `package.json` 声明 `workspaces` 并补上对应字段才能链接子包。
+4. 因此 bun 路线需要一份工作副本，在上游仓库之外修改配置；上游仓库保持只读基线地位。
+5. 行为真值由源码与 Markdown 资产生成，与安装器、依赖树无关；只有需要完整运行 daemon 与 UI 的场合，依赖解析差异才可能影响结果。
+6. 风险点：`better-sqlite3`、`sharp`、`electron` 属于需要构建脚本的原生依赖，bun 与 pnpm 对它们的处理不一致，安装后需要验证能否真正启动。
+7. 结论：TD-ENV 的验收条件为「能跑起 daemon 与 web」，安装器不作为验收条件；优先顺序为 corepack 启用 pnpm 10.33.2，失败时改用 bun。
+
+**TodoIDS[]**：`TD-7bd5d9b2-dac1-4c29-969d-14aa937345de`

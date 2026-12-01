@@ -21,7 +21,7 @@
 | TodoID | TodoName | TodoContent | TaolunID |
 | --- | --- | --- | --- |
 | TD-65362cab-d42a-402a-923c-a44ceb5877b6 | M0 性能基线量化 | 在老笔记本上测冷启动秒数、空项目常驻内存、打开已有项目秒数三项数字，与上游 `556ccc524a` 一并记录；三项数字齐全即验收 | TL20261201T224500 |
-| TD-7bd5d9b2-dac1-4c29-969d-14aa937345de | TD-ENV 上游运行环境准备 | 用 corepack 或 mise 启用上游固定版本 pnpm 10.33.2 与 Node 24，完成依赖安装，并能成功启动 daemon 与 web；能跑起上游即验收 | TL20261202T022000 |
+| TD-7bd5d9b2-dac1-4c29-969d-14aa937345de | TD-ENV 上游运行环境准备 | 优先用 corepack 或 mise 启用仓库固定的 pnpm 10.33.2 完成安装；不可用时允许改用 bun 1.4.4 或更高版本 pnpm，但需在工作副本中补上 `package.json` 的 `workspaces`（上游把 workspace 与 overrides 写在 `pnpm-workspace.yaml`），不得改动上游仓库本身；能跑起 daemon 与 web 即验收 | TL20261202T022000 |
 | TD-384a1b3c-c46a-460f-a027-78e5f4cc378a | M1 Tauri 换壳 | 用 Tauri 2 加载前端静态导出，去掉 Electron 主进程与 Next SSR 进程；界面代码不改；上游 Playwright e2e 子集通过即验收 | TL20261201T224500 |
 | TD-3ea459b1-82e8-4d17-a95d-d391d76f3fa3 | M2 核心库 od-core | 把提示词渲染、skill/atom/场景加载、craft 规范注入、设计系统选择做成无 IO 的 Rust 库，JSON 进 JSON 出；与上游逐字节一致即验收 | TL20261201T224500 |
 | TD-991e3823-a9c2-421d-bc7e-854c637797d6 | M3 设计流程状态机 | 迁 discovery→plan→generate 与 marker 结算、冷启动续跑、run 注册表；顺境与逆境（无 marker、提问、中断）逐条一致即验收 | TL20261201T224500 |
@@ -63,6 +63,7 @@
 | Node.js | v24.23.0 与 v22.23.4 并存 | 本机存在两份 Node 运行时：pnpm 自带的 `AppData/Local/pnpm/bin/node.exe` 与 pi 自带的 `AppData/Local/pi-node/current/node.exe`。同一 shell 内不同时机可能解析到不同版本，
 真值生成与回放脚本必须在开头打印 `process.version` 并写入记录。 | TL20261202T022000 |
 | pnpm / Node engines | 本地 pnpm 12.25.1，上游 pin 10.33.2 | 上游 `engines` 要求 pnpm `>=10.33.2 <11`，本地 12.x 超出上界。应通过 corepack 或 mise 使用仓库固定版本，不以全局版本执行 install。 | TL20261202T022000 |
+| 包管理器可替换性 | bun 1.4.4、pnpm 10.33.2 | 上游锁定的 pnpm 版本不是硬约束，安装器可替换。但上游将 `packages`、`overrides`、`onlyBuiltDependencies` 写在 `pnpm-workspace.yaml`，bun 需要在 `package.json` 声明 `workspaces` 才能链接子包；该修改只能在拷贝出的工作副本中进行，上游仓库保持只读。行为真值由代码与资产生成，与安装器无关。 | TL20261202T015517 |
 
 超过 20 条时拆到 `docs/Pitfalls.md`，本文件保留指针。
 
