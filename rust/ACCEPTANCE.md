@@ -55,7 +55,22 @@
 | V-07 | question-form 可渲染性（JSON 语法 + 旧式子标签）与开/闭标签识别 | 逐用例布尔 / 索引 | **已对齐**（45 个 golden 用例；闭标签索引在本实现为字节偏移，已记入认知修正） |
 | V-08 | 已认证 `<od-done>` 结论（含流式增量状态与事件序列） | 逐用例布尔 / 状态序列 | **已对齐**（`text_has_authenticated_done_conclusion` 系列） |
 | V-09 | 交付证明（terminal + completed + deliverableValid） | 布尔 | **已对齐**（`strategy_task_proves_delivery`） |
-| V-10 | 提问即否决（`turnEndedByAskingUser` 与事件序列版） | 布尔 | open（依赖 question-form 扫描链） |
+| V-10 | 提问即否决（`turnEndedByAskingUser` 与事件序列版） | 布尔 | open（依赖 question-form 扫描链，链长见下） |
+
+### V-10 的依赖链（下一次开工的入口）
+
+```
+turnEndedByAskingUser / eventsEndedByAskingUser / eventsEndedWithUnfinishedWork
+        └─ emittedRenderableQuestionForm
+              └─ scanQuestionForms               129 行（游标 + 嵌套恢复）
+                    └─ chatProtocolSkipRanges     182 行（Markdown 行索引 + 跳过区间）
+                          └─ splitOnOdCards        38 行
+                                └─ tryParseOdCard   200 行（卡片字段校验）
+```
+
+要点：`chatProtocolSkipRanges` 用 `tryParseOdCard` 判断一段 `<od-card>` 是否合法，
+不合法就当普通 Markdown。缺了它，代码块或卡片正文里的 `<question-form>` 会被误算成
+“在问用户”（上游注释里的 OPEND-2364）。因此这部分必须整链移植，不得只搬上半段。
 
 ## 4 评审
 
