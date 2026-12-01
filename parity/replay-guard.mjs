@@ -20,7 +20,7 @@ const EXPECTED = new Map([
   ['design-systems|$.designSystems[50].swatches[1]|value', '51 套里仅 1 套的 support 槽取色与上游不同（回退优先级待核）'],
   ['prompt-templates|$.promptTemplates[69].id|value', '同一 surface 内的排序与上游有 1 处差异（内容一致，仅顺序）'],
   ['agents|$.agents[0].id|value', '上游列 27 个 CLI；我们只支持 pi / opencode（范围决定，见 SURFACE）'],
-  ['design-templates|$.designTemplates[20].examplePrompt|value', 'derivePrompt 的取值与上游有 1 处差异（第 20 条），待核'],
+  ['design-templates|$.designTemplates[20].examplePrompt|value', '前缀含 2 个反斜杠：serde_yaml 会解转义，上游的 YAML 解析保留原文；仅 1 条模板'],
   ['skills|$.skills[67].triggers[3]|type', '源文件里有一条畸形 trigger（`1 figma` 那行），两边的 YAML 解析器给出了不同形状；只此一条'],
 ]);
 
