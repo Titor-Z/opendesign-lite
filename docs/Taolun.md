@@ -373,3 +373,22 @@
    哪个才是 pi 的截断值，得构造一次真实截断——不能靠猜，也就先不写死。
 
 **TodoIDS[]**：TD-384a1b3c-c46a-460f-a027-78e5f4cc378a、TD-65362cab-d42a-402a-923c-a44ceb5877b6
+
+---
+
+## TL20261202T163000 — 写下「不做」这张表
+
+**议题**：418 条路由里有大量属于砍掉的域；没有清单，每遇一个 501 都要重新犹豫。
+
+**结论（知识点）**
+
+1. 按域统计：projects 107、design-systems 23、plugins 22、memory 21、workspace 19、
+   runs 16、library 15、connectors 12，其后是零散的 brand/mcp/skills/deploy/media 等。
+2. 明确不做的域可归成六类：联云账号（workspace/connectors/amr）、分发（marketplace/deploy）、
+   无人值守（routines/automation）、云存储（memory/media）、出站代理（proxy/xai）、
+   遥测（analytics/metrics/observability）。它们不是「没做」，是「不做」。
+3. 计价单位必须换：从「418 条覆盖多少」改成「页面所需调用是否全通」。
+   分母错了，越努力越像在原地打转。
+4. 不做的域一律 501，不做空数组占位——「没有数据」与「没实现」在前端是两种反应。
+
+**TodoIDS[]**：TD-a60a1038-5450-4ba5-971c-6ce12dcbf7f0

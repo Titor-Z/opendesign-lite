@@ -95,7 +95,7 @@ turnEndedByAskingUser / eventsEndedByAskingUser / eventsEndedWithUnfinishedWork
 
 | 编号 | 行为 | 粒度 | 状态 |
 | --- | --- | --- | --- |
-| S-01 | 路由路径、方法、状态码 | 逐项 | **进行中：4 / 418**；未实现路由一律 501（`NOT_IMPLEMENTED`），不再以 418 条为目标，改按 `rust/CALLED.md`（前端真实调用）计 |
+| S-01 | 路由路径、方法、状态码 | 逐项 | **改按页面计价**（见 `rust/CALLED.md` 与 `rust/SURFACE.md`）；明确不做的域一律 501 |
 | S-02 | SSE 帧编码（`event:` / `data:` / 空行，多帧拼接） | 逐字节 | **已对齐**（`od-server::sse`，5 例；与上游每个写入点同一形状） |
 | S-06 | 项目显示状态合成（`normalize` / `compose` / `brandAware`） | 逐例 | **已对齐**（`od-server::project_status`，6 例：awaiting_input 优先、starting→running、品牌只在 not_started 借用） |
 | S-03 | 错误响应体 | 逐字节 | **部分**（产物端点的四种 404 / 一种 400 已对齐） |
