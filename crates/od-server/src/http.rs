@@ -245,6 +245,28 @@ async fn create_run_handler(
             .into_response();
     }
 
+    // 形状来自录制（spec/cases/http/create-run-missing.body）：
+    // 会话必须属于该项目，否则 404 CONVERSATION_NOT_FOUND。
+    {
+        let guard = state.db.lock().expect("数据库互斥量被毒化");
+        let exists: i64 = guard
+            .query_row(
+                "SELECT COUNT(*) FROM conversations WHERE id = ?1 AND project_id = ?2",
+                rusqlite::params![conversation_id, project_id],
+                |row| row.get(0),
+            )
+            .unwrap_or(0);
+        if exists == 0 {
+            return (
+                StatusCode::NOT_FOUND,
+                axum::Json(json!({
+                    "error": { "code": "CONVERSATION_NOT_FOUND", "message": "conversation not found for project" }
+                })),
+            )
+                .into_response();
+        }
+    }
+
     let now = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map(|duration| duration.as_millis() as i64)

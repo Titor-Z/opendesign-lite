@@ -21,6 +21,7 @@
     "agents",
     "app-config",
     "conversations-missing",
+    "create-run-missing",
     "design-systems",
     "design-templates",
     "file-preview-missing",
@@ -33,6 +34,7 @@
     "prompt-templates",
     "recent-dirs",
     "runs",
+    "runs-list",
     "skills",
     "templates",
     "version"

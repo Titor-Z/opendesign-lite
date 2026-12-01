@@ -1,0 +1,15 @@
+[request]
+method = "POST"
+path = "/api/runs"
+body = '{"projectId":"no-such","conversationId":"c1","prompt":"hi"}'
+
+[request.headers]
+content-type = "application/json"
+
+[response]
+status = 404
+optional_headers = []
+
+[response.headers]
+content-type = "application/json; charset=utf-8"
+etag = "[..]"

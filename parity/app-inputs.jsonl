@@ -16,3 +16,5 @@
 {"name":"files-missing","method":"GET","path":"/api/projects/no-such-project/files"}
 {"name":"folders-missing","method":"GET","path":"/api/projects/no-such-project/folders"}
 {"name":"file-preview-missing","method":"GET","path":"/api/projects/no-such-project/files/a.html/preview"}
+{"name":"runs-list","method":"GET","path":"/api/runs"}
+{"name":"create-run-missing","method":"POST","path":"/api/runs","headers":{"content-type":"application/json"},"body":"{\"projectId\":\"no-such\",\"conversationId\":\"c1\",\"prompt\":\"hi\"}"}
