@@ -17,7 +17,7 @@
 | --- | --- | --- |
 | （无） | | |
 
-## 其他状态（66 组）
+## 其他状态（72 组）
 
 非 2xx 且非 501：可能是参数不合法、需要鉴权，或探测方式不适用于该端点。
 
@@ -89,3 +89,9 @@
 | `GET /api/skills/deck-swiss-international` | undefined | 0 |
 | `GET /api/skills/motion-design` | undefined | 0 |
 | `POST /api/test/connection` | undefined | 0 |
+| `GET /api/projects/dd599b7c-9dd4-4a27-adef-31509a8dff8a` | undefined | 0 |
+| `PUT /api/projects/dd599b7c-9dd4-4a27-adef-31509a8dff8a` | undefined | 0 |
+| `PATCH /api/projects/dd599b7c-9dd4-4a27-adef-31509a8dff8a` | undefined | 0 |
+| `GET /api/projects/3b3b0bcb-62e7-4066-8328-181651a47147` | undefined | 0 |
+| `PUT /api/projects/3b3b0bcb-62e7-4066-8328-181651a47147` | undefined | 0 |
+| `PATCH /api/projects/3b3b0bcb-62e7-4066-8328-181651a47147` | undefined | 0 |

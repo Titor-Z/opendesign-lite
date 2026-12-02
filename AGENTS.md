@@ -59,7 +59,7 @@
 | TypeScript / OpenDesign 生产轮 | 0.27.3 | 生产轮不是裸文本，而是 `<open_design_request_turn schema="open-design.od-next-request-turn/v1">` 信封，payload 为固定续跑指令 + 每轮 host protocol；继续靠同一个 native session 承载上下文，不把计划正文拼回消息。 | TL20261201T214000 |
 | TypeScript / OpenDesign 主链 | 0.27.3 | OD Next 主链用 `FORBIDDEN_POST_BUILD_SEMANTICS` 显式禁止后置评审，stage 契约固定为 discovery、plan、generate 三段；"自动审查"属于独立的 Design Jury 子系统，两者不耦合。 | TL20261201T220000 |
 | Electron / Next.js | Electron 41.3.0、Next.js（`apps/web`） | 打包版走 `OD_WEB_OUTPUT_MODE=server`，即独立的 Next SSR sidecar 进程；非打包版本身支持静态导出 `apps/web/out`。启动慢的主因是 Electron + Next 服务 + Node daemon 三进程叠加，与核心逻辑无关。 | TL20261201T221500 |
-| Node / rust-anything | — | rust-anything 提供取真值、逐单元对照、性能对比三种能力，属于工具；项目目标由项目初衷决定，不因工具目录规范或审批流程而调整。 | TL20261201T220000 |
+| Node / rust-anything | — | rust-anything 是**本项目对齐验收的强制手段**（见开发规范「对齐与验收」）：拆解用 analyze，实现前 record，实现后 replay，单元 bridge→record→diff→gate。工具定位已从"可用可不用的辅助"改为"每一步的验收与审查"。 | TL20261202T083000 |
 | 工程流程 | — | 只保留一份进度真相源：进度以根 `AGENTS.md` 为准，`rust/MAP.md` 与 `rust/DECISIONS.md` 降级为工具产物与决策档案。 | TL20261202T010000 |
 | Rust 字符串偏移 | 上游 TS（UTF-16 下标） | JS 的字符串下标是 UTF-16 码元，Rust 是 UTF-8 字节偏移。上游 `findQuestionFormCloseTag` 返回下标；直接对拷会得到错位值（`İ` 占两个字节），必须在类型上区分并按字节切片。 | TL20261202T023000 |
 | Rust `regex` 缺少 lookaround | regex 1.x | 上游用零宽前瞻表达「标签名后必须紧跟空白、`/` 或 `>`」（`critiqueGrammarTagPattern`、`od-card` 开标签）。Rust `regex` 不支 lookaround，需改写为等价形式：`(?:[\s/][^>]*)?>` 或匹配后手工校验边界字符。 | TL20261202T024000 |
@@ -81,6 +81,20 @@
 新增或删除 501 路由前先查这张表；不做的域不做空数组占位。
 
 ## 4 开发规范
+
+### 对齐与验收（硬规则，优先级最高）
+
+本项目是 OpenDesign 的**纯 Rust 移植**：功能接口与实现必须与上游高度一致，
+每一步的验收与审查**必须使用 rust-anything MCP 的工具**。具体强制项：
+
+1. **拆解用 `analyze`**：先 `rust-anything analyze <上游仓库>` 生成单元清单（484 单元），按波次推进；不许凭感觉切文件。清单入库为 `rust/ANALYZE-UPSTREAM.md`。
+2. **新端点先 `app record`**：实现任何服务端端点之前，先用 `rust-anything app record` 从**上游原 daemon** 录下真实行为（含错误形状、校验顺序、响应字段），再实现。不许从前端调用反推形状就动手。
+3. **实现后必须 `app replay`**：每一处改动跑 `rust-anything app replay`，通过或给出登记理由（写入 `rust/REPLAY.md` 的未登记差异表），不许"先用着再说"。自写旅程脚本**不能替代** replay——它只覆盖开发者想到的路径。
+4. **单元 `bridge` → `record` → `diff`**：纯函数单元按工具契约建 crate，完成判据是 `diff` 全绿 + `gate` 通过；已有手工 golden 的要逐步迁移。
+5. **行为差异不掩盖**：凡是"看起来能用但实际不一致"（响应字段名、校验顺序、轮询语义、隐形契约如子进程 cwd），一律先录后改、先对后上。
+6. **SSE 等流式**：`app record` 录不到流的，用"抓上游原始字节存 fixture 再逐帧比对"的等价手段对齐，同样要留记录。
+
+历史教训（多轮验证）：跳过上述流程造成的 bug——`content-type` 缺 charset、`etag` 缺失、`runId` 形状（`run.id` vs 顶层 `runId`）、404 校验顺序、workspace-scope 轮询 501 导致页面周期性空白、agent 用服务进程 cwd 启动导致回答错位——全部是"读代码 + 自写测试"发现不了、replay 一轮就抓出来的。
 
 - 尽量使用 OOP 面向对象的模式来设计模块、拆分模块，同时融入编程界的设计模式来做架构
 - 如果有需要使用 MVC 的地方，则优先使用 MVC，如果不涉及 MVC，则使用第 1 条的方式
