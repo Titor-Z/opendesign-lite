@@ -78,7 +78,6 @@ pub fn spawn_pi_in(
     options: &RunOptions,
     cwd: Option<&std::path::Path>,
 ) -> std::io::Result<AgentSession> {
-    use std::path::Path;
     let launcher = default_launcher();
     let stdin_pipe = Stdio::piped();
     let stdout_pipe = Stdio::piped();
