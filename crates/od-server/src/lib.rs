@@ -23,3 +23,4 @@ pub mod skills;
 pub mod sse;
 pub mod store;
 pub mod templates;
+pub mod workspace_scope;

@@ -64,15 +64,37 @@ fn pump(stdout: ChildStdout, sender: std::sync::mpsc::Sender<PiEvent>) {
 }
 
 /// 拉起 pi 并把提示词作为 RPC 命令送进去。
+///
+/// `cwd` 传给子进程作为工作目录：上游按项目目录启动 agent
+/// （opencode 用 `--dir`，pi 靠 prompt 里的资源路径，但进程 cwd 同样是项目目录）。
+/// 不传就沿用服务进程的工作目录——那是「agent 回答的是当前项目」这个 bug 的根因。
 pub fn spawn_pi(prompt: &str, options: &RunOptions) -> std::io::Result<AgentSession> {
+    spawn_pi_in(prompt, options, None)
+}
+
+/// 带工作目录的版本。
+pub fn spawn_pi_in(
+    prompt: &str,
+    options: &RunOptions,
+    cwd: Option<&std::path::Path>,
+) -> std::io::Result<AgentSession> {
+    use std::path::Path;
     let launcher = default_launcher();
-    let mut child = Command::new(node_bin())
-        .arg(&launcher)
-        .args(crate::pi_args(options))
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::null())
-        .spawn()?;
+    let stdin_pipe = Stdio::piped();
+    let stdout_pipe = Stdio::piped();
+    let stderr_null = Stdio::null();
+    let node = node_bin();
+    let args = crate::pi_args(options);
+    let mut command = Command::new(node);
+    command.arg(&launcher);
+    command.args(args);
+    command.stdin(stdin_pipe);
+    command.stdout(stdout_pipe);
+    command.stderr(stderr_null);
+    if let Some(dir) = cwd {
+        command.current_dir(dir);
+    }
+    let mut child = command.spawn()?;
 
     if let Some(stdin) = child.stdin.as_mut() {
         // 字段名必须是 `message`（上游 session.ts 的 sendPromptCommand）。

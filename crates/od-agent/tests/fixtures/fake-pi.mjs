@@ -29,7 +29,7 @@ lines.on('line', (line) => {
   emit({ type: 'message_update', assistantMessageEvent: { type: 'thinking_start', contentIndex: 0 } });
   emit({ type: 'message_update', usage: { input: 5, output: 1, cacheRead: 0 }, assistantMessageEvent: { type: 'thinking_delta', contentIndex: 0, delta: 'Fake thinking' } });
   emit({ type: 'message_update', usage: { input: 5, output: 2, cacheRead: 0 }, assistantMessageEvent: { type: 'text_start', contentIndex: 0 } });
-  emit({ type: 'message_update', usage: { input: 5, output: 3, cacheRead: 0 }, assistantMessageEvent: { type: 'text_delta', contentIndex: 0, delta: `Hello from fake pi (model=${model})\n` } });
+  emit({ type: 'message_update', usage: { input: 5, output: 3, cacheRead: 0 }, assistantMessageEvent: { type: 'text_delta', contentIndex: 0, delta: `Hello from fake pi (cwd=${process.cwd()})\n` } });
   emit({ type: 'message_update', assistantMessageEvent: { type: 'text_end', contentIndex: 0 } });
   emit({ type: 'turn_end' });
   emit({ type: 'agent_end' });

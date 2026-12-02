@@ -168,6 +168,14 @@ try {
       JSON.stringify((history.messages ?? []).filter((m) => m.role === 'user').map((m) => m.content.slice(0, 30))));
     check('没有任何 user 消息被整段 transcript 污染',
       !(history.messages ?? []).some((m) => m.role === 'user' && m.content.includes('## user')));
+
+    // bug 2 的回归：agent 必须在**项目目录**里运行（假 agent 回显进程 cwd）。
+    check('agent 在项目目录运行',
+      text.includes('data-journey-page') && text.includes('projects') && text.includes('p1'),
+      (text.match(/cwd=\S+/g) ?? []).join(' '));
+    const scope = await fetch(`http://127.0.0.1:${PORT}/api/projects/p1/workspace-scope`);
+    const scopeBody = await scope.json();
+    check('workspace-scope 是 200 且 scope=unbound', scope.status === 200 && scopeBody.scope === 'unbound');
   }
 
   for (const path of EXPECT_501) {

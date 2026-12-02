@@ -334,6 +334,7 @@ async fn create_run_handler(
     let runs = Arc::clone(&state);
     let run_id_for_task = run_id.clone();
     let conversation_for_task = conversation_id.clone();
+    let runs_project_id = project_id.clone();
     tokio::task::spawn_blocking(move || {
         use crate::runs::{RunFrame, agent_payload};
         runs.runs.push(
@@ -343,7 +344,9 @@ async fn create_run_handler(
                 data: json!({ "bin": "pi" }),
             },
         );
-        match od_agent::runtime::spawn_pi(&context, &options) {
+        let project_dir = crate::files::project_dir(&runs.data_dir, &runs_project_id);
+        let _ = std::fs::create_dir_all(&project_dir);
+        match od_agent::runtime::spawn_pi_in(&context, &options, Some(&project_dir)) {
             Ok(session) => {
                 let mut stream =
                     od_flow::marker_stream::ProductionMarkerStream::new(run_id_for_task.clone());
@@ -585,6 +588,23 @@ fn percent_decode(text: &str) -> Result<String, ()> {
         index += 1;
     }
     String::from_utf8(out).map_err(|_| ())
+}
+
+/// `GET /api/projects/:id/workspace-scope`：本地项目恒为 unbound（前端轮询，不能 501）。
+async fn workspace_scope_handler(
+    State(state): State<Arc<AppState>>,
+    Path(id): Path<String>,
+) -> Response {
+    let guard = state.db.lock().expect("数据库互斥量被毒化");
+    match crate::projects::get_project(&guard, id.trim()) {
+        Ok(Some(_)) => axum::Json(crate::workspace_scope::workspace_scope()).into_response(),
+        Ok(None) => (StatusCode::NOT_FOUND, axum::Json(files_not_found_body())).into_response(),
+        Err(_) => (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            axum::Json(error_body("INTERNAL_ERROR", "store error")),
+        )
+            .into_response(),
+    }
 }
 
 /// `GET /api/projects/:id/files`（支持 `?since=<ms>` 增量）。
@@ -1359,6 +1379,10 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/api/test/connection", post(test_connection_handler))
         .route("/api/projects/{id}/files", get(files_handler))
         .route("/api/projects/{id}/folders", get(folders_handler))
+        .route(
+            "/api/projects/{id}/workspace-scope",
+            get(workspace_scope_handler),
+        )
         .route(
             "/api/projects/{id}/files/{name}/preview",
             get(file_preview_handler),
