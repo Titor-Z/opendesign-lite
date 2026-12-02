@@ -107,3 +107,17 @@ fallback，收全 7.6 MB 的入口 JS 会直接打穿我们的内存预算（见
 `/api/mcp/servers`、`/api/skills`。
 
 注意：带写操作的端点需要 `--fresh` + `--db-reset` 才能重复录制，否则第二次运行状态已变。
+
+## 未登记差异（已知但没对齐，下一轮处理）
+
+按流程：没对齐的差异必须登记，不能靠"反正页面可用"糊过去。
+
+| 差异 | 现状 | 为什么还没对齐 | 计划 |
+| --- | --- | --- | --- |
+| **SSE 事件名与载荷**（`start` / `agent` / `end`；agent 载荷的 `type` 枚举：`text_delta` / `thinking_delta` / `status` / `usage` / `tool_use` / `error`） | 从**前端解析代码**（`providers/daemon.ts` 的 `translateAgentEvent`）反推照着实现的 | `app record` 录的是一次性响应体，**SSE 流不能直接录** | 起原 daemon、手工发一条消息、把它的 SSE **原始字节**存成 fixture（`spec/cases/http/runs-events.raw`），再逐帧比对我们的 events 端点 |
+| `POST /api/runs` 成功响应的完整字段集 | 只给 `runId/projectId/conversationId` | 前端只读这三个；上游可能有 `userSubmission`/`strategyTask` 等（前端有分支但带可选防御） | 录一次成功 create（给上游种子库塞个项目）补全字段 |
+| `usage` 载荷的字段名（`input_tokens` vs `input`） | 用前端读的 `input_tokens` | 与 SSE 一条一起解决 | 同上 |
+
+**教训**（2026-12-02）：本次三个 bug（runId 形状、红圈、transcript 增生）全是我"从前端反推形状就动手"的产物。
+规矩已写进流程：**新端点先 `app record`，实现完 `app replay`**。SSE 是唯一例外路径，
+所以单独登记在这里，不允许它悄悄变成"已知但不管"。

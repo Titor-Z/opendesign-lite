@@ -124,11 +124,11 @@ try {
     const created = await fetch(`http://127.0.0.1:${PORT}/api/runs`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ projectId: 'p1', conversationId: 'c1', prompt: 'hello' }),
+      body: JSON.stringify({ projectId: 'p1', conversationId: 'c1', message: 'hello', currentPrompt: 'hello' }),
     });
-    const run = await created.json();
-    check('POST /api/runs 建运行', created.status === 201 && typeof run.run?.id === 'string');
-    const events = await fetch(`http://127.0.0.1:${PORT}/api/runs/${run.run.id}/events`);
+    const runPayload = await created.json();
+    check('POST /api/runs 建运行', created.status === 201 && typeof runPayload.runId === 'string');
+    const events = await fetch(`http://127.0.0.1:${PORT}/api/runs/${runPayload.runId}/events`);
     const text = await events.text();
     const names = [...text.matchAll(/event: (\w+)/g)].map((m) => m[1]);
     check('events 是 SSE 且有 start/agent/end',
@@ -136,6 +136,38 @@ try {
         && names.includes('start') && names.includes('agent') && names.includes('end'),
       names.join(','));
     check('end 事件带 status', text.includes('\"status\":\"succeeded\"'));
+  }
+
+  // 端到端：建 run → 用**响应里的 runId** 订阅 events → 收到流式 → 历史正确。
+  {
+    const created = await fetch(`http://127.0.0.1:${PORT}/api/runs`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        projectId: 'p1',
+        conversationId: 'c1',
+        message: '## user\n之前聊过\n\n## assistant\n聊过的内容\n\n## user\n本轮真实输入',
+        currentPrompt: '本轮真实输入',
+      }),
+    });
+    const payload = await created.json();
+    // 前端读的是顶层 runId，不是 run.id —— 这条断言就是防那个 bug 回来的。
+    check('POST /api/runs 返回顶层 runId', created.status === 201 && typeof payload.runId === 'string');
+
+    const events = await fetch(`http://127.0.0.1:${PORT}/api/runs/${payload.runId}/events`);
+    const text = await events.text();
+    check('用 runId 订阅 events 有流式文本', text.includes('event: agent') && text.includes('text_delta'), '流式未到达');
+    check('end 事件带 succeeded', text.includes('"status":"succeeded"'));
+
+    const history = await (await fetch(`http://127.0.0.1:${PORT}/api/projects/p1/conversations/c1/messages`)).json();
+    // bug 3 的根因：把整段 transcript 当本轮输入存库，历史会不断增生 "\## user"。
+    const matching = (history.messages ?? [])
+      .filter((m) => m.role === 'user' && m.content === '本轮真实输入');
+    check('本轮输入只落一条且内容正确',
+      matching.length === 1,
+      JSON.stringify((history.messages ?? []).filter((m) => m.role === 'user').map((m) => m.content.slice(0, 30))));
+    check('没有任何 user 消息被整段 transcript 污染',
+      !(history.messages ?? []).some((m) => m.role === 'user' && m.content.includes('## user')));
   }
 
   for (const path of EXPECT_501) {

@@ -228,25 +228,34 @@ async fn create_run_handler(
         .and_then(serde_json::Value::as_str)
         .unwrap_or_default()
         .to_string();
-    // 提示词：上游字段是 prompt / message / text 之一（不同版本），三个都认。
-    let prompt = ["prompt", "message", "text"]
+    // 两个概念必须分开（bug 3 的根因）：前端一次发两个字段 ——
+    // * message：整段历史转成的 transcript，**给 agent 的上下文**（可能很长、多轮）；
+    // * currentPrompt：这一轮用户真正输入的文本。
+    // 把 message 当成本轮输入存库，每存一次历史就多翻一层 \"## user\"，越滚越多。
+    let context = ["prompt", "message", "text"]
         .iter()
         .find_map(|key| body.get(*key).and_then(serde_json::Value::as_str))
         .unwrap_or_default()
         .to_string();
+    let turn_input = body
+        .get("currentPrompt")
+        .or_else(|| body.get("submission"))
+        .and_then(serde_json::Value::as_str)
+        .unwrap_or_default()
+        .to_string();
 
-    if project_id.is_empty() || conversation_id.is_empty() || prompt.is_empty() {
+    if project_id.is_empty() || conversation_id.is_empty() {
         return (
             StatusCode::BAD_REQUEST,
             axum::Json(json!({
-                "error": { "code": "BAD_REQUEST", "message": "projectId, conversationId and prompt are required" }
+                "error": { "code": "BAD_REQUEST", "message": "projectId and conversationId are required" }
             })),
         )
             .into_response();
     }
 
-    // 形状来自录制（spec/cases/http/create-run-missing.body）：
-    // 会话必须属于该项目，否则 404 CONVERSATION_NOT_FOUND。
+    // 形状来自录制（spec/cases/http/create-run-missing.body）：**先**校验会话归属（404），
+    // 再校验本轮输入。上游的顺序就是这样——我曾把判空挪到前面，replay 立刻报 404→400。
     {
         let guard = state.db.lock().expect("数据库互斥量被毒化");
         let exists: i64 = guard
@@ -267,6 +276,16 @@ async fn create_run_handler(
         }
     }
 
+    if turn_input.is_empty() {
+        return (
+            StatusCode::BAD_REQUEST,
+            axum::Json(json!({
+                "error": { "code": "BAD_REQUEST", "message": "currentPrompt is required" }
+            })),
+        )
+            .into_response();
+    }
+
     let now = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map(|duration| duration.as_millis() as i64)
@@ -282,7 +301,7 @@ async fn create_run_handler(
                 id: None,
                 conversation_id: conversation_id.clone(),
                 role: "user".to_string(),
-                content: prompt.clone(),
+                content: turn_input.clone(),
                 run_status: None,
                 started_at: None,
                 ended_at: None,
@@ -324,7 +343,7 @@ async fn create_run_handler(
                 data: json!({ "bin": "pi" }),
             },
         );
-        match od_agent::runtime::spawn_pi(&prompt, &options) {
+        match od_agent::runtime::spawn_pi(&context, &options) {
             Ok(session) => {
                 let mut stream =
                     od_flow::marker_stream::ProductionMarkerStream::new(run_id_for_task.clone());
@@ -387,15 +406,16 @@ async fn create_run_handler(
         runs.runs.finish(&run_id_for_task);
     });
 
+    // 形状：前端读的是**顶层 runId**（providers/daemon.ts：
+    // const created = (await createResp.json()) as ChatRunCreateResponse;
+    // const runId = created.runId;），不是 run.id —— 我曾写成后者，
+    // 前端拿到 runId === undefined，订阅 /api/runs/undefined/events 直接 404。
     (
         StatusCode::CREATED,
         axum::Json(json!({
-            "run": {
-                "id": run_id,
-                "projectId": project_id,
-                "conversationId": conversation_id,
-                "status": "running",
-            }
+            "runId": run_id,
+            "projectId": project_id,
+            "conversationId": conversation_id,
         })),
     )
         .into_response()
@@ -417,12 +437,22 @@ async fn run_events_handler(
             .into_response();
     };
 
+    // 重连：前端断线后会带 Last-Event-ID 重连（前端给 SSE 帧打了序号）。
+    // 从该 id 之后继续发，既不重复也不丢。
+    let reconnect_from = axum::http::header::HeaderMap::new()
+        .get("last-event-id")
+        .and_then(|value| value.to_str().ok())
+        .and_then(|value| value.parse::<usize>().ok())
+        .map(|value| value.min(history.len()))
+        .unwrap_or(0);
+
     let (sender, receiver) =
         tokio::sync::mpsc::unbounded_channel::<Result<Event, std::convert::Infallible>>();
-    // 先补发已经发生的事件（订阅晚于开始时也不会丢）。
+    // 补发已发生的事件（订阅晚于开始时也不丢），帧带上序号便于下次断线续传。
     let sent_before = history.len();
-    for frame in history {
+    for (index, frame) in history.iter().enumerate().skip(reconnect_from) {
         let _ = sender.send(Ok(Event::default()
+            .id(index.to_string())
             .event(frame.event)
             .data(frame.data.to_string())));
     }
@@ -440,6 +470,7 @@ async fn run_events_handler(
             let frames = registry.runs.history(&run_id_for_task).unwrap_or_default();
             for frame in frames.iter().skip(sent) {
                 let _ = sender.send(Ok(Event::default()
+                    .id(sent.to_string())
                     .event(frame.event)
                     .data(frame.data.to_string())));
             }
@@ -454,6 +485,7 @@ async fn run_events_handler(
                     .skip(sent)
                 {
                     let _ = sender.send(Ok(Event::default()
+                        .id(sent.to_string())
                         .event(frame.event)
                         .data(frame.data.to_string())));
                 }
