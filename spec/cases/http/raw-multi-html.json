@@ -1,0 +1,18 @@
+{
+  "name": "multi-html",
+  "request": {
+    "method": "GET",
+    "path": "/api/projects/raw-probe/raw/multi/index.html",
+    "headers": null
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8",
+    "cache-control": "no-cache",
+    "etag": "W/\"f2d7085e0cba41ac\"",
+    "last-modified": "Wed, 02 Dec 2026 18:55:35 GMT"
+  },
+  "bodyBytes": 175,
+  "bodySha256": "9b11064cea30f15829582638b7e4b933d911a39aac654582b4fa196d58403deb",
+  "bodyHead": "<!doctype html><html><head><title>Multi</title><link rel=\"stylesheet\" href=\"./style.css\"></head><body><div class=\"box\">multi</div><img src=\"./img.svg\" alt=\"dot\"></body></html>"
+}

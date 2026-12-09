@@ -13,9 +13,9 @@ import type {
 import { resolveFixedOriginBaseUrl } from './apiProtocols';
 import {
   DEFAULT_ACCENT_COLOR,
-  FORCED_APP_THEME,
+  DEFAULT_THEME,
   normalizeAccentColor,
-  resolveAppTheme,
+  resolveTheme,
 } from './appearance';
 import {
   DEFAULT_FAILURE_SOUND_ID,
@@ -91,8 +91,12 @@ export const DEFAULT_CONFIG: AppConfig = {
   skillId: null,
   designSystemId: null,
   onboardingCompleted: false,
-  theme: FORCED_APP_THEME,
+  theme: DEFAULT_THEME,
   accentColor: DEFAULT_ACCENT_COLOR,
+  // od-patch: LM-017 两个外观开关的默认值：默认适配对比度、默认锁默认配色。
+  // 前者要「默认就看得清」，后者要「默认就与上游一致」——想要自定义的人自己关。
+  accentAutoAdapt: true,
+  useDefaultAccent: true,
   mediaProviders: {},
   composio: {},
   agentModels: {},
@@ -714,17 +718,26 @@ export function loadConfig(): AppConfig {
       agentCliEnv: { ...(parsed.agentCliEnv ?? {}) },
       agentCliEnvIntent: { ...(parsed.agentCliEnvIntent ?? {}) },
       accentColor: normalizeAccentColor(parsed.accentColor) ?? DEFAULT_CONFIG.accentColor,
-      // Coerce on read, not just on default: the theme setting is gone, but
-      // 'dark' / 'system' is still on disk in every install that ever used it.
-      theme: resolveAppTheme(parsed.theme),
+      // od-patch: LM-017 主题不再被钳住：合法的 `dark` / `system` 原样保留。
+      // 上游在这里调 `resolveAppTheme` 把三态扁成 `light`，并靠下面的
+      // `migratedConfig` 把这个被掰回的值写回磁盘，等于抹掉用户偏好。
+      theme: resolveTheme(parsed.theme),
+      accentAutoAdapt:
+        typeof parsed.accentAutoAdapt === 'boolean'
+          ? parsed.accentAutoAdapt
+          : DEFAULT_CONFIG.accentAutoAdapt,
+      useDefaultAccent:
+        typeof parsed.useDefaultAccent === 'boolean'
+          ? parsed.useDefaultAccent
+          : DEFAULT_CONFIG.useDefaultAccent,
       pet: normalizePet(parsed.pet),
       notifications: normalizeNotifications(parsed.notifications),
       orbit: normalizeOrbit(parsed.orbit),
     };
-    // A stored `dark` / `system` theme is dead data now that the app ships
-    // light-only. Flag it so the coerced value is written back once and the old
-    // preference stops existing on disk, instead of being re-coerced forever.
-    let migratedConfig = parsed.theme != null && parsed.theme !== FORCED_APP_THEME;
+    // od-patch: LM-017 上游这里用「存了 dark/system 就要回写一次」当作迁移信号，
+    // 我们恢复了主题设置，这个回写必须去掉，否则每次读配置都会把用户选的
+    // dark 改成 light 再存回去。迁移信号保留给其它真正的 schema 迁移使用。
+    let migratedConfig = false;
     const parsedMigrationVersion =
       typeof parsed.configMigrationVersion === 'number'
         ? parsed.configMigrationVersion

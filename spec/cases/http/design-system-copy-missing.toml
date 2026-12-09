@@ -1,0 +1,15 @@
+[request]
+method = "POST"
+path = "/api/projects/no-such-project/design-system-copy"
+body = "{}"
+
+[request.headers]
+content-type = "application/json"
+
+[response]
+status = 404
+optional_headers = []
+
+[response.headers]
+content-type = "application/json; charset=utf-8"
+etag = "[..]"

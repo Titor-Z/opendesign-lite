@@ -345,6 +345,7 @@ import type {
   PreviewCommentTarget,
 } from '../types';
 import { ManualEditPanel, emptyManualEditDraft, type ManualEditDraft } from './ManualEditPanel';
+import { observeEffectiveTheme } from '../runtime/theme-observer';
 import {
   applyManualEditPatch,
   isManualEditFullHtmlDocument,
@@ -20240,16 +20241,13 @@ function MarkdownViewer({
   }, [saveMarkdownText, text, viewerOnly]);
 
   useEffect(() => {
-    const root = document.documentElement;
-    const bump = () => setHighlightThemeRevision((revision) => revision + 1);
-    const observer = new MutationObserver(bump);
-    observer.observe(root, { attributes: true, attributeFilter: ['data-theme'] });
-    const media = window.matchMedia?.('(prefers-color-scheme: dark)');
-    media?.addEventListener('change', bump);
-    return () => {
-      observer.disconnect();
-      media?.removeEventListener('change', bump);
-    };
+    // od-patch: LM-020 监听收归 `theme-observer`。原来任何一次 `data-theme` 写入都会
+    // bump 一次——包括只改强调色的时候（`applyAppearanceToDocument` 每次都写属性），
+    // 于是每改一次强调色都要把整篇 markdown 的代码块重新高亮一遍。
+    // `observeEffectiveTheme` 按值去重，只有 light ↔ dark 真的翻转才 bump。
+    return observeEffectiveTheme(() => {
+      setHighlightThemeRevision((revision) => revision + 1);
+    });
   }, []);
 
   async function copy() {

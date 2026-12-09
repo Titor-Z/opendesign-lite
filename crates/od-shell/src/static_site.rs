@@ -3,9 +3,12 @@
 //! Tauri 的窗口与 WebView 是平台相关的 I/O，这里只搬**能在 CI 里证明对**的
 //! 那部分：URL → 文件、路径穿越防护、MIME 判定、SPA 回退。
 //!
-//! 为什么单独搬这层：Electron/Next 时代前端由 Node 进程按需渲染，换成静态
-//! 产物后「哪个 URL 该给哪个文件、什么类型、找不到时给什么」就成了新的行为
-//! 面。它必须自己立得住，否则窗口起来了也是白屏。
+//! 回退规则不是自创的，逐条对齐上游 `apps/daemon/src/static-spa.ts`：
+//! 只有 `GET/HEAD`、排除 `/api`、`/artifacts`、`/frames`、`/_next` 四个前缀、
+//! 且 `Accept` 为空 / 含 `text/html` / 含 `*/*` 时，才回 `index.html`。
+//! 注意含 `*/*`：浏览器的模块请求就是 `*/*`，所以**缺失的 chunk 也会拿到
+//! index.html**（上游实测如此，见 `spec/cases/http/spa-missing-asset-script.toml`）。
+//! 这与「缺资源必须 404」的直觉相反，真值仍以录制为准。
 
 use std::path::{Component, Path, PathBuf};
 
@@ -21,9 +24,9 @@ pub enum StaticResolution {
     },
     /// 路径不合法（穿越、绝对路径、包含非法组件）。
     Forbidden,
-    /// 没有命中，且不该回退（带扩展名的请求）。
+    /// 没有命中且不回退。
     NotFound,
-    /// 没有命中，回退到 `index.html`（前端路由）。
+    /// 没有命中，回退到 `index.html`（前端路由，或缺失资源被 SPA 兜住）。
     Fallback {
         /// 回退目标，恒为 `index.html`。
         relative: PathBuf,
@@ -32,8 +35,19 @@ pub enum StaticResolution {
     },
 }
 
-/// 单个文件大小上限，防止把巨物塞进 WebView。
-pub const MAX_ASSET_BYTES: u64 = 64 * 1024 * 1024;
+/// 一次静态请求的判定输入（与上游 `StaticSpaFallbackRequestLike` 同形）。
+#[derive(Debug, Clone, Copy)]
+pub struct StaticRequest<'a> {
+    /// HTTP 方法。
+    pub method: &'a str,
+    /// 请求路径（可带 query）。
+    pub path: &'a str,
+    /// `Accept` 头；缺省为 `None`。
+    pub accept: Option<&'a str>,
+}
+
+/// 上游排除的前缀：这些路径即使没命中文件也不回 `index.html`。
+const SPA_FALLBACK_EXCLUDED_PREFIXES: [&str; 4] = ["/api", "/artifacts", "/frames", "/_next"];
 
 /// 常见前端产物的 MIME 表。查不到的扩展名按 `application/octet-stream`。
 const MIME_TABLE: [(&str, &str); 20] = [
@@ -75,9 +89,21 @@ pub fn mime_for(path: &Path) -> &'static str {
     }
 }
 
-/// 判断一个请求路径是否带扩展名（决定要不要回退到 `index.html`）。
-fn has_extension(relative: &Path) -> bool {
-    relative.extension().is_some()
+/// 判定这次请求是否该回退到 `index.html`（逐条照抄上游 `isStaticSpaFallbackRequest`）。
+pub fn is_spa_fallback_request(method: &str, path: &str, accept: Option<&str>) -> bool {
+    if method != "GET" && method != "HEAD" {
+        return false;
+    }
+    // 去掉 query/fragment 后再比前缀，避免 `?x=/api` 之类的伪造。
+    let bare = path.split(['?', '#']).next().unwrap_or(path);
+    if SPA_FALLBACK_EXCLUDED_PREFIXES.iter().any(|prefix| {
+        bare == *prefix
+            || bare.starts_with(&format!("{prefix}/"))
+    }) {
+        return false;
+    }
+    let accept = accept.unwrap_or("");
+    accept.is_empty() || accept.contains("text/html") || accept.contains("*/*")
 }
 
 /// 把 URL 路径规范化成安全的相对路径。
@@ -141,17 +167,18 @@ fn percent_decode(text: &str) -> Option<String> {
 
 /// 解析一次静态请求。
 ///
-/// * `url_path`：请求的路径部分（可以带 query）。
+/// * `request`：方法、路径、`Accept`。
 /// * `exists`：给定相对路径，判断站点根下是否真有这个文件。
-pub fn resolve(url_path: &str, exists: &dyn Fn(&Path) -> bool) -> StaticResolution {
-    let Some(relative) = sanitize(url_path) else {
+pub fn resolve(request: StaticRequest<'_>, exists: &dyn Fn(&Path) -> bool) -> StaticResolution {
+    let Some(relative) = sanitize(request.path) else {
         return StaticResolution::Forbidden;
     };
+    let fallback = || StaticResolution::Fallback {
+        relative: PathBuf::from("index.html"),
+        mime: mime_for(Path::new("index.html")),
+    };
     if relative.as_os_str().is_empty() {
-        return StaticResolution::Fallback {
-            relative: PathBuf::from("index.html"),
-            mime: mime_for(Path::new("index.html")),
-        };
+        return fallback();
     }
     if exists(&relative) {
         return StaticResolution::File {
@@ -159,7 +186,7 @@ pub fn resolve(url_path: &str, exists: &dyn Fn(&Path) -> bool) -> StaticResoluti
             relative,
         };
     }
-    // 目录请求等价于该目录下的 index.html。
+    // 目录请求等价于该目录下的 index.html（express.static 的行为）。
     let directory_index = relative.join("index.html");
     if exists(&directory_index) {
         return StaticResolution::File {
@@ -167,13 +194,10 @@ pub fn resolve(url_path: &str, exists: &dyn Fn(&Path) -> bool) -> StaticResoluti
             relative: directory_index,
         };
     }
-    if has_extension(&relative) {
-        return StaticResolution::NotFound;
+    if is_spa_fallback_request(request.method, request.path, request.accept) {
+        return fallback();
     }
-    StaticResolution::Fallback {
-        relative: PathBuf::from("index.html"),
-        mime: mime_for(Path::new("index.html")),
-    }
+    StaticResolution::NotFound
 }
 
 /// 把相对路径拼到站点根下，并再次确认没跑出根目录。
@@ -199,10 +223,19 @@ mod tests {
         move |path: &Path| files.iter().any(|known| Path::new(known) == path)
     }
 
+    /// 带 `Accept: text/html` 的 GET 是最常见的浏览器导航。
+    fn get_html<'a>(path: &'a str) -> StaticRequest<'a> {
+        StaticRequest {
+            method: "GET",
+            path,
+            accept: Some("text/html,application/xhtml+xml"),
+        }
+    }
+
     #[test]
     fn hashed_assets_get_correct_mime() {
         let exists = only(&["assets/index-a1b2c3.js", "assets/app.css", "index.html"]);
-        match resolve("/assets/index-a1b2c3.js", &exists) {
+        match resolve(get_html("/assets/index-a1b2c3.js"), &exists) {
             StaticResolution::File { relative, mime } => {
                 assert_eq!(relative, PathBuf::from("assets/index-a1b2c3.js"));
                 assert_eq!(mime, "text/javascript; charset=utf-8");
@@ -214,29 +247,80 @@ mod tests {
     #[test]
     fn unknown_url_falls_back_to_index() {
         let exists = only(&["index.html"]);
-        match resolve("/projects/42", &exists) {
-            StaticResolution::Fallback { relative, mime } => {
-                assert_eq!(relative, PathBuf::from("index.html"));
-                assert_eq!(mime, "text/html; charset=utf-8");
+        for path in ["/projects/42", "/projects/42/files/index.html", "/"] {
+            match resolve(get_html(path), &exists) {
+                StaticResolution::Fallback { relative, mime } => {
+                    assert_eq!(relative, PathBuf::from("index.html"), "路径 {path}");
+                    assert_eq!(mime, "text/html; charset=utf-8");
+                }
+                other => panic!("路径 {path} 应当回退，实际 {other:?}"),
             }
-            other => panic!("应当回退，实际 {other:?}"),
         }
-        assert_eq!(
-            resolve("/", &exists),
-            StaticResolution::Fallback {
-                relative: PathBuf::from("index.html"),
-                mime: "text/html; charset=utf-8",
-            }
-        );
     }
 
+    /// 上游实测：模块请求带 `Accept: */*`，缺失的 chunk 也拿到 index.html。
     #[test]
-    fn missing_asset_is_404_not_fallback() {
+    fn missing_asset_with_any_accept_falls_back_like_upstream() {
         let exists = only(&["index.html"]);
-        assert_eq!(
-            resolve("/assets/missing.js", &exists),
-            StaticResolution::NotFound
-        );
+        let script = StaticRequest {
+            method: "GET",
+            path: "/assets/missing.js",
+            accept: Some("*/*"),
+        };
+        assert!(matches!(
+            resolve(script, &exists),
+            StaticResolution::Fallback { .. }
+        ));
+        assert!(matches!(
+            resolve(get_html("/assets/missing.js"), &exists),
+            StaticResolution::Fallback { .. }
+        ));
+    }
+
+    /// 没有 `Accept` 也算「随便什么都行」，与上游一致。
+    #[test]
+    fn missing_request_without_accept_falls_back() {
+        let exists = only(&["index.html"]);
+        let bare = StaticRequest {
+            method: "GET",
+            path: "/projects/42",
+            accept: None,
+        };
+        assert!(matches!(
+            resolve(bare, &exists),
+            StaticResolution::Fallback { .. }
+        ));
+    }
+
+    /// `Accept` 明确不要 HTML（例如 JSON 客户端）时不回退。
+    #[test]
+    fn non_html_accept_does_not_fall_back() {
+        let exists = only(&["index.html"]);
+        let json = StaticRequest {
+            method: "GET",
+            path: "/projects/42",
+            accept: Some("application/json"),
+        };
+        assert_eq!(resolve(json, &exists), StaticResolution::NotFound);
+    }
+
+    /// 四个排除前缀不回退，方法只认 GET/HEAD。
+    #[test]
+    fn excluded_prefixes_and_methods_do_not_fall_back() {
+        let exists = only(&["index.html"]);
+        for path in ["/api", "/api/nope", "/artifacts/x", "/frames/y", "/_next/z"] {
+            assert_eq!(
+                resolve(get_html(path), &exists),
+                StaticResolution::NotFound,
+                "路径 {path} 不该回退"
+            );
+        }
+        let post = StaticRequest {
+            method: "POST",
+            path: "/projects/42",
+            accept: Some("text/html"),
+        };
+        assert_eq!(resolve(post, &exists), StaticResolution::NotFound);
     }
 
     #[test]
@@ -251,7 +335,7 @@ mod tests {
             "/foo/..",
         ] {
             assert_eq!(
-                resolve(path, &exists),
+                resolve(get_html(path), &exists),
                 StaticResolution::Forbidden,
                 "路径 {path} 应当被拒"
             );
@@ -262,7 +346,7 @@ mod tests {
     fn query_and_fragment_are_ignored() {
         let exists = only(&["assets/app.js"]);
         assert_eq!(
-            resolve("/assets/app.js?v=2#x", &exists),
+            resolve(get_html("/assets/app.js?v=2#x"), &exists),
             StaticResolution::File {
                 relative: PathBuf::from("assets/app.js"),
                 mime: "text/javascript; charset=utf-8",
@@ -274,7 +358,7 @@ mod tests {
     fn directory_requests_use_index_html() {
         let exists = only(&["docs/index.html"]);
         assert_eq!(
-            resolve("/docs", &exists),
+            resolve(get_html("/docs"), &exists),
             StaticResolution::File {
                 relative: PathBuf::from("docs/index.html"),
                 mime: "text/html; charset=utf-8",

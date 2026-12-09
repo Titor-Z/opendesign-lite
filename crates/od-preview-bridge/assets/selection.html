@@ -1,0 +1,748 @@
+<script data-od-url-selection-bridge>
+(function(){
+  if (window.__odUrlSelectionBridge) return;
+  window.__odUrlSelectionBridge = true;
+  var commentEnabled = false;
+  var mode = 'picker';
+  var hoveredId = null;
+  var drawing = false;
+  var stroke = [];
+  var strokeFrame = null;
+  var postTargetsPending = false;
+  var postTargetsTimer = null;
+  var activeCommentElementId = null;
+  var activeCommentSelector = null;
+  var activeTargetPending = false;
+  // Hash/history navigation keeps this document; only a new load changes its identity.
+  var commentDocumentVersion = 'url:' + window.location.href;
+  function postReady(){
+    window.parent.postMessage({ type: 'od:url-selection-bridge-ready', href: window.location.href }, '*');
+  }
+  function esc(value){
+    try { return window.CSS && CSS.escape ? CSS.escape(value) : String(value).replace(/"/g, '\\"'); }
+    catch (_) { return String(value); }
+  }
+  function previewHtmlFileForLink(link){
+    if (!link || link.hasAttribute('download')) return null;
+    var target = String(link.getAttribute('target') || '').toLowerCase();
+    if (target && target !== '_self') return null;
+    var href = link.getAttribute('href');
+    if (!href || href.charAt(0) === '#') return null;
+    try {
+      var baseUrl = new URL(document.baseURI || location.href);
+      var nextUrl = new URL(href, baseUrl);
+      if (nextUrl.origin !== baseUrl.origin) return null;
+      var fileRoot = null;
+      var projectMarker = '/api/projects/';
+      var projectIndex = baseUrl.pathname.indexOf(projectMarker);
+      if (projectIndex < 0) return null;
+      var projectIdStart = projectIndex + projectMarker.length;
+      var routeMarkerStart = baseUrl.pathname.indexOf('/', projectIdStart);
+      if (routeMarkerStart < 0 || routeMarkerStart === projectIdStart) return null;
+      var rawMarker = '/raw/';
+      if (baseUrl.pathname.slice(routeMarkerStart, routeMarkerStart + rawMarker.length) === rawMarker) {
+        fileRoot = baseUrl.pathname.slice(0, routeMarkerStart + rawMarker.length);
+      } else {
+        var previewMarker = '/preview/';
+        if (baseUrl.pathname.slice(routeMarkerStart, routeMarkerStart + previewMarker.length) !== previewMarker) return null;
+        var scopeStart = routeMarkerStart + previewMarker.length;
+        var scopeEnd = baseUrl.pathname.indexOf('/', scopeStart);
+        if (scopeEnd < 0 || scopeEnd === scopeStart) return null;
+        fileRoot = baseUrl.pathname.slice(0, scopeEnd + 1);
+      }
+      if (nextUrl.pathname.indexOf(fileRoot) !== 0) return null;
+      var fileName = decodeURIComponent(nextUrl.pathname.slice(fileRoot.length));
+      if (
+        !fileName ||
+        fileName.charAt(0) === '/' ||
+        fileName.split('/').some(function(part){ return !part || part === '.' || part === '..'; }) ||
+        !/\.html?$/i.test(fileName)
+      ) return null;
+      return { fileName: fileName, search: nextUrl.search || '', hash: nextUrl.hash || '' };
+    } catch (_) {
+      return null;
+    }
+  }
+  function ensureStyle(){
+    if (document.querySelector('style[data-od-url-selection-style]')) return;
+    var style = document.createElement('style');
+    style.setAttribute('data-od-url-selection-style', '');
+    style.textContent =
+      'html[data-od-comment-mode] body * { cursor: crosshair !important; }' +
+      'html[data-od-comment-mode][data-od-comment-mode-kind="pod"] body * { cursor: cell !important; }' +
+      'html[data-od-comment-mode] body iframe,html[data-od-comment-mode] body object,html[data-od-comment-mode] body embed { pointer-events: none !important; }';
+    (document.head || document.documentElement).appendChild(style);
+  }
+  function active(){ return commentEnabled; }
+
+  function annotatedElementIdFor(el){
+    var odId = el.getAttribute('data-od-id');
+    if (odId) return odId;
+    var label = el.getAttribute('data-screen-label');
+    return label || null;
+  }
+  function annotatedSelectorFor(el, esc){
+    var odId = el.getAttribute('data-od-id');
+    if (odId) return '[data-od-id="' + esc(odId) + '"]';
+    var label = el.getAttribute('data-screen-label');
+    if (label) return '[data-screen-label="' + esc(label) + '"]';
+    return null;
+  }
+
+
+  var commentSelectorClaimsIdentity = function commentSelectorClaimsIdentity(selector) {
+  if (typeof selector !== "string") return false;
+  let quote = "";
+  for (let i = 0; i < selector.length; i++) {
+    const char = selector[i];
+    if (char === "\\") {
+      i++;
+      continue;
+    }
+    if (quote) {
+      if (char === quote) quote = "";
+      continue;
+    }
+    if (char === '"' || char === "'") {
+      quote = char;
+      continue;
+    }
+    if (char !== "[") continue;
+    let cursor = i + 1;
+    while (/\s/.test(selector[cursor] ?? "") && cursor < selector.length) cursor++;
+    let name = "";
+    while (cursor < selector.length) {
+      const next = selector[cursor];
+      if (next === "\\" && cursor + 1 < selector.length) {
+        name += selector[cursor + 1];
+        cursor += 2;
+        continue;
+      }
+      if (!/[a-zA-Z0-9_-]/.test(next)) break;
+      name += next;
+      cursor++;
+    }
+    if (name.toLowerCase() === "data-od-comment-id") return true;
+  }
+  return false;
+};
+  function commentUuid(value){ return typeof value === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(value); }
+  function commentSelector(uuid){ return '[data-od-comment-id="' + uuid + '"]'; }
+  function uniqueCommentNode(uuid){
+    if (!commentUuid(uuid)) return null;
+    var nodes = document.querySelectorAll(commentSelector(uuid));
+    return nodes.length === 1 ? nodes[0] : null;
+  }
+  function ownCommentIdentity(el){
+    if (!el || !el.hasAttribute || !el.hasAttribute('data-od-comment-id')) return null;
+    var uuid = el.getAttribute('data-od-comment-id');
+    return uniqueCommentNode(uuid) === el ? { elementId: 'cmt:' + uuid, selector: commentSelector(uuid) } : null;
+  }
+  function strictCommentNode(elementId, selector){
+    if (typeof elementId !== 'string' || elementId.indexOf('cmt:') !== 0) return null;
+    var uuid = elementId.slice(4);
+    if (!commentUuid(uuid) || selector !== commentSelector(uuid)) return null;
+    return uniqueCommentNode(uuid);
+  }
+
+  function domSelectorFor(el){
+    if (!el || !el.tagName || el === document.documentElement || el === document.body) return null;
+    var parts = [];
+    var node = el;
+    while (node && node !== document.documentElement && node !== document.body) {
+      var tag = node.tagName ? node.tagName.toLowerCase() : '';
+      if (!tag || /^(script|style|template|meta|link|title|noscript)$/.test(tag)) return null;
+      var parent = node.parentElement;
+      if (!parent) return null;
+      var index = 1;
+      var sibling = node.previousElementSibling;
+      while (sibling) {
+        if (sibling.tagName && sibling.tagName.toLowerCase() === tag) index++;
+        sibling = sibling.previousElementSibling;
+      }
+      parts.unshift(tag + ':nth-of-type(' + index + ')');
+      node = parent;
+    }
+    return parts.length ? 'body > ' + parts.join(' > ') : null;
+  }
+  function visibleTarget(el){
+    if (!el || !el.getBoundingClientRect) return false;
+    if (el === document.documentElement || el === document.body) return false;
+    if (/^(script|style|template|meta|link|title|noscript)$/.test(el.tagName ? el.tagName.toLowerCase() : '')) return false;
+    try {
+      var rect = el.getBoundingClientRect();
+      if (rect.width < 1 || rect.height < 1) return false;
+      var cs = window.getComputedStyle(el);
+      if (cs.display === 'none' || cs.visibility === 'hidden' || cs.pointerEvents === 'none') return false;
+    } catch (_) { return false; }
+    return true;
+  }
+  function visibleCommentTarget(el){
+    try {
+      var rect = el.getBoundingClientRect();
+      var cs = window.getComputedStyle(el);
+      return rect.width >= 1 && rect.height >= 1 && cs.display !== 'none' && cs.visibility !== 'hidden' && Number(cs.opacity) !== 0;
+    } catch (_) { return false; }
+  }
+  function meaningfulDomFallbackTarget(el){
+    if (!visibleTarget(el)) return false;
+    var tag = el.tagName ? el.tagName.toLowerCase() : '';
+    if (/^(a|button|input|textarea|select|label|img|video|canvas|h1|h2|h3|h4|h5|h6|p|li|td|th)$/.test(tag)) return true;
+    if (el.getAttribute && (el.getAttribute('role') || el.getAttribute('aria-label') || el.getAttribute('title'))) return true;
+    if (tag === 'svg') return !!(el.getAttribute && (el.getAttribute('role') || el.getAttribute('aria-label') || el.getAttribute('title')));
+    var text = (el.textContent || '').replace(/\s+/g, ' ').trim();
+    if (!text) return false;
+    if (/^(span|strong|em|b|i|small|code|mark)$/.test(tag)) return true;
+    var meaningfulChildren = 0;
+    for (var child = el.firstElementChild; child; child = child.nextElementSibling) {
+      var childTag = child.tagName ? child.tagName.toLowerCase() : '';
+      if (/^(script|style|template|meta|link|title|noscript)$/.test(childTag)) continue;
+      if ((child.textContent || '').replace(/\s+/g, ' ').trim() || /^(img|video|canvas|svg|input|textarea|select)$/.test(childTag)) {
+        meaningfulChildren++;
+        if (meaningfulChildren > 1) return false;
+      }
+    }
+    return true;
+  }
+  function generatedRootAnnotation(el, id){
+    return id === 'path-0' && el && el.parentElement === document.body && el.id === 'root';
+  }
+  function styleSnapshot(el){
+    try {
+      var cs = window.getComputedStyle(el);
+      return {
+        color: cs.color,
+        backgroundColor: cs.backgroundColor,
+        fontSize: cs.fontSize,
+        fontWeight: cs.fontWeight,
+        lineHeight: cs.lineHeight,
+        paddingTop: cs.paddingTop,
+        paddingRight: cs.paddingRight,
+        paddingBottom: cs.paddingBottom,
+        paddingLeft: cs.paddingLeft,
+        borderRadius: cs.borderTopLeftRadius,
+        textAlign: cs.textAlign,
+        fontFamily: cs.fontFamily
+      };
+    } catch (_) { return null; }
+  }
+  function targetFrom(el, allowDomFallback, clickedEl, clickPoint, validateForSave){
+    var id = annotatedElementIdFor(el);
+    var selector = annotatedSelectorFor(el, esc);
+    if ((!clickedEl || clickedEl === el) && el && el.hasAttribute('data-od-comment-id')) {
+      var identity = ownCommentIdentity(el);
+      if (!identity) return null;
+      id = identity.elementId;
+      selector = identity.selector;
+    }
+    if (!validateForSave && allowDomFallback && id && generatedRootAnnotation(el, id)) return null;
+    if (!id && allowDomFallback && (validateForSave || meaningfulDomFallbackTarget(el))) {
+      selector = domSelectorFor(el);
+      if (selector) id = 'dom:' + selector;
+    }
+    // Identity uniqueness has already counted the whole document, including
+    // hidden duplicates. Visibility is a separate location/geometry gate.
+    if (!id || !selector || !visibleCommentTarget(el)) return null;
+    var rect = el.getBoundingClientRect();
+    var tag = el.tagName ? el.tagName.toLowerCase() : 'element';
+    var cls = typeof el.className === 'string' && el.className.trim() ? '.' + el.className.trim().split(/\s+/).slice(0, 2).join('.') : '';
+    var html = '';
+    try {
+      var match = (el.outerHTML || '').replace(/\s+/g, ' ').match(/^<[^>]+>/);
+      html = match ? match[0] : '';
+    } catch (_) {}
+    var payload = {
+      type: 'od:comment-target',
+      elementId: id,
+      selector: selector,
+      domSelector: domSelectorFor(el),
+      label: tag + cls,
+      text: (el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 160),
+      position: { x: Math.round(rect.x), y: Math.round(rect.y), width: Math.round(rect.width), height: Math.round(rect.height) },
+      htmlHint: html.slice(0, 180),
+      style: styleSnapshot(el)
+    };
+    if (clickPoint) payload.hoverPoint = { x: Math.round(clickPoint.x), y: Math.round(clickPoint.y) };
+    if (clickedEl && clickedEl !== el) {
+      var clickedTag = clickedEl.tagName ? clickedEl.tagName.toLowerCase() : 'element';
+      var clickedCls = typeof clickedEl.className === 'string' && clickedEl.className.trim() ? '.' + clickedEl.className.trim().split(/\s+/).slice(0, 2).join('.') : '';
+      payload.clickedDescendant = {
+        label: clickedTag + clickedCls,
+        text: (clickedEl.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 80)
+      };
+    }
+    return payload;
+  }
+  function allTargets(){
+    var includeDomFallback = commentEnabled && mode === 'picker';
+    var nodes = includeDomFallback ? document.querySelectorAll('body *') : document.querySelectorAll('[data-od-id], [data-screen-label], [data-od-comment-id]');
+    var items = [];
+    var seen = Object.create(null);
+    for (var i = 0; i < nodes.length; i++) {
+      var item = targetFrom(nodes[i], includeDomFallback);
+      if (item && !seen[item.elementId]) {
+        seen[item.elementId] = true;
+        items.push(item);
+      }
+    }
+    return items;
+  }
+  function postTargets(){
+    if (!active()) return;
+    window.parent.postMessage({ type: 'od:comment-targets', targets: allTargets() }, '*');
+  }
+  function schedulePostTargets(){
+    if (!active() || postTargetsPending) return;
+    postTargetsPending = true;
+    if (postTargetsTimer) window.clearTimeout(postTargetsTimer);
+    postTargetsTimer = window.setTimeout(function(){
+      window.requestAnimationFrame(function(){
+        postTargetsPending = false;
+        postTargetsTimer = null;
+        postTargets();
+      });
+    }, 120);
+  }
+  function findCommentTargetByIdentity(elementId, selector){
+    if (String(elementId || '').indexOf('cmt:') === 0 || commentSelectorClaimsIdentity(selector)) return strictCommentNode(elementId, selector);
+    var el = null;
+    if (selector) {
+      try { el = document.querySelector(String(selector)); } catch (_) { el = null; }
+    }
+    if (!el && elementId) {
+      try {
+        var id = String(elementId).replace(/"/g, '\\"');
+        el = document.querySelector('[data-od-id="' + id + '"], [data-screen-label="' + id + '"]');
+      } catch (_) { el = null; }
+    }
+    return el;
+  }
+  function postActiveCommentTarget(){
+    if (!active() || !activeCommentElementId) return;
+    var el = findCommentTargetByIdentity(activeCommentElementId, activeCommentSelector);
+    if (!el) return;
+    var payload = targetFrom(el, commentEnabled && mode === 'picker');
+    if (payload) window.parent.postMessage(Object.assign({}, payload, { type: 'od:comment-active-target-update' }), '*');
+  }
+  function schedulePostActiveCommentTarget(){
+    if (!active() || !activeCommentElementId || activeTargetPending) return;
+    activeTargetPending = true;
+    window.requestAnimationFrame(function(){
+      activeTargetPending = false;
+      postActiveCommentTarget();
+    });
+  }
+  function eventCandidateElements(event){
+    var items = [];
+    function push(node){
+      if (!node || node.nodeType !== 1) return;
+      if (items.indexOf(node) >= 0) return;
+      items.push(node);
+    }
+    try {
+      if (event && typeof event.composedPath === 'function') {
+        var path = event.composedPath();
+        for (var i = 0; i < path.length; i++) push(path[i]);
+      }
+    } catch (_) {}
+    push(event && event.target);
+    try {
+      if (event && typeof event.clientX === 'number' && typeof event.clientY === 'number' && document.elementsFromPoint) {
+        var stack = document.elementsFromPoint(event.clientX, event.clientY);
+        for (var s = 0; s < stack.length; s++) push(stack[s]);
+      } else if (event && typeof event.clientX === 'number' && typeof event.clientY === 'number' && document.elementFromPoint) {
+        push(document.elementFromPoint(event.clientX, event.clientY));
+      }
+    } catch (_) {}
+    return items;
+  }
+  function closestTarget(event){
+    var candidates = eventCandidateElements(event);
+    var allowDomFallback = commentEnabled && mode === 'picker';
+    var annotatedFallback = null;
+    for (var i = 0; i < candidates.length; i++) {
+      var clicked = candidates[i];
+      var el = clicked;
+      if (clicked && clicked.hasAttribute('data-od-comment-id')) return { target: clicked, clicked: clicked };
+      while (el && el !== document.documentElement) {
+        if (allowDomFallback && meaningfulDomFallbackTarget(el)) return { target: el, clicked: clicked };
+        if (el.getAttribute && (el.hasAttribute('data-od-id') || el.hasAttribute('data-screen-label'))) {
+          var id = el.getAttribute('data-od-id') || el.getAttribute('data-screen-label');
+          if (allowDomFallback && generatedRootAnnotation(el, id)) {
+            el = el.parentElement;
+            continue;
+          }
+          if (allowDomFallback && !annotatedFallback) annotatedFallback = { target: el, clicked: clicked };
+          if (allowDomFallback) break;
+          return { target: el, clicked: clicked };
+        }
+        el = el.parentElement;
+      }
+    }
+    return annotatedFallback;
+  }
+  function relativePoint(ev){ return { x: Math.round(ev.clientX), y: Math.round(ev.clientY) }; }
+  function postStroke(type){ window.parent.postMessage({ type: type, points: stroke.slice() }, '*'); }
+  function schedulePostStroke(){
+    if (strokeFrame !== null) return;
+    strokeFrame = requestAnimationFrame(function(){
+      strokeFrame = null;
+      postStroke('od:pod-stroke');
+    });
+  }
+  // The host switches a plain URL preview to a bridge-enabled srcDoc when
+  // Manual Edit opens. Capture the rendered body as a frozen DOM handoff so
+  // stateful regions outside conventional #app/#root containers are not lost.
+  function runtimeStateAttributeAllowed(name){
+    return name === 'class' ||
+      name === 'style' ||
+      name === 'hidden' ||
+      name === 'open' ||
+      name.indexOf('aria-') === 0 ||
+      (name.indexOf('data-') === 0 && name.indexOf('data-od-') !== 0);
+  }
+  function runtimeStateAttributes(el){
+    var attrs = Object.create(null);
+    if (!el || !el.attributes) return attrs;
+    for (var i = 0; i < el.attributes.length && Object.keys(attrs).length < 64; i++) {
+      var attr = el.attributes[i];
+      if (!attr || !runtimeStateAttributeAllowed(attr.name)) continue;
+      var attrName = String(attr.name || '');
+      var attrValue = String(attr.value || '');
+      if (attrName.length > 128 || attrValue.length > 20000) continue;
+      attrs[attrName] = attrValue;
+    }
+    return attrs;
+  }
+  function runtimeStatePath(el){
+    var path = [];
+    var node = el;
+    while (node && node !== document.body) {
+      var parent = node.parentElement;
+      if (!parent || path.length >= 64) return null;
+      var index = Array.prototype.indexOf.call(parent.children, node);
+      if (index < 0 || index > 100000) return null;
+      path.unshift(index);
+      node = parent;
+    }
+    return node === document.body ? path : null;
+  }
+  function runtimeStateRoots(){
+    if (!document.body) return [];
+    var roots = [];
+    var canonical = document.body.querySelectorAll('#app, #root, [data-reactroot]');
+    for (var c = 0; c < canonical.length && roots.length < 64; c++) {
+      roots.push(canonical[c]);
+    }
+    // Stateful overlays and detail panes are often siblings of #app/#root.
+    // Capture the outermost identified sibling roots as well; otherwise the
+    // attribute pass can restore an open/hidden state while leaving that pane's
+    // dynamic body at its source placeholder. Never select an ancestor or
+    // descendant of a canonical root, so framework-owned trees keep their
+    // existing single snapshot boundary.
+    var identified = document.body.querySelectorAll('[id]');
+    for (var i = 0; i < identified.length && roots.length < 64; i++) {
+      var candidate = identified[i];
+      var overlaps = false;
+      for (var r = 0; r < roots.length; r++) {
+        if (roots[r].contains(candidate) || candidate.contains(roots[r])) {
+          overlaps = true;
+          break;
+        }
+      }
+      if (!overlaps) roots.push(candidate);
+    }
+    return roots;
+  }
+  function captureRuntimeBodyHtml(){
+    if (!document.body || !document.body.cloneNode) return null;
+    try {
+      var clone = document.body.cloneNode(true);
+      var liveControls = document.body.querySelectorAll('input, textarea, option');
+      var clonedControls = clone.querySelectorAll('input, textarea, option');
+      var controlCount = Math.min(liveControls.length, clonedControls.length);
+      for (var controlIndex = 0; controlIndex < controlCount; controlIndex++) {
+        var liveControl = liveControls[controlIndex];
+        var clonedControl = clonedControls[controlIndex];
+        var controlTag = String(liveControl.tagName || '').toLowerCase();
+        if (controlTag === 'textarea') {
+          clonedControl.textContent = String(liveControl.value == null ? '' : liveControl.value);
+        } else if (controlTag === 'option') {
+          if (liveControl.selected) clonedControl.setAttribute('selected', '');
+          else clonedControl.removeAttribute('selected');
+        } else {
+          clonedControl.setAttribute('value', String(liveControl.value == null ? '' : liveControl.value));
+          if (liveControl.type === 'checkbox' || liveControl.type === 'radio') {
+            if (liveControl.checked) clonedControl.setAttribute('checked', '');
+            else clonedControl.removeAttribute('checked');
+          }
+        }
+      }
+      // Host bridges belong to the URL browsing context. Keeping their script
+      // elements in the frozen body is unnecessary (innerHTML scripts are
+      // inert) and leaks transport-only nodes into Manual Edit's DOM paths.
+      var cloneScripts = clone.querySelectorAll('script');
+      for (var scriptIndex = cloneScripts.length - 1; scriptIndex >= 0; scriptIndex--) {
+        var scriptNode = cloneScripts[scriptIndex];
+        var scriptAttrs = scriptNode.attributes || [];
+        var hostScript = false;
+        for (var scriptAttrIndex = 0; scriptAttrIndex < scriptAttrs.length; scriptAttrIndex++) {
+          var scriptAttrName = String(scriptAttrs[scriptAttrIndex].name || '');
+          if (scriptAttrName.indexOf('data-od-url-') === 0 && /-bridge$/.test(scriptAttrName)) {
+            hostScript = true;
+            break;
+          }
+        }
+        if (hostScript) scriptNode.remove();
+      }
+      var html = String(clone.innerHTML || '');
+      return html.length <= 2097152 ? html : null;
+    } catch (_) {
+      return null;
+    }
+  }
+  function captureRuntimeState(){
+    var entries = [];
+    var roots = [];
+    var rootHtmlLength = 0;
+    var bodyHtml = captureRuntimeBodyHtml();
+    // Keep the old bounded root capture only as an oversize/DOM-clone
+    // fallback. Normal Edit entry carries exactly one copy of the rendered
+    // markup instead of duplicating the entire body plus its app roots.
+    if (bodyHtml === null) {
+      var runtimeRoots = runtimeStateRoots();
+      for (var rootIndex = 0; rootIndex < runtimeRoots.length && roots.length < 64; rootIndex++) {
+        var root = runtimeRoots[rootIndex];
+        var rootTag = String(root.tagName || '').toLowerCase();
+        var rootPath = runtimeStatePath(root);
+        if (!rootPath) continue;
+        var rootHtml = String(root.innerHTML || '');
+        if (rootHtmlLength + rootHtml.length > 2097152) break;
+        var rootEntry = {
+          path: rootPath,
+          tag: rootTag,
+          html: rootHtml
+        };
+        if (root.id && String(root.id).length <= 4096) rootEntry.id = String(root.id);
+        var rootOdId = root.getAttribute && root.getAttribute('data-od-id');
+        if (rootOdId && String(rootOdId).length <= 4096) rootEntry.odId = String(rootOdId);
+        roots.push(rootEntry);
+        rootHtmlLength += rootHtml.length;
+      }
+    }
+    var nodes = document.body ? document.body.querySelectorAll('*') : [];
+    var count = Math.min(nodes.length, 3500);
+    for (var i = 0; i < count; i++) {
+      var el = nodes[i];
+      var path = runtimeStatePath(el);
+      if (!path) continue;
+      var entry = {
+        path: path,
+        tag: String(el.tagName || '').toLowerCase(),
+        attrs: runtimeStateAttributes(el)
+      };
+      if (el.id && String(el.id).length <= 4096) entry.id = String(el.id);
+      var odId = el.getAttribute && el.getAttribute('data-od-id');
+      if (odId && String(odId).length <= 4096) entry.odId = String(odId);
+      var tag = entry.tag;
+      if (tag === 'input' || tag === 'textarea' || tag === 'select') {
+        var value = String(el.value == null ? '' : el.value);
+        if (value.length <= 100000) entry.value = value;
+      }
+      if (tag === 'input' && (el.type === 'checkbox' || el.type === 'radio')) {
+        entry.checked = !!el.checked;
+      }
+      if (tag === 'select') entry.selectedIndex = Number(el.selectedIndex);
+      if (el.scrollLeft) entry.scrollLeft = Number(el.scrollLeft);
+      if (el.scrollTop) entry.scrollTop = Number(el.scrollTop);
+      entries.push(entry);
+    }
+    return {
+      version: 1,
+      hash: String(window.location.hash || '').slice(0, 4096),
+      bodyHtml: bodyHtml,
+      roots: roots,
+      htmlAttrs: runtimeStateAttributes(document.documentElement),
+      bodyAttrs: runtimeStateAttributes(document.body),
+      entries: entries
+    };
+  }
+  window.addEventListener('message', function(ev){
+    var data = ev && ev.data;
+    if (!data || !data.type) return;
+    if (data.type === 'od:url-selection-bridge-probe') {
+      postReady();
+      return;
+    }
+    if (data.type === 'od:preview-runtime-state-capture' && data.id) {
+      window.parent.postMessage({
+        type: 'od:preview-runtime-state-captured',
+        id: String(data.id),
+        state: captureRuntimeState()
+      }, '*');
+      return;
+    }
+    if (data.type === 'od:comment-mode') {
+      commentEnabled = !!data.enabled;
+      mode = data.mode === 'pod' ? 'pod' : 'picker';
+      document.documentElement.toggleAttribute('data-od-comment-mode', commentEnabled);
+      document.documentElement.setAttribute('data-od-comment-mode-kind', mode);
+      if (commentEnabled) setTimeout(postTargets, 0);
+      else {
+        hoveredId = null;
+        activeCommentElementId = null;
+        activeCommentSelector = null;
+      }
+      if (!commentEnabled || mode !== 'pod') {
+        drawing = false;
+        stroke = [];
+        try { window.parent.postMessage({ type: 'od:pod-clear' }, '*'); } catch (_) {}
+      }
+      return;
+    }
+    if (data.type === 'od:comment-active-target' && data.validateForSave && typeof data.requestId === 'string') {
+      var saveNode = null;
+      try { saveNode = document.querySelector(String(data.selector)); } catch (_) {}
+      var saveTarget = saveNode && targetFrom(saveNode, true, null, null, true);
+      window.parent.postMessage(saveTarget
+        ? Object.assign({}, saveTarget, { type: 'od:comment-active-target-update', documentVersion: commentDocumentVersion, requestId: data.requestId, requestedSelector: data.selector })
+        : { type: 'od:comment-location-missing', documentVersion: commentDocumentVersion, requestId: data.requestId }, '*');
+      return;
+    }
+    if (data.type === 'od:comment-active-target') {
+      activeCommentElementId = data.elementId ? String(data.elementId) : null;
+      activeCommentSelector = data.selector ? String(data.selector) : null;
+      if ((String(activeCommentElementId || '').indexOf('cmt:') === 0 || commentSelectorClaimsIdentity(activeCommentSelector)) && data.locate && typeof data.requestId === 'string') {
+        var target = findCommentTargetByIdentity(activeCommentElementId, activeCommentSelector);
+        var payload = target && targetFrom(target, true);
+        if (payload) {
+          try { target.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' }); } catch (_) {}
+          payload = targetFrom(target, true);
+        }
+        window.parent.postMessage(payload
+          ? Object.assign({}, payload, { type: 'od:comment-active-target-update', requestId: data.requestId })
+          : { type: 'od:comment-location-missing', requestId: data.requestId }, '*');
+        return;
+      }
+      schedulePostActiveCommentTarget();
+    }
+  });
+  document.addEventListener('mouseover', function(ev){
+    if (!commentEnabled || mode !== 'picker') return;
+    var result = closestTarget(ev);
+    if (!result) return;
+    var payload = targetFrom(result.target, true, result.clicked);
+    if (!payload || payload.elementId === hoveredId) return;
+    hoveredId = payload.elementId;
+    window.parent.postMessage(Object.assign({}, payload, { type: 'od:comment-hover' }), '*');
+  }, true);
+  document.addEventListener('mouseout', function(ev){
+    if (!commentEnabled || mode !== 'picker') return;
+    var result = closestTarget(ev);
+    if (!result) return;
+    var next = ev.relatedTarget;
+    while (next && next !== document.documentElement) {
+      if (next === result.target) return;
+      next = next.parentElement;
+    }
+    hoveredId = null;
+    window.parent.postMessage({ type: 'od:comment-leave' }, '*');
+  }, true);
+  // Keep same-project HTML navigation in the workspace even on the canonical
+  // URL transport. Otherwise leaving Manual Edit makes a link replace the
+  // iframe document while the workspace tab still points at the old file.
+  document.addEventListener('click', function(ev){
+    if (commentEnabled || ev.defaultPrevented || ev.button !== 0 || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return;
+    var origin = ev.target;
+    var link = origin && origin.closest ? origin.closest('a[href]') : null;
+    var destination = previewHtmlFileForLink(link);
+    if (!destination) return;
+    ev.preventDefault();
+    window.parent.postMessage({
+      type: 'od:preview-open-file',
+      fileName: destination.fileName,
+      search: destination.search,
+      hash: destination.hash
+    }, '*');
+  }, true);
+  document.addEventListener('click', function(ev){
+    if (!commentEnabled || mode !== 'picker') return;
+    var result = closestTarget(ev);
+    if (result) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      var payload = targetFrom(result.target, true, result.clicked, { x: ev.clientX, y: ev.clientY });
+      if (payload) {
+        activeCommentElementId = payload.elementId || activeCommentElementId;
+        activeCommentSelector = payload.selector || activeCommentSelector;
+        window.parent.postMessage(payload, '*');
+      }
+      return;
+    }
+    var t = ev.target;
+    var walk = t && t.nodeType === 1 ? t : null;
+    while (walk && walk !== document.documentElement) {
+      var tag = walk.tagName;
+      if (tag === 'A' || tag === 'BUTTON' || tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || tag === 'LABEL') return;
+      if (walk.isContentEditable) return;
+      walk = walk.parentElement;
+    }
+    ev.preventDefault();
+    ev.stopPropagation();
+    var pinX = Math.round(ev.clientX);
+    var pinY = Math.round(ev.clientY);
+    var pinId = 'pin-' + Date.now().toString(36) + '-' + Math.floor(Math.random() * 1e6).toString(36);
+    window.parent.postMessage({
+      type: 'od:comment-target',
+      elementId: pinId,
+      selector: '[data-od-pin="' + pinId + '"]',
+      label: 'pin',
+      text: '',
+      position: { x: pinX - 12, y: pinY - 12, width: 24, height: 24 },
+      hoverPoint: { x: pinX, y: pinY },
+      htmlHint: '',
+      style: null,
+      freePin: true
+    }, '*');
+  }, true);
+  document.addEventListener('pointerdown', function(ev){
+    if (!commentEnabled || mode !== 'pod' || ev.button !== 0) return;
+    drawing = true;
+    stroke = [relativePoint(ev)];
+    ev.preventDefault();
+    ev.stopPropagation();
+    postStroke('od:pod-stroke');
+  }, true);
+  document.addEventListener('pointermove', function(ev){
+    if (!drawing || mode !== 'pod') return;
+    var point = relativePoint(ev);
+    var last = stroke[stroke.length - 1];
+    if (last && Math.hypot(last.x - point.x, last.y - point.y) < 4) return;
+    stroke.push(point);
+    ev.preventDefault();
+    ev.stopPropagation();
+    schedulePostStroke();
+  }, true);
+  function finishStroke(ev){
+    if (!drawing || mode !== 'pod') return;
+    drawing = false;
+    if (strokeFrame !== null) { cancelAnimationFrame(strokeFrame); strokeFrame = null; }
+    if (ev) {
+      ev.preventDefault();
+      ev.stopPropagation();
+    }
+    postStroke('od:pod-select');
+  }
+  document.addEventListener('pointerup', finishStroke, true);
+  document.addEventListener('pointercancel', finishStroke, true);
+  window.addEventListener('resize', schedulePostTargets);
+  document.addEventListener('scroll', function(){
+    schedulePostActiveCommentTarget();
+    schedulePostTargets();
+  }, true);
+  var mo = new MutationObserver(schedulePostTargets);
+  mo.observe(document.documentElement, { subtree: true, childList: true });
+  ensureStyle();
+  postReady();
+})();
+</script>

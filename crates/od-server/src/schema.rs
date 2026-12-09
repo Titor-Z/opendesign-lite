@@ -235,6 +235,25 @@ pub const CORE_DDL: &str = r#"
 
     CREATE INDEX IF NOT EXISTS idx_preview_comments_conversation
       ON preview_comments(project_id, conversation_id, updated_at DESC);
+
+    -- 评论文级已读标记（上游 `db.ts` 同名表）：按「项目 × 观察者作用域」存毫秒时间戳。
+    CREATE TABLE IF NOT EXISTS project_comment_read_state (
+      project_id TEXT NOT NULL,
+      viewer_scope TEXT NOT NULL,
+      last_read_at INTEGER NOT NULL,
+      PRIMARY KEY (project_id, viewer_scope),
+      FOREIGN KEY(project_id) REFERENCES projects(id) ON DELETE CASCADE
+    );
+
+    -- 文件级已读标记（上游 `db.ts` 同名表）：逐条评论 ID，不从时间戳推断。
+    CREATE TABLE IF NOT EXISTS project_comment_seen (
+      project_id TEXT NOT NULL,
+      viewer_scope TEXT NOT NULL,
+      comment_id TEXT NOT NULL,
+      PRIMARY KEY (project_id, viewer_scope, comment_id),
+      FOREIGN KEY(project_id) REFERENCES projects(id) ON DELETE CASCADE,
+      FOREIGN KEY(comment_id) REFERENCES preview_comments(id) ON DELETE CASCADE
+    );
     CREATE INDEX IF NOT EXISTS idx_preview_comments_conversation_created
       ON preview_comments(project_id, conversation_id, created_at ASC);
 
@@ -325,7 +344,7 @@ pub const CORE_DDL: &str = r#"
   "#;
 
 /// 核心表名清单，供测试与诊断用。
-pub const CORE_TABLES: [&str; 17] = [
+pub const CORE_TABLES: [&str; 19] = [
     "projects",
     "workspace_projects",
     "team_project_materializations",
@@ -337,6 +356,8 @@ pub const CORE_TABLES: [&str; 17] = [
     "message_event_batches",
     "daemon_maintenance_passes",
     "preview_comments",
+    "project_comment_read_state",
+    "project_comment_seen",
     "tabs",
     "tabs_state",
     "deployments",

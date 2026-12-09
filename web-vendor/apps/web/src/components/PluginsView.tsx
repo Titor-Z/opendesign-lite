@@ -2040,6 +2040,27 @@ export function ExtensionsMarketplace({
       return `${card.title} ${card.description}`.toLowerCase().includes(q);
     });
   }, [cards, category, query]);
+  // od-patch: LM-010 卡片分批上屏（每批 60），过滤/计数与动作仍用全量 `visibleCards`（见 docs/LocalModifications.md）
+  const [visibleLimit, setVisibleLimit] = useState(60);
+  useEffect(() => {
+    setVisibleLimit(60);
+  }, [query, category, mode, scope]);
+  const renderedCards = visibleCards.slice(0, visibleLimit);
+  const loadMoreRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    const node = loadMoreRef.current;
+    if (!node) return undefined;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setVisibleLimit((limit) => limit + 60);
+        }
+      },
+      { rootMargin: '800px' },
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [visibleCards.length, visibleLimit]);
   const catalogLoading =
     loading
     || loadedMarketplaceIdentity !== marketplaceIdentity
@@ -2212,7 +2233,7 @@ export function ExtensionsMarketplace({
           />
         ) : (
           <div className="plugin-marketplace__rows">
-            {visibleCards.map((card) => {
+            {renderedCards.map((card) => {
               const busy =
                 card.action.kind === 'install'
                   ? installingKeys.has(card.action.plugin.key)
@@ -2446,6 +2467,9 @@ export function ExtensionsMarketplace({
                 </article>
               );
             })}
+            {renderedCards.length < visibleCards.length ? (
+              <div ref={loadMoreRef} aria-hidden style={{ height: 1 }} />
+            ) : null}
           </div>
         )}
       </div>

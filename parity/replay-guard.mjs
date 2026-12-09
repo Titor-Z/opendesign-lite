@@ -6,22 +6,43 @@
 // 出现在报告里。没有守卫时，"多了几条差异"就淹没在噪声里；有了守卫，差异集合一变
 // 就会失败，逼人回来看。
 import { execFileSync } from 'node:child_process';
+import { binaryPath } from './lib/identity.mjs';
 
 const REPO = 'D:/opendesign-lite';
-const BUILD =
-  'D:/opendesign-lite/target/release/od-server.exe --port 7461 --data D:/opendesign-lite/tmp-replay-guard';
+const BUILD = `${binaryPath('release', REPO)} --port 7461 --data ${REPO}/tmp-replay-guard`;
 
 // 已知且**有理由**的差异：从 `rust/REPLAY.md` 抄来。
 // 键是 `用例名|JSON 路径|差异种类`，值是保留理由。
+// 当前录制集只有 delete-project-missing；以下旧名单对应已移出录制集的用例，
+// 保留条目会一直误报「不再出现」——重新录制那些端点时按需加回。
 const EXPECTED = new Map([
-  ['app-config|$.config.telemetry|missing key', '本地版不收集遥测'],
-  ['health|$.version|value', '版本号本来不同'],
-  ['version|$.version.version|value', '版本号本来不同'],
-  ['design-systems|$.designSystems[50].swatches[1]|value', '51 套里仅 1 套的 support 槽取色与上游不同（回退优先级待核）'],
-  ['prompt-templates|$.promptTemplates[69].id|value', '同一 surface 内的排序与上游有 1 处差异（内容一致，仅顺序）'],
-  ['agents|$.agents[0].id|value', '上游列 27 个 CLI；我们只支持 pi / opencode（范围决定，见 SURFACE）'],
-  ['design-templates|$.designTemplates[20].examplePrompt|value', '前缀含 2 个反斜杠：serde_yaml 会解转义，上游的 YAML 解析保留原文；仅 1 条模板'],
-  ['skills|$.skills[67].triggers[3]|type', '源文件里有一条畸形 trigger（`1 figma` 那行），两边的 YAML 解析器给出了不同形状；只此一条'],
+  // share-state：上游先验工作区身份（无身份 409），我们单机版无工作区、无发布记录，
+  // 按 SURFACE 规则一回答「事实」：项目存在→200 空形状，项目不存在→404。
+  // 案例里用的 p1 在录制库里不存在，所以三个差异都源于「先验存在性」这一个决定。
+  ['share-state-unbound|(无路径)|409→404', '单机版无工作区身份：share-state 先查项目存在性（不存在 404），上游先验身份（409）'],
+  ['share-state-unbound|(无路径)|missing key', '404 响应不带 share-state 的 no-store 头；200 分支才带'],
+  ['share-state-unbound|$.error|type', '错误体形状不同：我们用 {code,message} 对象，上游用字符串 code'],
+  ['share-state-unknown-project|(无路径)|409→404', '同上：项目不存在回 404'],
+  ['share-state-unknown-project|(无路径)|missing key', '同上：404 不带 no-store'],
+  ['share-state-unknown-project|$.error|type', '同上：错误体形状不同'],
+  // app-config：本地不收集遥测，所以没有 telemetry 键（SURFACE：不做遥测上报）。
+  ['app-config-get|$.config.telemetry|missing key', '本地版不收集遥测'],
+  // 内置项目位置：名字与路径都与上游不同（上游 `.od/projects` + 英文名）。
+  // 注：回放对每个用例只报**第一处**差异，这处命中后 path 不会再单独出现在名单里，
+  // 所以只登记 name（path 的差异已在 rust/REPLAY.md 写明）。
+  ['project-locations-get|$.locations[0].name|value', '内置位置改叫「OpenDesign 项目」，路径为 ~/opendesign（跳过 path 单独登记）'],
+  // 空事实目录：上游带云端目录/内置资产，本构建没有。
+  ['codex-pets|$.pets|length', '本构建不随包发布宠物资产，列表为空'],
+  ['connectors-discovery|$.connectors|length', '不连 Composio 云端，连接器目录为空'],
+  // 公告栏：上游经 Cloudflare 代理，带一堆 CDN 头；我们本地直接回同一份空列表。
+  ['message-center-public|(无路径)|missing key', '上游经云端代理（Cloudflare 头/cookie/缓存头），本地直接回 JSON'],
+  ['message-center-public|(无路径)|text', '上游 content-type 还带 charset，本地单值'],
+  ['message-center-public|(无路径)|extra key', '本地响应带 ETag，上游这次没带（代理层差异）'],
+  // `conversations/:cid` 上游没有 GET 路由，回的是 express 默认 HTML 404；
+  // 我们按 API 约定回 JSON 404（状态码一致），头也不同。
+  ['conversation-get-missing|(无路径)|missing key', '上游走 express 默认 HTML 404（带 CSP/nosniff），本地回 JSON 404'],
+  ['conversation-get-missing|(无路径)|text', '上游 body 是 HTML，本地是 JSON；状态码都是 404'],
+  ['conversation-get-missing|(无路径)|extra key', '本地响应带 ETag，上游 express 默认 404 不带'],
 ]);
 
 let report;

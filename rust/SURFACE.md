@@ -27,40 +27,67 @@
 
 产品定位：**单机、单用户、本地**的设计工具，运行时零 Node，用 Tauri 包 WebView。
 
-三条由此推出的推论：
-1. 不联云 → 一切需要账号、团队、云端存储的接口不做；
-2. 单用户 → 协同、在线状态、评论中继不做；
-3. 本地进程 → 部署、市场分发、遥测上报不做。
+三条推论（2026-12-03 修订）：
+1. 不依赖账号 → 需要云端账号/团队空间的接口不做（工作区只做本地等价物）；
+2. 单用户 → 协同编辑、在线状态、评论中继不做；
+3. 本地进程 → 部署发布与遥测上报不做。
 
-## 一、明确不做（按域）
+**注意两处旧结论作废**：「市场分发不做」「记忆库不做」——市场改为本地目录 + 允许联网，
+记忆改为本地存储 + 本地/模型抽取（见第二节）。
 
-| 上游域 | 路由数 | 不做的东西 | 为什么 | 重新考虑的条件 |
-| --- | --- | --- | --- | --- |
-| `/api/workspace*`、`/api/workspaces`、`/api/project-locations` | 23 | 工作区成员、共享可见性、项目认领与转移 | 单用户没有"成员"概念；上游这套是为团队目录做的 | 要做多人协作时整域重来，不是补接口 |
-| `/api/connectors*`、`/api/integrations`、`/api/amr` | 22 | 第三方连接器、AMR 云账号 | 需要云端授权与账号体系 | 有云端账号体系时 |
-| `/api/marketplaces`、`/api/community` | 8 | 插件/模板市场 | 分发渠道，本地版不需要 | 要做生态分发时 |
-| `/api/deploy`、`/api/objects`、`/api/public-file-stops`、`/api/social-share` | 11 | 部署、对象存储、公开发布、社交分享 | 全部依赖托管服务 | 要做发布能力时 |
-| `/api/routines*`、`/api/automation-*` | 20 | 定时任务与自动化流水线 | 本地单机没有"无人值守"场景 | 要做后台自动化时 |
-| `/api/memory` | 21 | 跨会话记忆库 | 依赖云端向量存储；本地意义有限 | 要做本地记忆时（可自己实现，不必对齐） |
-| `/api/media`、`/api/upload`、`/api/asset-cache` | 9 | 媒体任务队列与云上传 | 已记入 `rust/OUT-OF-SCOPE.md` 的媒体管线 | 同 OUT-OF-SCOPE |
-| `/api/xai`、`/api/proxy`、`/api/provider` | 12 | 出站代理与厂商直连 | 与"零 Node、本地直连 agent CLI"的定位冲突 | 需要浏览器端直连上游 API 时 |
-| `/api/analytics`、`/api/metrics`、`/api/observability`、`/api/attribution`、`/api/diagnostics` | 13 | 遥测与指标上报 | 本地版不收集用户数据 | 需要产品分析时（要重新做隐私评估） |
-| `/api/codex-pets`、`/api/orbit`、`/api/atoms`、`/api/research`、`/api/dialog`、`/api/editors`、`/api/test`、`/api/system`、`/api/daemon` | 24 | 实验性/内部/诊断端点 | 与产品能力无关或仅上游开发使用 | 逐条评估，不批量恢复 |
-| `/api/plugins`、`/api/applied-plugins` | 27 | 插件运行时与商店 | 插件需要沙箱与分发，超出单机范围 | 要做插件生态时 |
+## 一、明确不做（只剩「发布链路」）
 
-## 二、要做（只是还没做完）
+2026-12-03 改判：工作区/协作、媒体、记忆、市场**要做**（见第二节）。
+只有真正依赖托管服务的发布链路仍不做。
+
+| 上游域 | 路由数 | 不做的东西 | 为什么 |
+| --- | --- | --- | --- |
+| `/api/deploy`（写）、`/api/objects`、`/api/public-file-stops`、`/api/social-share` | 11 | 真发布到 Vercel / Cloudflare Pages、对象存储、公开发布、社交分享 | 需要托管账号与第三方 API；本产品不做分发链路 |
+| `/api/analytics`、`/api/metrics`、`/api/observability`、`/api/attribution` | 13 | 遥测与指标上报 | 本地版不收集用户数据（`/api/app-config` 不写 `telemetry` 键） |
+
+**已实现的例外（不属「不做」）**：`GET /api/projects/:id/deployments` 只读本地 `deployments` 表，
+不碰 provider，2026-12-03 已实现并通过 `app replay`。
+
+## 二、要做（四个域已改判，按优先级排列）
+
+优先级草案：**工作区/协作 → 媒体 → 记忆 → 市场**。
+
+### 2.1 工作区 / 协作 / 项目位置（23 条）
+
+- 目标形态：**本地单机等价物**——没有成员与云同步，但要有"项目位置、项目归属、共享状态"的本地语义。
+- 先做读面：`GET /api/workspace-scope`（已实现）、`/api/workspaces`、`/api/project-locations`（已实现）。
+- 再做本地写面：项目认领/转移的本地版、目录扫描认领（`/api/project-locations/scan`）。
+- 不做：成员邀请、在线状态、评论中继（无多人场景）。
+
+### 2.2 媒体（9 条 + `OUT-OF-SCOPE.md` 的管线）
+
+- 先做本地管线：`/api/media/config`、`/api/media/tasks`、本地缩略图/转码（ffmpeg 可选）。
+- 云端 AI 生成 provider（图片/视频）后置；密钥来自设置页的 provider 配置。
+
+### 2.3 记忆（21 条）
+
+- 本地存储：Markdown on disk + 索引/检索 + `/api/memory/events` SSE。
+- 抽取分层（与上游一致）：**本地 CLI（与聊天同一个 agent）优先** → provider 直连兜底 → 环境凭据。
+- 本项目扩展：把 `pi` 接进本地 CLI 抽取（上游 `canUseLocalCliForMemory` 只列 claude/codex/opencode），
+  登记在 `docs/Extensions.md`。
+
+### 2.4 市场（8 条）
+
+- 官方目录：把上游 `plugins/registry/`（2 文件 / 0.4 MB / 478 插件）同步进 `assets-vendor/`，离线可浏览。
+- 联网：**允许**。第三方市场 `POST /api/marketplaces`（仅 `https://`）+
+  `POST /:id/refresh` 拉远端 `open-design-marketplace.json`；官方目录也可从远端刷新。
+- 读面：`GET /api/marketplaces`、`/:id`、`/:id/plugins` 走本地 sqlite 缓存。
+
+### 2.5 其余「只是还没做完」的域
 
 | 上游域 | 路由数 | 说明 |
 | --- | --- | --- |
-| `/api/projects`（读） | 35 | 项目列表/详情/会话/消息已通；文件树、产物、搜索、导出待做 |
-| `/api/projects`（写） | 72 | 创建/删除/改名/文件写入等，按页面需要逐个补 |
+| `/api/projects`（读/写） | 35 / 72 | 文件树、产物、搜索、导出与写接口按页面需要逐个补 |
 | `/api/runs`、`/api/chat`、`/api/run-notices` | 18 | 运行生命周期、发消息、SSE |
-| `/api/templates`、`/api/prompt-templates`、`/api/design-templates` | 8 | 模板目录 |
-| `/api/skills` | 9 | 技能清单（`od-assets` 已有资产层） |
-| `/api/mcp` | 10 | MCP 服务端连接（本地进程，符合定位） |
-| `/api/tools` | 11 | 工具注册表 |
-| `/api/whats-new`、`/api/recent-dirs`、`/api/app-config`、`/api/version`、`/api/health`、`/api/ready` | 9 | 启动期必需（version/health 已完成） |
-| `/api/artifacts`、`/api/live-artifacts`、`/api/critique` | 10 | 产物、评审（`od-jury` 逻辑已就绪） |
+| `/api/templates`、`/api/prompt-templates`、`/api/design-templates` | 8 | 模板目录（嵌套条目枚举待修） |
+| `/api/skills` | 9 | 技能清单（过滤规则待对齐） |
+| `/api/mcp` | 10 | MCP 服务端连接（本地进程）。**已实现**：`install-info`、`install/codex/status`（回「不可用」事实）、stdio MCP 服务端 18 个工具 + `od://` 资源；`install/codex` 的 POST/DELETE 不做（EXT-007）；brief 两工具二期（EXT-006） |
+| `/api/artifacts`、`/api/live-artifacts`、`/api/critique` | 10 | 产物、评审（`od-jury` 已就绪） |
 
 ## 三、当前回答方式
 
@@ -115,6 +142,25 @@
 
 ## 七、判断规则（避免反复纠结）
 
+已在用的判定实例（按本规则处理，不再单独讨论）：
+
+| 端点 | 判定 | 依据 |
+| --- | --- | --- |
+| `GET /api/workspace/directory` | 200 + `{items:[], activeWorkspaceId:null}` | 规则 1：单机构建没有工作区 |
+| `GET /api/projects/:id/workspace-scope` | 200 + `{scope:"unbound"}` | 规则 1：项目本就未绑定工作区 |
+| `GET /api/projects/:id/share-state` | 200 + 从未分享形状 | 规则 1：无发布渠道，就没有分享记录 |
+| `GET /api/analytics/config` | 200 + `{enabled:false, key:null, host:null}` | 规则 1：不接分析服务 |
+| `GET /api/integrations/vela/status` | 200 + `{loggedIn:false}` | 规则 1：无账号体系 |
+| `GET /api/plugins`、`/api/media/config`、`/api/connectors/composio/config` | 200 + 空目录 | 规则 1/3：插件运行时与媒体管线不做 |
+| `GET /api/memory`、`/api/memory/extractions` | 200 + 空数组 | 规则 1：不做记忆库 |
+| `GET /api/live-artifacts`、`.../comments`、`.../media/tasks`、`.../collab/status` | 200 + 空形状 | 规则 1：单机项目无协作/评论/媒体任务 |
+| `GET/PUT /api/projects/:id/comments/read`、`GET .../files/*splat/versions` | 按上游真实实现（非 501） | 两者都是本地 sqlite / 本地文件读，与云端无关；已按上游源码移植并通过 `app replay`（见 `rust/REPLAY.md`） |
+| `POST /api/active`、`GET /api/github/open-design` | 200 + 事实 | 规则 1：无在线状态/无发布渠道 |
+| `GET/PUT /api/project-locations` | 200 + 内置项 + 用户配置 | 规则 1：项目位置是纯本地目录偏好，单机版必须有 |
+| `POST /api/dialog/open-folder` | 200 `{path}` / 取消 `{path:null}` | 规则 1：本机对话框，Tauri 落地后由 WebView 原生能力接管 |
+| `GET /api/connectors/discovery`、`/api/codex-pets`、`/api/media/providers/aihubmix/models` | 200 + 空目录 | 规则 1/3：无云端账号/不联网/不随包发布资产 |
+| `POST /api/project-locations/scan` | 501（欠账） | 规则 2：该有但未实现（依赖项目清单扫描），登记为下一轮 |
+| 发布/停用分享、市场、部署 | 501 | 规则 3：本构建永远不该有 |
 1. **事实上的"没有"** → 200 + 空形状（例：没有工作区、没有连接器、没有市场目录）。
 2. **该有但还没实现** → 501，并写进上表。
 3. **本构建永远不该有**（远程目录、发布渠道）→ 501，并注明"不做"。

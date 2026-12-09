@@ -212,6 +212,7 @@ import {
   applyAppearanceToDocument,
   resolveAccentColor,
 } from '../state/appearance';
+import { AppearanceSection } from './AppearanceSection';
 import { isAutosaveDraftOnlyChange } from '../App';
 import {
   FAILURE_SOUNDS,
@@ -1551,9 +1552,13 @@ export function SettingsDialog({
     ReadonlySet<string>
   >(() => new Set());
   const previousInitialRef = useRef(initial);
-  // Accent only — the theme is a constant now that the app ships light-only.
+  // od-patch: LM-019 外观快照（主题 + 强调色 + 两个开关）。关掉设置时要回滚到
+  // 「最近一次已持久化的外观」，否则预览过的主题会留在页面上。
   const lastSavedAppearanceRef = useRef({
+    theme: initial.theme,
     accentColor: resolveAccentColor(initial.accentColor),
+    accentAutoAdapt: initial.accentAutoAdapt,
+    useDefaultAccent: initial.useDefaultAccent,
   });
 
   useEffect(() => {
@@ -1568,9 +1573,23 @@ export function SettingsDialog({
 
   useEffect(() => {
     lastSavedAppearanceRef.current = {
+      theme: initial.theme,
       accentColor: resolveAccentColor(initial.accentColor),
+      accentAutoAdapt: initial.accentAutoAdapt,
+      useDefaultAccent: initial.useDefaultAccent,
     };
-  }, [initial.accentColor]);
+  }, [initial.theme, initial.accentColor, initial.accentAutoAdapt, initial.useDefaultAccent]);
+
+  // od-patch: LM-019 外观四件套改了立即预览。App 也会在 config 落盘后应用一次，
+  // 但自动保存有延迟，不在这里先写一遍的话用户会先点完、等一拍才看到变化。
+  useLayoutEffect(() => {
+    applyAppearanceToDocument({
+      theme: cfg.theme,
+      accentColor: cfg.accentColor,
+      accentAutoAdapt: cfg.accentAutoAdapt,
+      useDefaultAccent: cfg.useDefaultAccent,
+    });
+  }, [cfg.theme, cfg.accentColor, cfg.accentAutoAdapt, cfg.useDefaultAccent]);
 
   useEffect(() => {
     const previousInitial = previousInitialRef.current;
@@ -3374,7 +3393,10 @@ export function SettingsDialog({
             committedClearedByokProviderKeyRef.current = null;
           }
           lastSavedAppearanceRef.current = {
+            theme: persistedSnapshot.theme,
             accentColor: resolveAccentColor(persistedSnapshot.accentColor),
+            accentAutoAdapt: persistedSnapshot.accentAutoAdapt,
+            useDefaultAccent: persistedSnapshot.useDefaultAccent,
           };
           // If a newer edit landed while the request was in flight,
           // leave the status as 'pending' so the next debounce tick
@@ -6021,6 +6043,15 @@ export function SettingsDialog({
 
               <div className="settings-general-block">
                 <div className="settings-general-block-head">
+                  <h3>{t('settings.appearanceTitle')}</h3>
+                  <p className="hint">{t('settings.appearanceHint')}</p>
+                </div>
+                {/* od-patch: LM-019 上游把这个区块删了，只剩持久化管线没有 UI。 */}
+                <AppearanceSection cfg={cfg} setCfg={setCfg} />
+              </div>
+
+              <div className="settings-general-block">
+                <div className="settings-general-block-head">
                   <h3>{t('settings.systemPrefsTitle')}</h3>
                   <p className="hint">{t('settings.systemPrefsHint')}</p>
                 </div>
@@ -8326,12 +8357,16 @@ function buildMcpStdioServerConfig(info: McpInstallInfo): McpStdioServerConfig {
   };
 }
 
+// od-patch: LM-014 MCP 服务器键名取自 project.config.toml（__OD_MCP_SERVER_NAME__），
+// 不写死上游的 MCP 键名：两台同名安装会互相覆盖客户端的 MCP 注册。见 docs/Identity.md。
+const MCP_SERVER_KEY = __OD_MCP_SERVER_NAME__;
+
 function buildCodexEnvToml(info: McpInstallInfo): string {
   const entries = Object.entries(info.env ?? {});
   if (entries.length === 0) return '';
   return `
 
-[mcp_servers.open-design.env]
+[mcp_servers.${MCP_SERVER_KEY}.env]
 ${entries.map(([key, value]) => `${key} = ${JSON.stringify(value)}`).join('\n')}`;
 }
 
@@ -8343,17 +8378,19 @@ function buildSharedMcpJson(info: McpInstallInfo): string {
     .join('\n');
   return `{
   "mcpServers": {
-    "open-design": ${innerJson}
+    "${MCP_SERVER_KEY}": ${innerJson}
   }
 }`;
 }
 
 // One-click install toggle for Codex: queries the daemon for whether
-// `codex mcp get open-design` succeeds, and POSTs/DELETEs the install
+// `codex mcp get <server>` succeeds, and POSTs/DELETEs the install
 // endpoint to call `codex mcp add/remove` on the user's behalf. The
 // copy-snippet path still works for users who prefer to paste manually
 // or whose Codex CLI is not on PATH (button shows a disabled hint in
 // that case).
+// 本构建不实现一键安装（见 docs/Extensions.md EXT-005）：status 端点保持 501，
+// 因此 `available` 永远是 null，这个组件一定 return null（按钮不出现）。
 function CodexInstallToggle(): JSX.Element | null {
   const { t } = useI18n();
   const [available, setAvailable] = useState<boolean | null>(null);
@@ -8471,7 +8508,7 @@ function IntegrationsSection() {
       buildInstruction: () => t('settings.mcpInstructionCli'),
       buildSnippet: (info) => {
         const inner = JSON.stringify(buildMcpStdioServerConfig(info));
-        return `claude mcp add-json --scope user open-design '${inner}'`;
+        return `claude mcp add-json --scope user ${MCP_SERVER_KEY} '${inner}'`;
       },
       buildSnippetLang: () => 'bash',
     },
@@ -8487,7 +8524,7 @@ function IntegrationsSection() {
         );
         return t('settings.mcpInstructionCodex', { path });
       },
-      buildSnippet: (info) => `[mcp_servers.open-design]\ncommand = ${JSON.stringify(info.command)}\nargs = ${JSON.stringify(info.args)}${buildCodexEnvToml(info)}`,
+      buildSnippet: (info) => `[mcp_servers.${MCP_SERVER_KEY}]\ncommand = ${JSON.stringify(info.command)}\nargs = ${JSON.stringify(info.args)}${buildCodexEnvToml(info)}`,
       buildSnippetLang: () => 'toml',
     },
     {
@@ -8503,7 +8540,7 @@ function IntegrationsSection() {
       buildDeeplink: (info) => {
         const inner = buildMcpStdioServerConfig(info);
         const encoded = utf8Btoa(JSON.stringify(inner));
-        return `cursor://anysphere.cursor-deeplink/mcp/install?name=open-design&config=${encoded}`;
+        return `cursor://anysphere.cursor-deeplink/mcp/install?name=${MCP_SERVER_KEY}&config=${encoded}`;
       },
       deeplinkLabel: () => t('settings.mcpDeeplinkInstallCursor'),
     },
@@ -8526,7 +8563,7 @@ function IntegrationsSection() {
         t('settings.mcpInstructionCopilot', {
           shortcut: commandPaletteShortcut(info.platform),
         }),
-      buildSnippet: (info) => `{\n  "servers": {\n    "open-design": {\n      "type": "stdio",\n      "command": ${JSON.stringify(info.command)},\n      "args": ${JSON.stringify(info.args)}${info.env && Object.keys(info.env).length > 0 ? `,\n      "env": ${JSON.stringify(info.env)}` : ''}\n    }\n  }\n}`,
+      buildSnippet: (info) => `{\n  "servers": {\n    "${MCP_SERVER_KEY}": {\n      "type": "stdio",\n      "command": ${JSON.stringify(info.command)},\n      "args": ${JSON.stringify(info.args)}${info.env && Object.keys(info.env).length > 0 ? `,\n      "env": ${JSON.stringify(info.env)}` : ''}\n    }\n  }\n}`,
       buildSnippetLang: () => 'json',
     },
     {
@@ -8545,7 +8582,7 @@ function IntegrationsSection() {
         t('settings.mcpInstructionZed', {
           shortcut: settingsShortcut(info.platform),
         }),
-      buildSnippet: (info) => `{\n  "context_servers": {\n    "open-design": {\n      "source": "custom",\n      "command": ${JSON.stringify(info.command)},\n      "args": ${JSON.stringify(info.args)}${info.env && Object.keys(info.env).length > 0 ? `,\n      "env": ${JSON.stringify(info.env)}` : ''}\n    }\n  }\n}`,
+      buildSnippet: (info) => `{\n  "context_servers": {\n    "${MCP_SERVER_KEY}": {\n      "source": "custom",\n      "command": ${JSON.stringify(info.command)},\n      "args": ${JSON.stringify(info.args)}${info.env && Object.keys(info.env).length > 0 ? `,\n      "env": ${JSON.stringify(info.env)}` : ''}\n    }\n  }\n}`,
       buildSnippetLang: () => 'json',
     },
     {

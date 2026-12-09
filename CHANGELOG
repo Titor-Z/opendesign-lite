@@ -1,12 +1,25 @@
 # Changelog
 
-## 0.1.0
+## 0.2.0
 
-建立项目文档体系与工程骨架。
+可安装的三平台桌面应用（Tauri 2 + GitHub Actions）。
 
-- 主控文档 `AGENTS.md`：进度看板、认知修正、开发规范、备注。
-- 讨论记录 `docs/Taolun.md`：回填启动阶段六次讨论，含讨论标识与关联待办。
-- 发布记录 `docs/Release.md` 与 `CHANGELOG`：版本更新以陈述句记录，只保留最新版本。
-- 标识规则：讨论标识为 `TL` 加时间戳，待办标识为 `TD` 加 UUID。
-- 开发流程：记录讨论、列入计划、完成后归档、验证后发布。
-- 迁移路线：登记九项待办，覆盖性能基线、Tauri 换壳、核心库、设计流程、评审流程、后端替换、前端瘦身与工程任务。
+- 桌面壳 `crates/od-desktop`：同进程内起守护进程，窗口加载本地服务页面；`1280×900`、最小
+  `900×600`、二次启动聚焦已有窗口、关窗优雅停机。
+- 三平台产物：Windows NSIS（当前用户安装，免管理员）、macOS dmg（universal）、Linux
+  AppImage + deb；全部资源随包分发，运行时零网络取资源。
+- 资源定位脱离当前工作目录：新增 `paths::asset_root()` 与 `OD_ASSET_ROOT`，替换 12 处写死的
+  `assets-vendor/...`。
+- 跨平台运行时：新增 `crates/od-env`，按平台解析真实可用 `PATH`（macOS/Linux 走登录 shell），
+  修掉「从桌面图标启动后 `pi`/`node` 被判定为未安装」；数据目录按平台落在 `%APPDATA%`、
+  `~/Library/Application Support`、`$XDG_DATA_HOME`。
+- 守护进程启动逻辑抽成 `od-server::daemon`（命令行与桌面壳共用），端口被占用时自动顺延。
+- 安装完整性：`assets-manifest.json`（7142 文件 / 186.6 MB 的 hash 前缀）+ `--check` 校验；
+  桌面壳启动后后台校验，缺资源时窗口导航到「安装不完整」说明页（并写 `<data>/logs/integrity.jsonl`），
+  不再白屏；新增 `parity/check-case.mjs`（大小写敏感审计）与 `parity/check-secrets.mjs`（凭据扫描）。
+- 启动体验：窗口先显示内置占位页，校验与插件扫描完成后自动导航，首帧不再等扫描；
+  随包插件加树指纹缓存（首次启动 22.5 s → 之后约 4 s，原每次 7–10 s）。
+- 实测：Windows NSIS 安装包 100.3 MiB，安装后 238 MB，常驻内存 34–67 MB，478 个插件全部可列。
+- 仓库合规：根 `LICENSE`（Apache-2.0）+ `NOTICE`（标注派生自上游）+ `README.md`；
+  移出三个测试用 sqlite 库并纳入忽略。
+- 文档：新增 `docs/Desktop.md`（安装/卸载/未签名提示/CI 分钟预算/故障排查）。

@@ -1,0 +1,9 @@
+[package]
+name = "od-env"
+version = "0.1.0"
+edition = "2024"
+
+# 平台环境层：PATH 解析、用户目录、资产根。
+# 为什么单独成 crate：`od-agent`（拉子进程）与 `od-server`（找资产）都要用，
+# 而 `od-agent` 不能依赖 `od-server`（会成环），`od-core` 又不做 IO（见其 crate 文档）。
+[dependencies]

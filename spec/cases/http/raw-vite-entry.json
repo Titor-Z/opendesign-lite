@@ -1,0 +1,18 @@
+{
+  "name": "vite-entry",
+  "request": {
+    "method": "GET",
+    "path": "/api/projects/raw-probe/raw/vite/index.html",
+    "headers": null
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8",
+    "cache-control": "no-cache",
+    "etag": "W/\"39329f498de51ed6\"",
+    "last-modified": "Wed, 02 Dec 2026 18:55:35 GMT"
+  },
+  "bodyBytes": 235,
+  "bodySha256": "8343bd4ebf64bafc67f92caa44c319fb8c40f2f774e39872485bc77f4f6e36c8",
+  "bodyHead": "<!doctype html><html><head><title>Vite dist</title><script type=\"module\" crossorigin src=\"dist/assets/app-abc123.js\"></script><link rel=\"stylesheet\" href=\"dist/assets/app-def456.css\"></head><body><div id=\"root\">dist</div></body></html>"
+}

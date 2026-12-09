@@ -14,9 +14,11 @@ import { spawn, execSync } from 'node:child_process';
 import { setTimeout as delay } from 'node:timers/promises';
 import { mkdirSync, rmSync } from 'node:fs';
 
+import { binaryPath } from './lib/identity.mjs';
+
 const PORT = Number(process.env.PORT ?? 7491);
 const DATA = 'data-bench-mem';
-const BIN = process.env.OD_SERVER_BIN ?? 'target/release/od-server.exe';
+const BIN = process.env.OD_SERVER_BIN ?? binaryPath('release');
 
 rmSync(DATA, { recursive: true, force: true });
 mkdirSync(DATA, { recursive: true });

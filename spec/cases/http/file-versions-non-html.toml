@@ -1,0 +1,11 @@
+[request]
+method = "GET"
+path = "/api/projects/align-probe-1/files/a.css/versions"
+
+[response]
+status = 400
+optional_headers = []
+
+[response.headers]
+content-type = "application/json; charset=utf-8"
+etag = "[..]"

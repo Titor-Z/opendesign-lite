@@ -1,0 +1,19 @@
+{
+  "name": "api-unknown-upstream",
+  "note": "上游对未知 /api 路由回的是 express 默认 404 错页；本项目按 rust/SURFACE.md §3 的政策回 501 NOT_IMPLEMENTED（并写 logs/missing-calls.jsonl），这是**有意保留的差异**，见 rust/REPLAY.md。",
+  "request": {
+    "method": "GET",
+    "path": "/api/nope-route",
+    "headers": {
+      "accept": "text/html"
+    }
+  },
+  "status": 404,
+  "headers": {
+    "content-security-policy": "default-src 'none'",
+    "content-type": "text/html; charset=utf-8",
+    "x-content-type-options": "nosniff"
+  },
+  "bodyBytes": 153,
+  "bodyHead": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Error</title>\n</head>\n<body>\n<pre>Cannot GET /api/nope-route</pre>\n</body>\n</html>\n"
+}

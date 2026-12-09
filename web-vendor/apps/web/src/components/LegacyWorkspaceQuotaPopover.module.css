@@ -33,7 +33,7 @@
   border: 0;
   border-radius: 50%;
   background: none;
-  color: #999;
+  color: var(--text-soft);
   box-shadow: none;
   cursor: help;
 }
@@ -56,8 +56,8 @@
   max-width: 220px;
   padding: 8px 10px;
   border-radius: 8px;
-  background: #fafafa;
-  color: #333;
+  background: var(--bg-panel);
+  color: var(--text);
   box-shadow: 0 4px 12px #0002;
   font-size: 11px;
   font-weight: 500;
@@ -88,7 +88,7 @@
   line-height: 20px;
 }
 .placeholder small {
-  color: #999;
+  color: var(--text-soft);
   font-size: 11px;
   font-weight: 500;
   line-height: 16px;
@@ -101,7 +101,7 @@
   margin-top: 14px;
   padding-top: 10px;
   border-top: 1px solid #ffffff0a;
-  color: #999;
+  color: var(--text-soft);
   font-size: 11px;
   font-weight: 500;
   line-height: 18px;
@@ -109,7 +109,7 @@
 .details {
   display: block;
   margin-top: 4px;
-  color: #999;
+  color: var(--text-soft);
   font-size: 11px;
   line-height: 16px;
   text-align: right;

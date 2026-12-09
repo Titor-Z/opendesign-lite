@@ -167,7 +167,7 @@ node extract-contracts.mjs
 node --experimental-transform-types harness.ts `
   --brief "Build a one-page landing page for a coffee shop." --profile prototype `
   --key 5e819e50c013db87 --snapshot 11111111-1111-4111-8111-111111111111 > up.xml
-..\target\debug\opendesign-lite.exe assemble-prompt --profile prototype `
+..\target\debug\odr-prompt.exe assemble-prompt --profile prototype `
   --brief "Build a one-page landing page for a coffee shop." --key 5e819e50c013db87 `
   --snapshot 11111111-1111-4111-8111-111111111111 > rust.xml
 diff up.xml rust.xml
@@ -175,7 +175,7 @@ diff up.xml rust.xml
 # 生产轮消息
 node --experimental-transform-types turn-harness.ts --key 5e819e50c013db87 `
   --task task-execution-1 --index 1 --bundle up.xml --plan plan.md > turns.txt
-..\target\debug\opendesign-lite.exe compose-production-turn --key 5e819e50c013db87 `
+..\target\debug\odr-prompt.exe compose-production-turn --key 5e819e50c013db87 `
   --task task-execution-1 --index 1 > rust-turn.txt
 ```
 
@@ -248,3 +248,29 @@ node --experimental-transform-types turn-harness.ts --key 5e819e50c013db87 `
 用户原话：Node 只是作为测试的时候用，来抓原 APP 的实现和对齐，但最后要用 Rust 实现。
 
 替代方案见 ADR-014。
+
+## ADR-014: 工具定位、验收边界与四域范围改判
+
+Status: accepted (2026-12-03)
+
+Context: 2026-12-03 的一轮修复里，把「资源详情页三条 501」误扩大成「全项目 1:1」：
+重录了 35 条用例、开始改 `kind`/`mime` 分桶与 `artifactManifest`，并用 `app_drift`
+的 `port regression` 判词反推需求。用户指出两件事：工具只是手段；范围由人定。
+
+Decision:
+
+1. **工具定位**：`rust-anything` MCP 只负责拆分任务与单步验收证据
+   （`analyze` / `app_record` / `app_replay` / `record` / `diff` / `gate`）。
+   做什么、不做什么、做到什么程度，由 `AGENTS.md` 与 `rust/SURFACE.md` 决定。
+   工具的 `1:1`、`port regression`、`gate` 红项只是「与上游不同」的事实，
+   不自动等同产品需求；有意偏差登记到 `docs/Extensions.md` 或 `rust/REPLAY.md`。
+2. **发布链路仍不做**：`POST /api/projects/:id/deploy`、`/api/deploy/*`、
+   `/api/objects`、`/api/public-file-stops`、`/api/social-share`、遥测上报。
+3. **四个域改判为「要做」**：工作区/协作、媒体、记忆、市场
+   （原 `rust/SURFACE.md` 的「整域不做」作废）。
+4. **市场允许联网**：官方目录同时提供打包快照与远端拉取；第三方市场
+   （`POST /api/marketplaces`、`/:id/refresh`）允许网络，仅接受 `https://`。
+5. **记忆抽取分层**：与上游一致——本地 CLI（与聊天同一个 agent）优先，
+   provider 直连兜底，最后才是环境凭据。默认值就是设置页的「与聊天一致」。
+
+Consequences: 范围不再由工具默认值决定；有意偏差有登记处；四个域进入排期。

@@ -1,0 +1,18 @@
+{
+  "name": "multi-css",
+  "request": {
+    "method": "GET",
+    "path": "/api/projects/raw-probe/raw/multi/style.css",
+    "headers": null
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "text/css; charset=utf-8",
+    "cache-control": "no-cache",
+    "etag": "W/\"1d-1a2381cb5c2\"",
+    "last-modified": "Wed, 02 Dec 2026 18:55:35 GMT"
+  },
+  "bodyBytes": 29,
+  "bodySha256": "6894e498b0ea2a9e4c9b79e75b5f97b475666f2e99aa8021a552cc266cfcf35d",
+  "bodyHead": ".box { color: rgb(1, 2, 3); }"
+}

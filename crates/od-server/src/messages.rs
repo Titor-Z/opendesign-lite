@@ -7,7 +7,7 @@
 //! （`od_verify::done_marker::strip_done_markers`）。流里保留标记是为了让前端读回合
 //! 边界，但持久化的正文不能带协议原文，否则复制、导出、旧渲染路径都会把它暴露出去。
 
-use rusqlite::{Connection, params};
+use rusqlite::{Connection, OptionalExtension, params};
 use serde::Serialize;
 
 /// 一条消息。
@@ -85,6 +85,10 @@ pub struct NewMessage {
     pub started_at: Option<i64>,
     /// 结束时间。
     pub ended_at: Option<i64>,
+    /// 事件日志（JSON 字符串）；刷新后重建卡片靠它。
+    pub events_json: Option<String>,
+    /// 本轮产物文件（JSON 字符串）。
+    pub produced_files_json: Option<String>,
 }
 
 const COLS: &str = "id, role, content, agent_id, agent_name,
@@ -164,6 +168,129 @@ pub fn next_position(
     )
 }
 
+/// 按 id 写入或更新一条消息（`PUT .../messages/:mid`）。
+///
+/// 语义照抄上游 `routes/project/conversations.ts:695`：
+/// * 新行按 `position = MAX+1` 追加；已存在的行就地更新，不动 position；
+/// * 只写调用方真的给了的字段，其余列保持原值（上游是 `upsertMessage` 合并）；
+/// * `events` 数组存成 JSON 字符串（与读取端的 `eventsJson` 对应）。
+pub fn upsert_message(
+    connection: &Connection,
+    conversation_id: &str,
+    id: &str,
+    body: &serde_json::Value,
+    now_ms: i64,
+) -> Result<MessageRow, rusqlite::Error> {
+    let text = |key: &str| {
+        body.get(key)
+            .and_then(serde_json::Value::as_str)
+            .map(str::to_string)
+    };
+    let integer = |key: &str| body.get(key).and_then(serde_json::Value::as_i64);
+    // `events` 是数组→JSON 字符串；`eventsJson` 则原样接收（兼容两种调用方）。
+    let events_json = match body.get("events") {
+        Some(value @ serde_json::Value::Array(_)) => serde_json::to_string(value).ok(),
+        _ => text("eventsJson"),
+    };
+    // 同名字段优先取驼峰形态（前端发的就是驼峰）。
+    let json_text = |camel: &str, snake: &str| {
+        body.get(camel)
+            .or_else(|| body.get(snake))
+            .and_then(|value| match value {
+                serde_json::Value::String(raw) => Some(raw.clone()),
+                serde_json::Value::Null => None,
+                other => serde_json::to_string(other).ok(),
+            })
+    };
+
+    let existing: Option<i64> = connection
+        .query_row(
+            "SELECT position FROM messages WHERE id = ?1",
+            params![id],
+            |row| row.get(0),
+        )
+        .ok();
+    let position = match existing {
+        Some(position) => position,
+        None => next_position(connection, conversation_id)?,
+    };
+    connection.execute(
+        "INSERT INTO messages
+           (id, conversation_id, role, content, agent_id, agent_name, run_id, run_status,
+            result_delivery_state, last_run_event_id, events_json, attachments_json,
+            comment_attachments_json, produced_files_json, trace_object_files_json,
+            feedback_json, pre_turn_file_names_json, session_mode, run_context_json,
+            task_analytics_json, applied_plugin_snapshot_json, forked_into_json,
+            cancel_origin, created_at, started_at, ended_at, position)
+         VALUES (?1, ?2, COALESCE(?3,'assistant'), COALESCE(?4,''), ?5, ?6, ?7, ?8,
+                 ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22,
+                 ?23, ?24, ?25, ?26, ?27)
+         ON CONFLICT(id) DO UPDATE SET
+           role = COALESCE(?3, role),
+           content = COALESCE(?4, content),
+           agent_id = COALESCE(?5, agent_id),
+           agent_name = COALESCE(?6, agent_name),
+           run_id = COALESCE(?7, run_id),
+           run_status = COALESCE(?8, run_status),
+           result_delivery_state = COALESCE(?9, result_delivery_state),
+           last_run_event_id = COALESCE(?10, last_run_event_id),
+           events_json = COALESCE(?11, events_json),
+           attachments_json = COALESCE(?12, attachments_json),
+           comment_attachments_json = COALESCE(?13, comment_attachments_json),
+           produced_files_json = COALESCE(?14, produced_files_json),
+           trace_object_files_json = COALESCE(?15, trace_object_files_json),
+           feedback_json = COALESCE(?16, feedback_json),
+           pre_turn_file_names_json = COALESCE(?17, pre_turn_file_names_json),
+           session_mode = COALESCE(?18, session_mode),
+           run_context_json = COALESCE(?19, run_context_json),
+           task_analytics_json = COALESCE(?20, task_analytics_json),
+           applied_plugin_snapshot_json = COALESCE(?21, applied_plugin_snapshot_json),
+           forked_into_json = COALESCE(?22, forked_into_json),
+           cancel_origin = COALESCE(?23, cancel_origin),
+           started_at = COALESCE(?25, started_at),
+           ended_at = COALESCE(?26, ended_at)",
+        params![
+            id,
+            conversation_id,
+            text("role"),
+            text("content"),
+            text("agentId"),
+            text("agentName"),
+            text("runId"),
+            text("runStatus"),
+            text("resultDeliveryState"),
+            text("lastRunEventId"),
+            events_json,
+            json_text("attachments", "attachmentsJson"),
+            json_text("commentAttachments", "commentAttachmentsJson"),
+            json_text("producedFiles", "producedFilesJson"),
+            json_text("traceObjectFiles", "traceObjectFilesJson"),
+            json_text("feedback", "feedbackJson"),
+            json_text("preTurnFileNames", "preTurnFileNamesJson"),
+            text("sessionMode"),
+            json_text("runContext", "runContextJson"),
+            json_text("taskAnalytics", "taskAnalyticsJson"),
+            json_text("appliedPluginSnapshot", "appliedPluginSnapshotJson"),
+            json_text("forkedInto", "forkedIntoJson"),
+            text("cancelOrigin"),
+            integer("createdAt").unwrap_or(now_ms),
+            integer("startedAt"),
+            integer("endedAt"),
+            position,
+        ],
+    )?;
+    get_message(connection, id)?.ok_or(rusqlite::Error::QueryReturnedNoRows)
+}
+
+/// 读取单条消息（按 id）。
+pub fn get_message(
+    connection: &Connection,
+    id: &str,
+) -> Result<Option<MessageRow>, rusqlite::Error> {
+    let sql = format!("SELECT {COLS} FROM messages WHERE id = ?1");
+    connection.query_row(&sql, params![id], row_from).optional()
+}
+
 /// 插入一条消息，返回它的 id。
 ///
 /// 标识用「位置 + 时间戳」拼：本地单用户场景下足够唯一，也便于读日志时对号。
@@ -180,8 +307,8 @@ pub fn insert_message(
     connection.execute(
         "INSERT INTO messages
            (id, conversation_id, role, content, run_status, started_at, ended_at,
-            created_at, position)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
+            events_json, produced_files_json, created_at, position)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
         params![
             id,
             message.conversation_id,
@@ -190,6 +317,8 @@ pub fn insert_message(
             message.run_status,
             message.started_at,
             message.ended_at,
+            message.events_json,
+            message.produced_files_json,
             now_ms,
             position,
         ],
@@ -230,6 +359,8 @@ mod tests {
             run_status: None,
             started_at: None,
             ended_at: None,
+            events_json: None,
+            produced_files_json: None,
         }
     }
 

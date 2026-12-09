@@ -128,4 +128,14 @@ const bundle = serializeOdNextPromptBundleV2({
   userFirstPrompt: brief,
 });
 
+if (flag('system')) {
+  // 指令切片：上游把它作为 daemonSystemPrompt 前置到用户请求之前
+  // （`# Instructions (read first)`，见 runtimes/chat-prompt-inputs.ts）。
+  // user_first_prompt 是树的最后一个元素，切点就是它开标签的位置。
+  const cut = bundle.lastIndexOf('<user_first_prompt');
+  if (cut === -1) throw new Error('user_first_prompt element missing');
+  process.stdout.write(bundle.slice(0, cut).replace(/\s+$/, ''));
+  process.exit(0);
+}
+
 process.stdout.write(bundle);

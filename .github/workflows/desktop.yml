@@ -1,0 +1,184 @@
+# 三平台桌面打包。
+#
+# 两条触发线，刻意分开（私有化后 Actions 分钟数要按钱算）：
+#   - push / PR：只在 ubuntu 上跑「检查 + cargo test」，不产安装包（约 10 分钟）；
+#   - tag v* / 手动：三平台矩阵出安装包并挂 Release（约 175 计费分钟，macOS 10×）。
+#
+# 三平台安装包无法在 Windows 上跨平台产出：macOS 需要 Xcode 与 SDK、Linux 需要
+# webkit2gtk。所以「可信产物」一律出自这里，本地脚本只负责 Windows 快速迭代。
+name: desktop
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      only:
+        description: '只打某个平台（留空 = 三平台）'
+        required: false
+        default: ''
+        type: choice
+        options: ['', 'windows', 'macos', 'linux']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # 便宜的那条线：任何 push/PR 都跑，尽早发现「大小写 / 清单 / 身份 / 凭据」问题。
+  checks:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: web-vite/package-lock.json
+      - name: 依赖联接（web-vendor 根没有 package.json）
+        run: ln -s ../web-vite/node_modules web-vendor/node_modules
+      - name: 前端依赖
+        run: npm ci
+        working-directory: web-vite
+      - name: 凭据扫描
+        run: node parity/check-secrets.mjs
+      - name: 前端构建
+        run: npm run build
+        working-directory: web-vite
+      - name: 资产清单（生成 + 校验）
+        run: |
+          node parity/build-assets-manifest.mjs
+          node parity/build-assets-manifest.mjs --check
+          node parity/check-case.mjs
+      - name: 身份与台账
+        run: |
+          node parity/check-identity.mjs
+          node parity/check-local-mods.mjs
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Rust 测试
+        run: cargo test --workspace --all-targets
+
+  # 贵的那条线：只打 tag 或手动触发。
+  build:
+    needs: checks
+    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            platform: windows
+          - os: macos-latest
+            platform: macos
+          - os: ubuntu-22.04
+            platform: linux
+    runs-on: ${{ matrix.os }}
+    env:
+      ONLY: ${{ github.event.inputs.only }}
+    steps:
+      - name: 平台过滤
+        id: filter
+        shell: bash
+        run: |
+          if [ -n "$ONLY" ] && [ "$ONLY" != "${{ matrix.platform }}" ]; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.filter.outputs.skip == 'false'
+        with:
+          fetch-depth: 0
+
+      # Linux 的 WebKitGTK 与打包工具链（AppImage 需要 patchelf）。
+      - name: Linux 依赖
+        if: steps.filter.outputs.skip == 'false' && matrix.os == 'ubuntu-22.04'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+
+      - uses: actions/setup-node@v4
+        if: steps.filter.outputs.skip == 'false'
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: web-vite/package-lock.json
+
+      - name: 依赖联接（web-vendor 根没有 package.json）
+        if: steps.filter.outputs.skip == 'false'
+        shell: bash
+        run: |
+          # Windows 用 junction（ln -s 需要管理员/开发者模式），其余平台用软链。
+          if [ "${{ matrix.os }}" = "windows-latest" ]; then
+            powershell -Command "New-Item -ItemType Junction -Path web-vendor/node_modules -Target web-vite/node_modules | Out-Null"
+          else
+            ln -s ../web-vite/node_modules web-vendor/node_modules
+          fi
+
+      - name: 前端依赖与构建
+        if: steps.filter.outputs.skip == 'false'
+        working-directory: web-vite
+        run: npm ci && npm run build
+
+      - name: 资产清单与大小写
+        if: steps.filter.outputs.skip == 'false'
+        run: |
+          node parity/build-assets-manifest.mjs
+          node parity/build-assets-manifest.mjs --check
+          node parity/check-case.mjs
+
+      - uses: dtolnay/rust-toolchain@stable
+        if: steps.filter.outputs.skip == 'false'
+        with:
+          # macOS 要出 universal（Intel + Apple Silicon），两个 target 都要装。
+          targets: ${{ matrix.os == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+      - uses: Swatinem/rust-cache@v2
+        if: steps.filter.outputs.skip == 'false'
+
+      # sidecar：`odr mcp` 由编程助手拉起，必须与壳一起进包，且文件名要带 target triple。
+      - name: 准备 odr sidecar
+        if: steps.filter.outputs.skip == 'false'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p crates/od-desktop/binaries
+          copy_for() {
+            local target="$1"
+            local suffix=""
+            [[ "$target" == *windows* ]] && suffix=".exe"
+            cargo build -p od-server --release --target "$target"
+            cp "target/$target/release/odr$suffix" "crates/od-desktop/binaries/odr-$target$suffix"
+          }
+          case "${{ matrix.platform }}" in
+            windows) copy_for x86_64-pc-windows-msvc ;;
+            linux)   copy_for x86_64-unknown-linux-gnu ;;
+            macos)   copy_for aarch64-apple-darwin; copy_for x86_64-apple-darwin ;;
+          esac
+
+      - name: 打包并发布
+        if: steps.filter.outputs.skip == 'false'
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          projectPath: crates/od-desktop
+          tagName: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || '' }}
+          releaseName: ${{ startsWith(github.ref, 'refs/tags/v') && format('OpenDesign {0}', github.ref_name) || '' }}
+          releaseDraft: false
+          prerelease: false
+          args: ${{ matrix.os == 'macos-latest' && '--target universal-apple-darwin' || '' }}
+
+      - name: 保留构建日志尾部（三平台资源体积可比对）
+        if: steps.filter.outputs.skip == 'false' && always()
+        working-directory: crates/od-desktop
+        run: |
+          echo "assets-vendor: $(du -sh ../../assets-vendor 2>/dev/null | cut -f1)"
+          echo "web-vite/dist: $(du -sh ../../web-vite/dist 2>/dev/null | cut -f1)"

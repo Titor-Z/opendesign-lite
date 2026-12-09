@@ -11,6 +11,7 @@ import { spawn, execSync } from 'node:child_process';
 import { setTimeout as delay } from 'node:timers/promises';
 import { mkdirSync, rmSync, statSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { binaryPath } from './lib/identity.mjs';
 
 const PORT = Number(process.env.PORT ?? 7471);
 const DATA = 'data-bench';
@@ -37,7 +38,7 @@ const rows = [];
 
 for (let run = 1; run <= RUNS; run += 1) {
   const startedAt = performance.now();
-  const server = spawn('target/debug/od-server.exe', ['--port', String(PORT), '--data', DATA, '--seed'], {
+  const server = spawn(binaryPath(), ['--port', String(PORT), '--data', DATA, '--seed'], {
     stdio: 'ignore',
   });
   let readyAt = null;

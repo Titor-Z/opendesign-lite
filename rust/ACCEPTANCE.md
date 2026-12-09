@@ -108,6 +108,34 @@ turnEndedByAskingUser / eventsEndedByAskingUser / eventsEndedWithUnfinishedWork
 | 编号 | 行为 | 粒度 | 状态 |
 | --- | --- | --- | --- |
 | S-01 | 路由路径、方法、状态码 | 逐项 | **改按页面计价**（见 `rust/CALLED.md` 与 `rust/SURFACE.md`）；明确不做的域一律 501 |
+| S-10 | `DELETE /api/projects/:id`（404 形状、取消运行后再删） | 录制 delete-project-missing + 实测 | **已对齐**（顺序照抄上游；真删后再删回 404 `PROJECT_NOT_FOUND`） |
+| S-11 | `GET/PUT /api/projects/:id/tabs` | 上游 `listTabs`/`setTabs` 形状 | **已对齐**（快照优先、行表回退、400 形状；单元往返一致） |
+| S-12 | 发给 agent 的正文 = 指令切片 + 用户请求 | 上游 `composeChatAgentTextPayload` 结构 | **已接线**（指令串由上游生成嵌入；真模型口吻实测正确） |
+| S-13 | `GET /api/projects/:id/share-state` 的「从未分享」形状 | 逐字段（前端 `isProjectShareHistory` 四个条件） | **已对齐本地语义**（200 + `projectId/hasEverShared:false/bindingExists:false/publications:[]`、`cache-control: no-store`）；与上游 409 的差异已登记 |
+| S-14 | 删除项目的完整前置（分享状态可读 → 删除 → 列表消失 → 重删 404） | 页面旅程序列 | **已对齐**（`parity/journey-page.mjs` 5 条断言；门禁类 bug 必须用 UI 路径验收，curl 通不算） |
+| S-15 | 单机构建的「事实上的没有」端点（13 个：analytics/config、active、vela/status、plugins、media/config、composio/config、memory、memory/extractions、github/open-design、live-artifacts、collab/status、comments、media/tasks） | 形状逐字段 | **已对齐本地语义**（200 + 空形状；上游因无身份回 401/409/503 的差异已登记） |
+| S-20 | `PUT .../messages/:mid`（客户端事件落库） | 上游语义 + 回 `{message}` | **已对齐**（id 不匹配 400、会话不存在 404、createOnly 保留旧行）；这是白屏重试循环的根源 |
+| S-21 | `GET /api/runs/:id` | 上游 `statusBody` 最小子集 | **已对齐**（内存注册表 + 项目/会话索引；未知 run 404） |
+| S-22 | `GET /api/memory/events` 是常挂 SSE | `text/event-stream` + 不回 501 | **已对齐**（单测 `memory_events_is_sse_not_501`） |
+| S-23 | `GET/PUT /api/project-locations`（内置项在前） | 录制形状 | **已对齐**（内置 `id=default`、`builtIn:true`；`locations` 非数组→400 已录制） |
+| S-24 | 项目目录解析（`metadata.baseDir` 优先） | 上游 `resolveProjectDir` | **已对齐**（绝对路径生效、脏数据回退；`files`/`folders`/`preview`/`runs`/`delete` 全量改用） |
+| S-25 | 建项目按 `projectLocationId`/默认位置落目录 | `<location>/<projectId>` + `baseDir`/`projectLocationId` | **已对齐**（未知位置 400；默认位置端到端验证） |
+| P-08 | 发给 agent 的 cwd 提示（`## Design Files workspace`） | 逐字节（4 例 golden） | **已对齐**（`parity/cwd-hint-cases.json`，真模型思考中确认收到绝对路径） |
+| S-26 | `POST /api/dialog/open-folder`（原生选择器） | 录制：成功 `{path}`、取消 `{path:null}`、跨源 403 | **已对齐**（三平台命令对齐上游；stdout 解析有单测；真实弹窗需人工点一次） |
+| S-27 | 默认项目根 `~/opendesign` + 历史迁移 | 迁移幂等/不覆盖/不阻断；写回 `baseDir` | **已对齐**（启动实测迁移 1 个项目；单测 3 例） |
+| S-28 | 四个空事实端点（connectors/discovery、message-center-public、codex-pets、aihubmix/models） | 录制形状 | **已对齐**（message-center 与上游空态完全一致；其余为定位于空，已登记） |
+| S-29 | 删除项目的目录边界 | 只删“我们建过的”目录（根/位置之下 + 名字=projectId） | **已对齐**（3 个单测：可删/用户目录不删/根不删） |
+| S-30 | 发给 agent 的正文含对话历史 | 上游 `composeChatUserRequestForAgent` 非续跑分支 | **已对齐**（`compose_run_body`；真实两轮「继续」直接交付，不再反问） |
+| S-31 | 事件落库（`events_json`）与产物（`produced_files_json`） | 前端 `build-turn-blocks` 认识的 kind | **已对齐**（`turn_events`；刷新后事件可重建） |
+| S-32 | `GET /api/projects/:id/events` SSE | 录制：未知项目 404；`ready` 帧 | **部分**（`ready` + 保持连接；`file-changed` 待接） |
+| S-33 | `GET .../conversations/:cid` | 上游无此 GET → 404 | **已对齐**（JSON 404；与 express HTML 差异已登记） |
+| S-34 | `GET /api/projects/:id/raw/<path>`（预览数据源） | 录制 fixture：状态/头/body | **已对齐**（`spec/cases/http/raw-*.json`；MIME、ETag、304、CORS null、404 形状逐项比对） |
+| S-35 | Vite 目录预览（dev 入口 → dist + `/assets/` 重写） | 上游实测行为 | **已对齐**（单测 + fixture） |
+| S-36 | 多文件预览（相对引用的 css/svg 可单拉） | 录制 fixture | **已对齐**（`raw-multi-*`） |
+| S-16 | `PATCH /api/projects/:id`（改名/元数据） | 语义 + 响应 `{project}` | **已对齐**（`lastUserQueryAt` → 400、不存在 404、合并写回；改名实测往返） |
+| S-17 | 客户端白屏/异常可观测 | 服务器侧证据 | **已建立**（`POST /api/observability/event` 落盘 `logs/client-diagnostics.jsonl`；静态缺失落盘 `logs/static-miss.jsonl`） |
+| S-18 | 渲染异常不再白屏 | 错误边界 + 错误文本 | **已建立**（`main.tsx` 的 `CrashBoundary`，实测未触发但已编译进产物） |
+| S-19 | 动态导入失败可恢复 | 重试 → 限流刷新 → 错误页 | **已建立**（`main.tsx` 的 `loadApp`） |
 | S-02 | SSE 帧编码（`event:` / `data:` / 空行，多帧拼接） | 逐字节 | **已对齐**（`od-server::sse`，5 例；与上游每个写入点同一形状） |
 | S-06 | 项目显示状态合成（`normalize` / `compose` / `brandAware`） | 逐例 | **已对齐**（`od-server::project_status`，6 例：awaiting_input 优先、starting→running、品牌只在 not_started 借用） |
 | S-03 | 错误响应体 | 逐字节 | **部分**（产物端点的四种 404 / 一种 400 已对齐） |
@@ -124,7 +152,7 @@ turnEndedByAskingUser / eventsEndedByAskingUser / eventsEndedWithUnfinishedWork
 | H-01 | URL → 静态文件（哈希资源、目录 index、query/fragment 忽略） | 逐例 | **已对齐**（`od-shell::static_site`，7 例） |
 | H-02 | 路径穿越防护（`..`、`%2e`、`%2f`、盘符与绝对路径） | 逐例 | **已对齐**（6 种恶意路径全部拒） |
 | H-03 | MIME 表（js/css/wasm/字体/图片） | 逐项 | **已对齐** |
-| H-04 | SPA 回退策略（无扩展名 → `index.html`；缺资源 → 404） | 逐例 | **已对齐** |
+| H-04 | SPA 回退策略（无扩展名 → `index.html`；缺资源 → 404） | 逐例 | **已对齐**（2026-12-02 修正：此前宣称已对齐但实现落到了 501 兜底，导致旧 chunk 加载失败即白屏；现为真 404，`missing_static_asset_is_404_not_501` 钉住） |
 | H-05 | 前端构建产物接入 | — | **已通**（Vite 构建 3825 模块 / 37MB，`od-server` 同源托管，深链回落 200） |
 | H-06 | Tauri 2 窗口与 WebView | — | open（需要真机 WebView，CI 里无法证明） |
 

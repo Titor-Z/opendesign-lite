@@ -416,6 +416,11 @@ export interface AppConfig {
   designSystemId: string | null;
   theme?: AppTheme;
   accentColor?: string;
+  // od-patch: LM-017 两个独立开关（设置 → 通用 → 外观），见 EXT-008。
+  // 强调色作文字时是否按对比度自动适配；关掉则原样使用（对比度自负）。
+  accentAutoAdapt?: boolean;
+  // 是否锁默认配色（忽略 accentColor）。默认开，与上游视觉一致。
+  useDefaultAccent?: boolean;
   // True once the user has been through the welcome onboarding modal at
   // least once (saved or skipped). Bootstrap skips the auto-popup when
   // this is set so refreshing the page doesn't re-prompt.

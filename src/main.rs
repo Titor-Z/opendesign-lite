@@ -53,7 +53,16 @@ const LONG_LINE: usize = 4096;
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let code = match args.first().map(String::as_str) {
-        None => fail("missing subcommand", 2),
+        // 无子命令/敲错命令时把「我是谁、另一个二进制是什么」说清楚：
+        // 两个 exe 在同一个 target 目录里，不说清楚就是一次真实的困惑。
+        None => {
+            print_usage();
+            2
+        }
+        Some("-h") | Some("--help") | Some("help") => {
+            print_usage();
+            0
+        }
         Some("profiles") => {
             for (name, _, _) in PROFILES {
                 println!("{name}");
@@ -64,9 +73,32 @@ fn main() {
         Some("check-marker") => cmd_check_marker(&args[1..]),
         Some("compose-production-turn") => cmd_compose_production_turn(&args[1..]),
         Some("run") => cmd_run(&args[1..]),
-        Some(other) => fail(&format!("unknown subcommand: {other}"), 2),
+        Some(other) => {
+            eprintln!(
+                "error: 未知子命令 `{other}`（这是提示词装配 CLI，不是本地服务）"
+            );
+            print_usage();
+            2
+        }
     };
     std::process::exit(code);
+}
+
+/// 打印用法。末尾那句是重点：让敲错二进制的人知道该去找谁。
+fn print_usage() {
+    eprintln!(
+        "用法：odr-prompt <子命令> [参数]\n\
+         \n\
+         子命令：\n\
+           profiles                     列出可用的任务档（discovery / prototype）\n\
+           assemble-prompt              装配提示词 bundle\n\
+           check-marker                 检查产物里的完成标记\n\
+           compose-production-turn      渲染生产轮信封\n\
+           run                          跑一轮完整生产流程\n\
+         \n\
+         注意：这个是「提示词装配 CLI」，不提供网页与 HTTP 接口。\n\
+         要启动本地服务（网页 + API + MCP）请用 `odr`（无参数即启动并开浏览器）。"
+    );
 }
 
 fn fail(message: &str, code: i32) -> i32 {

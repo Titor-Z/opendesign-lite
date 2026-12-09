@@ -1,0 +1,11 @@
+[request]
+method = "GET"
+path = "/api/codex-pets/no-such-pet/spritesheet"
+
+[response]
+status = 404
+optional_headers = []
+
+[response.headers]
+content-type = "text/plain; charset=utf-8"
+etag = "[..]"

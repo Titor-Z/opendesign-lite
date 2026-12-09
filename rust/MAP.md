@@ -51,17 +51,71 @@
 | `apps/desktop`、`apps/packaged`、`tools/pack`、`tools/dev`、`tools/serve`、`shells/` | 被 Tauri 取代，不移植 |
 | 媒体与文档管线 | 本期不做（ADR-010） |
 
+## 插件域（2026-12-03 落地）
+
+| 模块 | 对应上游 | 职责 |
+| --- | --- | --- |
+| `plugin/manifest.rs` | `plugin-runtime/{parsers/manifest,adapters/agent-skill,merge}.ts` + `contracts/plugins/manifest.ts` | 解析、SKILL.md 适配、深合并、**zod 键序重建** |
+| `plugin/record.rs` | `plugins/registry.ts` | 目录 → 记录、`installed_plugins` 读写 |
+| `plugin/trust.rs` | `plugins/trust.ts` | trust 默认值与 capability 解析 |
+| `plugin/bundled.rs` | `plugins/bundled.ts` | 启动扫描、内容摘要、prune |
+| `plugin/preview_bakes.rs` | `plugins/plugin-preview-bakes.ts` | `manifest.od.bakedPreview` |
+| `plugin/marketplaces.rs` | `plugins/{marketplaces,marketplace-seed}.ts` | 种子市场、键序归一、entries 合成 |
+| `plugin/installer.rs` | `plugins/installer.ts` | 安装 / 卸载 / 升级 / 信任 |
+| `plugin/apply.rs` | `plugins/apply.ts` | 输入校验、摘要、pipeline 解析 |
+| `plugin/routes.rs` `plugin/routes_write.rs` | `routes/plugins/{index,assets,marketplaces}.ts` | 20 条 HTTP 路由 |
+| `plugin/schema.rs` | `plugins/persistence.ts` | 3 张表 + 1 个后加列 |
+
+**键序是硬契约**：上游 zod 会按 schema 定义顺序重建对象，`installed_plugins.manifest_json`
+里以 `specVersion` 开头而非原文的 `$schema`。重排必须发生在**合并之前**（先解析 sidecar，
+再把 adapter 深合并进去），否则 adapter 补的键会跑到中间。
+
 ## 未决问题
 
 1. 性能目标值需实测校准：现暂定冷启动 < 2s、常驻 < 300MB、打开已有项目 < 1s。
 2. `od-server` 的 HTTP 面边界待测绘：daemon 312k 行里哪些属于路由与 SSE，哪些属于媒体/市场等外围。
 3. 前端 `apps/web` 中依赖 Node/Next 服务端能力的部分（如 SSR-only 的路由）在 Vite 静态化后如何等价，待勘查。
 
+## 排期：四个域的落地方案（2026-12-03 改判）
+
+四域由「不做」改为「要做」，顺序：**工作区/协作 → 媒体 → 记忆 → 市场**。
+每域照旧遵守：先 `app record` 录上游真值 → 实现 → `app replay`。
+
+### 市场
+
+| 面 | 做法 |
+| --- | --- |
+| 官方目录（离线） | `assets-vendor/plugins/registry/`（官方 419 条 + 社区 5 条种子）启动时灌进 `plugin_marketplaces`；`GET /api/marketplaces` 直接读库 |
+| 随包插件目录 | `assets-vendor/plugins/_official/` 478 个插件，启动扫描进 `installed_plugins`（幂等、摘要稳定时间戳） |
+| 读面 | `GET /api/plugins`、`/:id`、`/:id/preview`、`/:id/example/:name`、`/:id/asset/*`、`GET /api/marketplaces*` 已通 |
+| 写面（允许联网） | `POST /api/marketplaces`（仅 `https://`）、`/:id/refresh`（种子优先读本地文件）、`/:id/trust`、`DELETE /api/marketplaces/:id` |
+| 安装 | 本地目录 + 目录条目登记已通；zip / 远程 git / 远程 archive 见 `docs/Extensions.md` EXT-003 |
+| 本轮不做 | 插件分享/发布链（`share-tasks`、`publish-github`）、`events/stats/doctor/plugin-candidates` |
+
+### 记忆
+
+| 面 | 做法 |
+| --- | --- |
+| 存储 | 本地 Markdown on disk（上游 `<data>/memory/`）+ 索引与检索 |
+| 事件 | `GET /api/memory/events` SSE（常挂，无事件不发） |
+| 抽取分层 | 本地 CLI（与聊天同一 agent）优先 → provider 直连（anthropic/openai/azure/google/ollama）兜底 → 环境凭据 |
+| 本项目扩展 | `pi` 接入本地 CLI 抽取（上游 allowlist 只列 claude/codex/opencode），见 `docs/Extensions.md` |
+
+### 工作区（本地等价物）
+
+只做本地语义：项目位置、项目归属、目录扫描认领；成员/邀请/在线状态/评论中继不做。
+
+### 媒体
+
+先做本地管线（配置、任务、缩略图；`ffmpeg` 可选），云端 AI provider 后置。
+
 ## 不做
 
-完整清单与重新评估条件见 `rust/OUT-OF-SCOPE.md`。摘要：
+完整清单与重新评估条件见 `rust/SURFACE.md`。摘要：
 
-- 媒体与文档管线：`ffmpeg`、`pptxgenjs`、`pdf-lib`、`remotion`、`sharp`（ADR-010）。
+- **发布链路**：真部署（Vercel / Cloudflare Pages）、对象存储、公开发布、社交分享。
+- **遥测上报**：`/api/analytics`、`/api/metrics`、`/api/observability`、`/api/attribution`。
 - 应用外壳中由 Tauri 取代的部分：Electron、`apps/packaged`、`tools/pack`、`tools/dev`、`tools/serve`、`apps/web/sidecar`、`shells/terminal`。
-- 产品功能：插件市场、计费、协作、分析埋点、onboarding、宠物、多语言（先 zh-CN 与 en）。
 - 实现方式：Node/Bun 常驻进程、Electron、Next SSR、napi 绑定。
+
+> 旧摘要里「插件市场、记忆、协作、媒体不做」已于 2026-12-03 作废（ADR-014）。

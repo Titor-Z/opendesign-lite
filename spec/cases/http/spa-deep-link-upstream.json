@@ -1,0 +1,15 @@
+{
+  "name": "spa-deep-link-upstream",
+  "note": "上游 daemon 的 --serve-web 在本仓库不服务前端（Next 产物未随 daemon dist 提供），所以 SPA 深链在上游侧恒为 404 'Cannot GET'。本项目把前端作为纯静态产物由同一进程送出，深链需要回退 index.html —— 这是**已登记的架构差异**，见 rust/REPLAY.md。",
+  "request": {
+    "method": "GET",
+    "path": "/projects/align-probe-1/conversations/e4ad82e5-095d-4455-8ea4-1eef1adfcff2/files/index.html",
+    "headers": null
+  },
+  "status": 404,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "bodyBytes": 229,
+  "bodyHead": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Error</title>\n</head>\n<body>\n<pre>Cannot GET /projects/align-probe-1/conversations/e4ad82e5-095d-4455-8ea4-1eef1adfcff2/files/index.html</pre>\n</body>\n</html>\n"
+}

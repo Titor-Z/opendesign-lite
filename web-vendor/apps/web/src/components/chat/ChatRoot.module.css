@@ -11,7 +11,7 @@
  * 覆盖值是产品单独指定的色号,与全局 token 无关,所以这里写字面量;
  * 其余一律映射到全局 token,零漂移。
  *
- * 产品当前强制亮色(appearance.ts: FORCED_APP_THEME = 'light')。
+ * 产品现为三态主题（`system`/`light`/`dark`，见 docs/Extensions.md EXT-008）。
  * 暗色作用域里设计稿没给值的,按「同值」处理,不自行发明。
  */
 
@@ -101,7 +101,7 @@
      `729fa43ce7:components.css:344-364` 全部写的是字面值,没有走任何 token:
        .user-status-card        { background: #121212; color: #fff }
        .user-status-card__icon  { background: #353535; color: #fff }
-       .user-status-card__copy span { color: #bdbdbd }
+       .user-status-card__copy span { color: var(--text-faint)}
      卡面那枚和用户气泡同色(#121212),但**不复用**气泡那一枚
      (`styles/chat.css` 的 `--chat-user-bubble-ground`):那一枚在暗色下要翻成
      `--text-strong`(深底上气泡是浅底深字),而这张卡在稿子里没有暗色分支。

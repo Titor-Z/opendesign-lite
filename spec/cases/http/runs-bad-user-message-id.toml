@@ -1,0 +1,15 @@
+[request]
+method = "POST"
+path = "/api/runs"
+body = '{"projectId":"align-probe-1","conversationId":"e4ad82e5-095d-4455-8ea4-1eef1adfcff2","prompt":"hi","currentPrompt":"hi","userMessageId":"bad id!","assistantMessageId":"a1"}'
+
+[request.headers]
+content-type = "application/json"
+
+[response]
+status = 400
+optional_headers = []
+
+[response.headers]
+content-type = "application/json; charset=utf-8"
+etag = "[..]"

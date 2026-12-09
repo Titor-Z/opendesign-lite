@@ -1,0 +1,16 @@
+{
+  "name": "unknown-project",
+  "request": {
+    "method": "GET",
+    "path": "/api/projects/no-such-project/raw/probe.html",
+    "headers": null
+  },
+  "status": 404,
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+    "etag": "W/\"44-QQQdK2WsPZE8bkhVWw11uy/zI/8\""
+  },
+  "bodyBytes": 68,
+  "bodySha256": "2f27195d2234c442f06d43153fe84652373ec2cc652c143547df3669ffce30e2",
+  "bodyHead": "{\"error\":{\"code\":\"PROJECT_NOT_FOUND\",\"message\":\"project not found\"}}"
+}

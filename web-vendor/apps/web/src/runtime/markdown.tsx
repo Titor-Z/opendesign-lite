@@ -14,6 +14,7 @@
 import { Fragment, useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { useT } from '../i18n';
 import { copyToClipboard } from '../lib/copy-to-clipboard';
+import { useEffectiveTheme } from './use-effective-theme';
 import { Icon } from '../components/Icon';
 
 export type MarkdownLinkClickHandler = (
@@ -435,6 +436,9 @@ function MarkdownCodeBlock({
   const lineCount = body.split('\n').length;
   const collapsible = lineCount > CODE_COLLAPSE_LINE_THRESHOLD;
   const [collapsed, setCollapsed] = useState(collapsible);
+  // od-patch: LM-020 代码块按主题重绘。高亮 HTML 是烘好的（颜色写在内联 style 里），
+  // 主题一变旧的那份就与周围的字色/底色打架；把生效主题放进依赖里重新跑一次。
+  const effectiveTheme = useEffectiveTheme();
 
   useEffect(() => () => {
     if (resetTimerRef.current != null) window.clearTimeout(resetTimerRef.current);
@@ -452,7 +456,7 @@ function MarkdownCodeBlock({
       }),
     ).catch(() => {});
     return () => { cancelled = true; };
-  }, [body, lang, syntaxHighlight]);
+  }, [body, lang, syntaxHighlight, effectiveTheme]);
 
   async function handleCopy() {
     const ok = await copyToClipboard(body);

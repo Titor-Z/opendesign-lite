@@ -2284,7 +2284,7 @@
   width: 14px;
   height: 14px;
   border-radius: var(--radius-pill);
-  background: #fff;
+  background: var(--bg);
   box-shadow: 0 1px 3px rgba(15, 23, 42, 0.22);
   transition: transform 140ms cubic-bezier(0.23, 1, 0.32, 1);
 }
@@ -2635,7 +2635,7 @@
   color: #4285f4;
 }
 .home-hero__model-option-icon--router {
-  color: #353535;
+  color: var(--select-ink);
 }
 .home-hero__model-option-icon--flux {
   color: #0f766e;
@@ -2715,7 +2715,7 @@
   color: #0f766e;
 }
 .home-hero__ratio-option-icon--portrait {
-  color: #353535;
+  color: var(--select-ink);
 }
 .home-hero__ratio-option-icon--custom {
   color: var(--text-muted);
@@ -3046,7 +3046,7 @@
   border-radius: 12px;
   /* Favicons are drawn for a light browser tab, so keep the tile light in both
      themes; the border keeps it defined on a light page. */
-  background: #fff;
+  background: var(--bg);
   border: 1px solid var(--border);
   box-shadow: var(--shadow-xs);
   overflow: hidden;

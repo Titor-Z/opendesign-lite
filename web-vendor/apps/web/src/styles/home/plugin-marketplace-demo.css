@@ -154,7 +154,7 @@
 
 .plugin-marketplace__switch button.is-active {
   border-color: transparent;
-  background: #fff;
+  background: var(--bg);
   color: var(--text-strong);
   box-shadow: 0 1px 2px color-mix(in srgb, #000 7%, transparent);
 }
@@ -164,7 +164,7 @@
 .plugin-marketplace__filters button.is-active,
 .plugin-marketplace__category-tags button.is-active {
   border-color: transparent;
-  background: #fff;
+  background: var(--bg);
   color: var(--text-strong);
   box-shadow: 0 1px 2px color-mix(in srgb, #000 7%, transparent);
 }
@@ -265,7 +265,7 @@
 }
 
 .plugin-marketplace__icon--notion {
-  background: #fff;
+  background: var(--bg);
   color: #111;
   font-family: Georgia, "Times New Roman", serif;
   font-size: 18px;
@@ -278,7 +278,7 @@
   gap: 1px;
   align-content: center;
   justify-content: center;
-  background: #fff;
+  background: var(--bg);
 }
 
 .plugin-marketplace__icon--figma i {
@@ -297,7 +297,7 @@
 .plugin-marketplace__icon--drive {
   position: relative;
   overflow: hidden;
-  background: #fff;
+  background: var(--bg);
 }
 
 .plugin-marketplace__icon--drive i {
@@ -328,7 +328,7 @@
   grid-template-columns: repeat(2, 9px);
   grid-template-rows: repeat(2, 9px);
   gap: 3px;
-  background: #fff;
+  background: var(--bg);
 }
 
 .plugin-marketplace__icon--slack i {
@@ -735,7 +735,7 @@
 
 .plugin-marketplace__create-tabs button.is-active {
   border-color: transparent;
-  background: #fff;
+  background: var(--bg);
   color: var(--text-strong);
   box-shadow: 0 1px 2px color-mix(in srgb, #000 7%, transparent);
 }
@@ -2061,7 +2061,7 @@ html:has(.workspace-shell--desktop[data-host-platform='darwin']) .community-temp
   width: 100%;
   height: 100%;
   border: 0;
-  background: #fff;
+  background: var(--bg);
 }
 
 @media (max-width: 980px) {

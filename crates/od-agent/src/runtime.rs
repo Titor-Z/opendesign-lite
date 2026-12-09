@@ -30,17 +30,38 @@ impl Drop for AgentSession {
 
 /// 默认的 pi 启动入口（Windows 上是 launcher 脚本）。
 fn default_launcher() -> String {
-    if let Ok(override_path) = std::env::var("OD_PI_LAUNCHER") {
+    if let Ok(override_path) = std::env::var("OD_PI_LAUNCHER")
+        && !override_path.trim().is_empty()
+    {
         return override_path;
     }
-    let home = std::env::var("USERPROFILE")
-        .or_else(|_| std::env::var("HOME"))
-        .unwrap_or_default();
-    format!("{home}/.pi/agent/bin/pi-launcher.js")
+    // ① 标准安装路径：`~/.pi/agent/bin/pi-launcher.js`。
+    if let Some(home) = od_env::home_dir() {
+        let script = home.join(".pi").join("agent").join("bin").join("pi-launcher.js");
+        if script.is_file() {
+            return script.to_string_lossy().to_string();
+        }
+    }
+    // ② PATH 上的 `pi`：macOS/Linux 经桌面图标启动时，@① 之外的安装方式（如 npm 全局）
+    //    只能靠平台环境层的 effective_path 找到。
+    if let Some(found) = od_env::which("pi") {
+        return found.to_string_lossy().to_string();
+    }
+    // ③ 兜底：保持旧行为，让错误信息里出现一个可读的预期路径。
+    let home = od_env::home_dir().unwrap_or_default();
+    format!("{}/.pi/agent/bin/pi-launcher.js", home.display())
 }
 
 fn node_bin() -> String {
-    std::env::var("OD_NODE_BIN").unwrap_or_else(|_| "node".to_string())
+    if let Ok(override_path) = std::env::var("OD_NODE_BIN")
+        && !override_path.trim().is_empty()
+    {
+        return override_path;
+    }
+    // GUI 启动时 `node` 常常不在 PATH 里；先解析成绝对路径，找不到再交给系统。
+    od_env::which("node")
+        .map(|path| path.to_string_lossy().to_string())
+        .unwrap_or_else(|| "node".to_string())
 }
 
 /// 读 stdout，逐行映射成事件；读完了就关掉通道。
@@ -87,6 +108,8 @@ pub fn spawn_pi_in(
     let mut command = Command::new(node);
     command.arg(&launcher);
     command.args(args);
+    // 子进程必须拿到可用 PATH：`pi` 自己会再拉 `node` 与其它工具。
+    command.env("PATH", od_env::effective_path());
     command.stdin(stdin_pipe);
     command.stdout(stdout_pipe);
     command.stderr(stderr_null);

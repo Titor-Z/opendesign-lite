@@ -14,6 +14,17 @@
 /web-vendor/node_modules
 /web-vendor/apps/web/node_modules
 
+# rust-anything 的用例目录：与 spec/cases 是同一个目录（Windows junction），只入库 spec/cases
+/rust/app-cases
+
 # 运行时数据与采集日志
 /data
 /logs
+# 临时数据库与一次性试验目录（不进版本库）
+/tmp-*
+# 构建期生成的资产清单（由 parity/build-assets-manifest.mjs 产出，随安装包走）
+/assets-manifest.json
+# 桌面壳的 sidecar 副本（由构建脚本从 target/ 拷入，文件名带 target triple）
+/crates/od-desktop/binaries/
+# Tauri 构建期生成的权限 schema（每次构建重生成）
+/crates/od-desktop/gen/

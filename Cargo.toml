@@ -3,6 +3,14 @@ name = "opendesign-lite"
 version = "0.1.0"
 edition = "2024"
 
+# 这是「提示词装配 CLI」（profiles / assemble-prompt / check-marker / run …），
+# 不是本地服务。服务端在 crates/od-server，二进制名 `odr`。
+# 两个名字都来自 project.config.toml（cli.promptBin / cli.bin），
+# parity/check-identity.mjs 会断言一致；见 docs/Identity.md。
+[[bin]]
+name = "odr-prompt"
+path = "src/main.rs"
+
 [dependencies]
 getrandom = "0.3"
 

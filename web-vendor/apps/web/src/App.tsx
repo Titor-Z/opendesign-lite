@@ -195,6 +195,7 @@ import {
 } from './state/config';
 import { createSilentUpdatePreferenceWriter } from './state/silent-update-preference';
 import { applyAppearanceToDocument } from './state/appearance';
+import { subscribeSystemTheme } from './runtime/theme-observer';
 import { isMacPlatform } from './utils/platform';
 import { randomUUID } from './utils/uuid';
 import { summarizeProjectNameFromPrompt } from './utils/projectName';
@@ -2236,13 +2237,31 @@ function AppInner() {
   ]);
 
   // Stamp the app appearance onto the <html> element so CSS variables pick it
-  // up. The theme itself is a constant (light-only), but the accent still comes
-  // from config, and the stamp must be re-applied whenever that changes.
-  // useLayoutEffect (vs useEffect) fires before the browser paints, so no
-  // 1-frame flash. Safe here because the component tree is ssr:false.
+  // up. od-patch: LM-016 主题不再是常量，四个字段任何一个变化都要重写（主题、强调色、
+  // 两个开关）。用 useLayoutEffect（vs useEffect）是因为它在浏览器绘制前触发，不会
+  // 出现「一帧闪」；组件树是 ssr:false，所以这里安全。
   useLayoutEffect(() => {
-    applyAppearanceToDocument({ accentColor: config.accentColor });
-  }, [config.accentColor]);
+    applyAppearanceToDocument({
+      theme: config.theme,
+      accentColor: config.accentColor,
+      accentAutoAdapt: config.accentAutoAdapt,
+      useDefaultAccent: config.useDefaultAccent,
+    });
+  }, [config.theme, config.accentColor, config.accentAutoAdapt, config.useDefaultAccent]);
+
+  // od-patch: LM-016 主题为「跟随系统」时，系统改外观要立刻生效。
+  // 不刷新页面——否则用户切换系统深色后看到的是一个“闪一下才变”的应用。
+  useEffect(() => {
+    if (config.theme !== 'system') return;
+    return subscribeSystemTheme(() => {
+      applyAppearanceToDocument({
+        theme: config.theme,
+        accentColor: config.accentColor,
+        accentAutoAdapt: config.accentAutoAdapt,
+        useDefaultAccent: config.useDefaultAccent,
+      });
+    });
+  }, [config.theme, config.accentColor, config.accentAutoAdapt, config.useDefaultAccent]);
 
   // Tell the daemon what the user is currently looking at, so the MCP
   // server can surface it as `get_active_context` to a coding agent in

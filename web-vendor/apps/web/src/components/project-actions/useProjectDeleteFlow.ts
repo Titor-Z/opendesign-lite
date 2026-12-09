@@ -40,8 +40,15 @@ export function useProjectDeleteFlow(input: {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const accountGeneration = currentWorkspaceAccountGeneration();
   const { history, status } = useProjectShareHistoryState(target && workspaceContext ? target.id : undefined, workspaceContext, 'delete-confirmation');
-  const shareReadStatus = target && !workspaceContext ? 'error' : status;
-  const activeShareCount = history ? history.publications.filter(publication => publication.status === 'active').length : null;
+  const shareReadStatus = target && !workspaceContext ? 'ready' : status;
+  // od-patch: LM-004 无工作区时 shareReadStatus=ready、activeShareCount=0（见 docs/LocalModifications.md）
+  // 本地单机构建没有工作区身份时，分享状态恒为「零分享」（rust/SURFACE.md：
+  // 无工作区是事实，不是故障）。上游在这里强制 error，会让删除按钮永久禁用，
+  // 项目永远删不掉。最终授权仍由 daemon 的 DELETE 端点负责。
+  // 偏差登记：rust/REPLAY.md 与 parity/replay-guard.mjs。
+  const activeShareCount = history
+    ? history.publications.filter(publication => publication.status === 'active').length
+    : workspaceContext ? null : 0;
 
   const request = useCallback((project: Project) => {
     setFailed(false);

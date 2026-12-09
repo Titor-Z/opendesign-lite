@@ -1,0 +1,24 @@
+OpenDesign Lite
+Copyright 2026 OpenDesign Lite contributors
+
+本产品是 OpenDesign 的纯 Rust 重写与本地化发行版本（Apache License 2.0）。
+
+It is a derivative work of OpenDesign, distributed under the Apache License,
+Version 2.0 (see LICENSE).
+
+1. 代码副本（未修改的上游源码，逐字节保留）
+   - `web-vendor/apps/**`、`web-vendor/packages/**`
+   - 版权归 OpenDesign 原作者所有；副本的许可证见 `web-vendor/LICENSE`。
+
+2. 资产副本（随包分发的设计系统、模板、技能、插件目录与宠物素材）
+   - `assets-vendor/**`
+   - 来源与同步方式见 `assets-vendor/SYNC.md`。
+
+3. 本仓自身的修改
+   - 所有有意偏离上游的行为与源码改动都登记在 `docs/LocalModifications.md`（`LM-xxx` 台账），
+     源码中以 `// od-patch: LM-xxx` 标记。
+   - 修改文件清单由 `node parity/diff-vendor.mjs` 生成，`node parity/check-local-mods.mjs` 校验
+     「台账 ↔ 标记 ↔ 真实差异」三方一致。
+
+This NOTICE file must be retained in redistributions of this software
+(Apache License 2.0, section 4(d)).

@@ -1,0 +1,16 @@
+{
+  "name": "missing-file",
+  "request": {
+    "method": "GET",
+    "path": "/api/projects/raw-probe/raw/nope.html",
+    "headers": null
+  },
+  "status": 404,
+  "headers": {
+    "content-type": "application/json; charset=utf-8",
+    "etag": "W/\"a5-0BwZ+WW86N/HRrBaMDa1JKsEZO0\""
+  },
+  "bodyBytes": 165,
+  "bodySha256": "9a45862cc4bc32235f2140232c5bf2175cadfa5f3612d8f9cf2d8fba6c7e1950",
+  "bodyHead": "{\"error\":{\"code\":\"FILE_NOT_FOUND\",\"message\":\"Error: ENOENT: no such file or directory, stat 'D:\\\\opendesign-lite\\\\tmp-raw-capture\\\\projects\\\\raw-probe\\\\nope.html'\"}}"
+}

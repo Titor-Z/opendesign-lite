@@ -1,15 +1,15 @@
 {
   "generatedFrom": "D:/open-design/apps/daemon/src",
-  "rawRegistrations": 420,
-  "uniqueRoutes": 418,
+  "rawRegistrations": 436,
+  "uniqueRoutes": 434,
   "byMethod": [
     {
       "method": "GET",
-      "count": 179
+      "count": 187
     },
     {
       "method": "POST",
-      "count": 188
+      "count": 193
     },
     {
       "method": "PUT",
@@ -21,2934 +21,3081 @@
     },
     {
       "method": "DELETE",
-      "count": 23
+      "count": 25
+    },
+    {
+      "method": "ANY",
+      "count": 1
     }
   ],
   "routes": [
     {
       "method": "GET",
       "path": "/*splat",
-      "file": "static-spa.ts",
       "line": 29,
+      "file": "static-spa.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/agents",
-      "file": "routes/static-resource.ts",
       "line": 444,
+      "file": "routes/static-resource.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/agents/:agentId/companion/install",
-      "file": "routes/daemon.ts",
       "line": 101,
+      "file": "routes/daemon.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/agents/:agentId/oauth-launch",
-      "file": "routes/daemon.ts",
       "line": 74,
+      "file": "routes/daemon.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/amr/models",
-      "file": "routes/vela.ts",
       "line": 1221,
+      "file": "routes/vela.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/amr/web-intent",
-      "file": "routes/vela.ts",
       "line": 1109,
+      "file": "routes/vela.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/analytics/config",
-      "file": "routes/telemetry.ts",
       "line": 210,
+      "file": "routes/telemetry.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/analytics/input-checkpoint",
-      "file": "routes/telemetry.ts",
       "line": 159,
+      "file": "routes/telemetry.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/analytics/mcp/context",
-      "file": "routes/telemetry.ts",
       "line": 249,
+      "file": "routes/telemetry.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/analytics/mcp/event",
-      "file": "routes/telemetry.ts",
       "line": 253,
+      "file": "routes/telemetry.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/app-config",
-      "file": "routes/media.ts",
       "line": 835,
+      "file": "routes/media.ts",
       "sites": 1
     },
     {
       "method": "PUT",
       "path": "/api/app-config",
-      "file": "routes/media.ts",
       "line": 849,
+      "file": "routes/media.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/applied-plugins",
-      "file": "routes/plugins/index.ts",
       "line": 888,
+      "file": "routes/plugins/index.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/applied-plugins/:snapshotId",
-      "file": "routes/plugins/index.ts",
       "line": 868,
+      "file": "routes/plugins/index.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/applied-plugins/:snapshotId/canon",
-      "file": "routes/plugins/index.ts",
       "line": 874,
+      "file": "routes/plugins/index.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/applied-plugins/export",
-      "file": "routes/plugins/index.ts",
       "line": 927,
+      "file": "routes/plugins/index.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/applied-plugins/prune",
-      "file": "routes/plugins/index.ts",
       "line": 954,
+      "file": "routes/plugins/index.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/artifacts/lint",
-      "file": "routes/project/index.ts",
       "line": 5934,
+      "file": "routes/project/index.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/artifacts/save",
-      "file": "routes/project/index.ts",
       "line": 5906,
+      "file": "routes/project/index.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/asset-cache",
-      "file": "routes/plugins/assets.ts",
       "line": 432,
+      "file": "routes/plugins/assets.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/atoms",
-      "file": "routes/static-resource.ts",
       "line": 94,
+      "file": "routes/static-resource.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/atoms/:id",
-      "file": "routes/static-resource.ts",
       "line": 98,
+      "file": "routes/static-resource.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/attribution/bridge-url",
-      "file": "routes/attribution.ts",
       "line": 235,
+      "file": "routes/attribution.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/automation-ingestions",
-      "file": "routes/automation.ts",
       "line": 47,
+      "file": "routes/automation.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/automation-proposals",
-      "file": "routes/automation.ts",
       "line": 67,
+      "file": "routes/automation.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/automation-proposals",
-      "file": "routes/automation.ts",
       "line": 79,
+      "file": "routes/automation.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/automation-proposals/:id",
-      "file": "routes/automation.ts",
       "line": 89,
+      "file": "routes/automation.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/automation-proposals/:id/apply",
-      "file": "routes/automation.ts",
       "line": 99,
+      "file": "routes/automation.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/automation-proposals/:id/reject",
-      "file": "routes/automation.ts",
       "line": 110,
+      "file": "routes/automation.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/automation-source-packets",
-      "file": "routes/automation.ts",
       "line": 34,
+      "file": "routes/automation.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/automation-source-packets/:id",
-      "file": "routes/automation.ts",
       "line": 57,
+      "file": "routes/automation.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/automation-templates",
-      "file": "routes/routine.ts",
       "line": 267,
+      "file": "routes/routine.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/automation-templates/:id",
-      "file": "routes/routine.ts",
       "line": 277,
+      "file": "routes/routine.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/brands",
-      "file": "brand-routes.ts",
       "line": 314,
+      "file": "brand-routes.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/brands",
-      "file": "brand-routes.ts",
       "line": 330,
+      "file": "brand-routes.ts",
       "sites": 1
     },
     {
       "method": "DELETE",
       "path": "/api/brands/:id",
-      "file": "brand-routes.ts",
       "line": 629,
+      "file": "brand-routes.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/brands/:id",
-      "file": "brand-routes.ts",
       "line": 615,
+      "file": "brand-routes.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/brands/:id/cancel-extraction",
-      "file": "brand-routes.ts",
       "line": 438,
+      "file": "brand-routes.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/brands/:id/continue-extraction",
-      "file": "brand-routes.ts",
       "line": 399,
+      "file": "brand-routes.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/brands/:id/extract-from-html",
-      "file": "brand-routes.ts",
       "line": 564,
+      "file": "brand-routes.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/brands/:id/finalize",
-      "file": "brand-routes.ts",
       "line": 526,
+      "file": "brand-routes.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/brands/:id/logo",
-      "file": "brand-routes.ts",
       "line": 669,
+      "file": "brand-routes.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/brands/:id/preview",
-      "file": "brand-routes.ts",
       "line": 495,
+      "file": "brand-routes.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/chat",
-      "file": "routes/runs.ts",
       "line": 3500,
+      "file": "routes/runs.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/codex-pets",
-      "file": "routes/static-resource.ts",
       "line": 723,
+      "file": "routes/static-resource.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/codex-pets/:id/spritesheet",
-      "file": "routes/static-resource.ts",
       "line": 759,
+      "file": "routes/static-resource.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/codex-pets/sync",
-      "file": "routes/static-resource.ts",
       "line": 741,
+      "file": "routes/static-resource.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/community/discord",
-      "file": "routes/open-design-public-metadata.ts",
       "line": 58,
+      "file": "routes/open-design-public-metadata.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/connectors",
-      "file": "connectors/routes.ts",
       "line": 558,
+      "file": "connectors/routes.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/connectors/:connectorId",
-      "file": "connectors/routes.ts",
       "line": 619,
+      "file": "connectors/routes.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/connectors/:connectorId/authorization/cancel",
-      "file": "connectors/routes.ts",
       "line": 704,
+      "file": "connectors/routes.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/connectors/:connectorId/connect",
-      "file": "connectors/routes.ts",
       "line": 655,
+      "file": "connectors/routes.ts",
       "sites": 1
     },
     {
       "method": "DELETE",
       "path": "/api/connectors/:connectorId/connection",
-      "file": "connectors/routes.ts",
       "line": 714,
+      "file": "connectors/routes.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/connectors/auth-configs/prepare",
-      "file": "connectors/routes.ts",
       "line": 639,
+      "file": "connectors/routes.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/connectors/composio/config",
-      "file": "connectors/routes.ts",
       "line": 596,
+      "file": "connectors/routes.ts",
       "sites": 1
     },
     {
       "method": "PUT",
       "path": "/api/connectors/composio/config",
-      "file": "connectors/routes.ts",
       "line": 604,
+      "file": "connectors/routes.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/connectors/discovery",
-      "file": "connectors/routes.ts",
       "line": 574,
+      "file": "connectors/routes.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/connectors/logos/:slug",
-      "file": "connectors/routes.ts",
       "line": 588,
+      "file": "connectors/routes.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/connectors/oauth/callback/:connectorId",
-      "file": "connectors/routes.ts",
       "line": 683,
+      "file": "connectors/routes.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/connectors/status",
-      "file": "connectors/routes.ts",
       "line": 566,
+      "file": "connectors/routes.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/craft",
-      "file": "routes/design-systems.ts",
       "line": 995,
+      "file": "routes/design-systems.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/craft/:id",
-      "file": "routes/design-systems.ts",
       "line": 1029,
+      "file": "routes/design-systems.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/critique/conformance",
-      "file": "routes/daemon.ts",
       "line": 184,
+      "file": "routes/daemon.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/daemon/db",
-      "file": "routes/daemon.ts",
       "line": 63,
+      "file": "routes/daemon.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/daemon/db/vacuum",
-      "file": "routes/daemon.ts",
       "line": 135,
+      "file": "routes/daemon.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/daemon/db/verify",
-      "file": "routes/daemon.ts",
       "line": 124,
+      "file": "routes/daemon.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/daemon/shutdown",
-      "file": "routes/daemon.ts",
       "line": 156,
+      "file": "routes/daemon.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/daemon/status",
-      "file": "routes/daemon.ts",
       "line": 38,
+      "file": "routes/daemon.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/deploy/cloudflare-pages/zones",
-      "file": "routes/deploy.ts",
       "line": 70,
+      "file": "routes/deploy.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/deploy/config",
-      "file": "routes/deploy.ts",
       "line": 39,
+      "file": "routes/deploy.ts",
       "sites": 1
     },
     {
       "method": "PUT",
       "path": "/api/deploy/config",
-      "file": "routes/deploy.ts",
       "line": 54,
+      "file": "routes/deploy.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/design-systems",
-      "file": "routes/static-resource.ts",
       "line": 795,
+      "file": "routes/static-resource.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/design-systems",
-      "file": "routes/design-systems.ts",
       "line": 517,
+      "file": "routes/design-systems.ts",
       "sites": 1
     },
     {
       "method": "DELETE",
       "path": "/api/design-systems/:id",
-      "file": "routes/design-systems.ts",
       "line": 990,
+      "file": "routes/design-systems.ts",
       "sites": 2
     },
     {
       "method": "GET",
       "path": "/api/design-systems/:id",
-      "file": "routes/design-systems.ts",
       "line": 661,
+      "file": "routes/design-systems.ts",
       "sites": 1
     },
     {
       "method": "PATCH",
       "path": "/api/design-systems/:id",
-      "file": "routes/design-systems.ts",
       "line": 886,
+      "file": "routes/design-systems.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/design-systems/:id/archive",
-      "file": "routes/design-systems.ts",
       "line": 861,
+      "file": "routes/design-systems.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/design-systems/:id/file",
-      "file": "routes/design-systems.ts",
       "line": 839,
+      "file": "routes/design-systems.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/design-systems/:id/files",
-      "file": "routes/design-systems.ts",
       "line": 825,
+      "file": "routes/design-systems.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/design-systems/:id/preview",
-      "file": "routes/design-systems.ts",
       "line": 708,
+      "file": "routes/design-systems.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/design-systems/:id/revision-jobs",
-      "file": "routes/design-systems.ts",
       "line": 559,
+      "file": "routes/design-systems.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/design-systems/:id/revisions",
-      "file": "routes/design-systems.ts",
       "line": 611,
+      "file": "routes/design-systems.ts",
       "sites": 1
     },
     {
       "method": "PATCH",
       "path": "/api/design-systems/:id/revisions/:revisionId",
-      "file": "routes/design-systems.ts",
       "line": 628,
+      "file": "routes/design-systems.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/design-systems/:id/showcase",
-      "file": "routes/design-systems.ts",
       "line": 733,
+      "file": "routes/design-systems.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/design-systems/:id/static",
-      "file": "routes/design-systems.ts",
       "line": 776,
+      "file": "routes/design-systems.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/design-systems/:id/sync-assets",
-      "file": "routes/design-systems.ts",
       "line": 916,
+      "file": "routes/design-systems.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/design-systems/:id/token-contract/rebuild-jobs",
-      "file": "routes/design-systems.ts",
       "line": 581,
+      "file": "routes/design-systems.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/design-systems/:id/workspace",
-      "file": "routes/design-systems.ts",
       "line": 803,
+      "file": "routes/design-systems.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/design-systems/generation-jobs",
-      "file": "routes/design-systems.ts",
       "line": 531,
+      "file": "routes/design-systems.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/design-systems/generation-jobs/:jobId",
-      "file": "routes/design-systems.ts",
       "line": 546,
+      "file": "routes/design-systems.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/design-systems/import/github",
-      "file": "routes/static-resource.ts",
       "line": 1343,
+      "file": "routes/static-resource.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/design-systems/import/local",
-      "file": "routes/static-resource.ts",
       "line": 1272,
+      "file": "routes/static-resource.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/design-systems/import/shadcn",
-      "file": "routes/static-resource.ts",
       "line": 1391,
+      "file": "routes/static-resource.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/design-systems/install",
-      "file": "routes/static-resource.ts",
       "line": 1231,
+      "file": "routes/static-resource.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/design-templates",
-      "file": "routes/static-resource.ts",
       "line": 548,
+      "file": "routes/static-resource.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/design-templates/:id",
-      "file": "routes/static-resource.ts",
       "line": 562,
+      "file": "routes/static-resource.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/diagnostics/amr-terminal-reports",
-      "file": "server.ts",
       "line": 8900,
+      "file": "server.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/dialog/open-folder",
-      "file": "routes/media.ts",
       "line": 1022,
+      "file": "routes/media.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/dir-exists",
-      "file": "routes/media.ts",
       "line": 914,
+      "file": "routes/media.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/editors",
-      "file": "routes/host-tools.ts",
       "line": 307,
+      "file": "routes/host-tools.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/github/open-design",
-      "file": "routes/open-design-public-metadata.ts",
       "line": 27,
+      "file": "routes/open-design-public-metadata.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/github/open-design/releases/latest",
-      "file": "routes/open-design-public-metadata.ts",
       "line": 42,
+      "file": "routes/open-design-public-metadata.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/health",
-      "file": "server.ts",
       "line": 8779,
+      "file": "server.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/import/claude-design",
-      "file": "import-export-routes.ts",
       "line": 117,
+      "file": "import-export-routes.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/import/folder",
-      "file": "import-export-routes.ts",
       "line": 371,
+      "file": "import-export-routes.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/integrations/vela/analytics-entry",
-      "file": "routes/vela.ts",
       "line": 1619,
+      "file": "routes/vela.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/integrations/vela/analytics-profile",
-      "file": "routes/vela.ts",
       "line": 1642,
+      "file": "routes/vela.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/integrations/vela/login",
-      "file": "routes/vela.ts",
       "line": 1490,
+      "file": "routes/vela.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/integrations/vela/login/cancel",
-      "file": "routes/vela.ts",
       "line": 1583,
+      "file": "routes/vela.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/integrations/vela/logout",
-      "file": "routes/vela.ts",
       "line": 1666,
+      "file": "routes/vela.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/integrations/vela/message-center-public/messages",
-      "file": "routes/vela.ts",
       "line": 1464,
+      "file": "routes/vela.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/integrations/vela/status",
-      "file": "routes/vela.ts",
       "line": 1268,
+      "file": "routes/vela.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/integrations/vela/wallet",
-      "file": "routes/vela.ts",
       "line": 1353,
+      "file": "routes/vela.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/library/assets",
-      "file": "routes/library.ts",
       "line": 484,
+      "file": "routes/library.ts",
       "sites": 1
     },
     {
       "method": "DELETE",
       "path": "/api/library/assets/:id",
-      "file": "routes/library.ts",
       "line": 525,
+      "file": "routes/library.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/library/assets/:id",
-      "file": "routes/library.ts",
       "line": 519,
+      "file": "routes/library.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/library/assets/:id/apply",
-      "file": "routes/library.ts",
       "line": 607,
+      "file": "routes/library.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/library/assets/:id/edit-as-page",
-      "file": "routes/library.ts",
       "line": 631,
+      "file": "routes/library.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/library/assets/:id/element",
-      "file": "routes/library.ts",
       "line": 586,
+      "file": "routes/library.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/library/assets/:id/figma",
-      "file": "routes/library.ts",
       "line": 563,
+      "file": "routes/library.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/library/assets/:id/raw",
-      "file": "routes/library.ts",
       "line": 540,
+      "file": "routes/library.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/library/clipper-probe",
-      "file": "routes/library.ts",
       "line": 478,
+      "file": "routes/library.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/library/connection",
-      "file": "routes/library.ts",
       "line": 320,
+      "file": "routes/library.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/library/events",
-      "file": "routes/library.ts",
       "line": 738,
+      "file": "routes/library.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/library/ingest",
-      "file": "routes/library.ts",
       "line": 330,
+      "file": "routes/library.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/library/pair",
-      "file": "routes/library.ts",
       "line": 292,
+      "file": "routes/library.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/library/pair/confirm",
-      "file": "routes/library.ts",
       "line": 304,
+      "file": "routes/library.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/library/sync",
-      "file": "routes/library.ts",
       "line": 510,
+      "file": "routes/library.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/live-artifacts",
-      "file": "routes/live-artifact.ts",
       "line": 31,
+      "file": "routes/live-artifact.ts",
       "sites": 1
     },
     {
       "method": "DELETE",
       "path": "/api/live-artifacts/:artifactId",
-      "file": "routes/live-artifact.ts",
       "line": 307,
+      "file": "routes/live-artifact.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/live-artifacts/:artifactId",
-      "file": "routes/live-artifact.ts",
       "line": 93,
+      "file": "routes/live-artifact.ts",
       "sites": 1
     },
     {
       "method": "PATCH",
       "path": "/api/live-artifacts/:artifactId",
-      "file": "routes/live-artifact.ts",
       "line": 281,
+      "file": "routes/live-artifact.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/live-artifacts/:artifactId/preview",
-      "file": "routes/live-artifact.ts",
       "line": 53,
+      "file": "routes/live-artifact.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/live-artifacts/:artifactId/refresh",
-      "file": "routes/live-artifact.ts",
       "line": 342,
+      "file": "routes/live-artifact.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/live-artifacts/:artifactId/refreshes",
-      "file": "routes/live-artifact.ts",
       "line": 112,
+      "file": "routes/live-artifact.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/marketplaces",
-      "file": "routes/plugins/marketplaces.ts",
       "line": 46,
+      "file": "routes/plugins/marketplaces.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/marketplaces",
-      "file": "routes/plugins/marketplaces.ts",
       "line": 54,
+      "file": "routes/plugins/marketplaces.ts",
       "sites": 1
     },
     {
       "method": "DELETE",
       "path": "/api/marketplaces/:id",
-      "file": "routes/plugins/marketplaces.ts",
       "line": 80,
+      "file": "routes/plugins/marketplaces.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/marketplaces/:id",
-      "file": "routes/plugins/marketplaces.ts",
       "line": 72,
+      "file": "routes/plugins/marketplaces.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/marketplaces/:id/plugins",
-      "file": "routes/plugins/marketplaces.ts",
       "line": 113,
+      "file": "routes/plugins/marketplaces.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/marketplaces/:id/refresh",
-      "file": "routes/plugins/marketplaces.ts",
       "line": 88,
+      "file": "routes/plugins/marketplaces.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/marketplaces/:id/trust",
-      "file": "routes/plugins/marketplaces.ts",
       "line": 102,
+      "file": "routes/plugins/marketplaces.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/mcp/install-info",
-      "file": "mcp-routes.ts",
       "line": 96,
+      "file": "mcp-routes.ts",
       "sites": 1
     },
     {
       "method": "DELETE",
       "path": "/api/mcp/install/codex",
-      "file": "mcp-routes.ts",
       "line": 175,
+      "file": "mcp-routes.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/mcp/install/codex",
-      "file": "mcp-routes.ts",
       "line": 154,
+      "file": "mcp-routes.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/mcp/install/codex/status",
-      "file": "mcp-routes.ts",
       "line": 142,
+      "file": "mcp-routes.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/mcp/oauth/callback",
-      "file": "mcp-routes.ts",
       "line": 290,
+      "file": "mcp-routes.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/mcp/oauth/disconnect",
-      "file": "mcp-routes.ts",
       "line": 381,
+      "file": "mcp-routes.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/mcp/oauth/start",
-      "file": "mcp-routes.ts",
       "line": 230,
+      "file": "mcp-routes.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/mcp/oauth/status",
-      "file": "mcp-routes.ts",
       "line": 360,
+      "file": "mcp-routes.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/mcp/servers",
-      "file": "mcp-routes.ts",
       "line": 191,
+      "file": "mcp-routes.ts",
       "sites": 1
     },
     {
       "method": "PUT",
       "path": "/api/mcp/servers",
-      "file": "mcp-routes.ts",
       "line": 205,
+      "file": "mcp-routes.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/media/config",
-      "file": "routes/media.ts",
       "line": 788,
+      "file": "routes/media.ts",
       "sites": 1
     },
     {
       "method": "PUT",
       "path": "/api/media/config",
-      "file": "routes/media.ts",
       "line": 799,
+      "file": "routes/media.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/media/models",
-      "file": "routes/media.ts",
       "line": 691,
+      "file": "routes/media.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/media/providers/aihubmix/models",
-      "file": "routes/media.ts",
       "line": 735,
+      "file": "routes/media.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/media/providers/elevenlabs/voices",
-      "file": "routes/media.ts",
       "line": 811,
+      "file": "routes/media.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/media/tasks/:id/wait",
-      "file": "routes/media.ts",
       "line": 1402,
+      "file": "routes/media.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/memory",
-      "file": "routes/memory.ts",
       "line": 118,
+      "file": "routes/memory.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/memory",
-      "file": "routes/memory.ts",
       "line": 643,
+      "file": "routes/memory.ts",
       "sites": 1
     },
     {
       "method": "DELETE",
       "path": "/api/memory/:id",
-      "file": "routes/memory.ts",
       "line": 690,
+      "file": "routes/memory.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/memory/:id",
-      "file": "routes/memory.ts",
       "line": 660,
+      "file": "routes/memory.ts",
       "sites": 1
     },
     {
       "method": "PUT",
       "path": "/api/memory/:id",
-      "file": "routes/memory.ts",
       "line": 670,
+      "file": "routes/memory.ts",
       "sites": 1
     },
     {
       "method": "PATCH",
       "path": "/api/memory/config",
-      "file": "routes/memory.ts",
       "line": 187,
+      "file": "routes/memory.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/memory/connectors/extract",
-      "file": "routes/memory.ts",
       "line": 481,
+      "file": "routes/memory.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/memory/connectors/suggest",
-      "file": "routes/memory.ts",
       "line": 433,
+      "file": "routes/memory.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/memory/events",
-      "file": "routes/memory.ts",
       "line": 288,
+      "file": "routes/memory.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/memory/extract",
-      "file": "routes/memory.ts",
       "line": 549,
+      "file": "routes/memory.ts",
       "sites": 1
     },
     {
       "method": "DELETE",
       "path": "/api/memory/extractions",
-      "file": "routes/memory.ts",
       "line": 328,
+      "file": "routes/memory.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/memory/extractions",
-      "file": "routes/memory.ts",
       "line": 317,
+      "file": "routes/memory.ts",
       "sites": 1
     },
     {
       "method": "DELETE",
       "path": "/api/memory/extractions/:id",
-      "file": "routes/memory.ts",
       "line": 337,
+      "file": "routes/memory.ts",
       "sites": 1
     },
     {
       "method": "PUT",
       "path": "/api/memory/index",
-      "file": "routes/memory.ts",
       "line": 176,
+      "file": "routes/memory.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/memory/rules/suggest",
-      "file": "routes/memory.ts",
       "line": 383,
+      "file": "routes/memory.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/memory/system-prompt",
-      "file": "routes/memory.ts",
       "line": 634,
+      "file": "routes/memory.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/memory/tree",
-      "file": "routes/memory.ts",
       "line": 144,
+      "file": "routes/memory.ts",
       "sites": 1
     },
     {
       "method": "PATCH",
       "path": "/api/memory/tree/:id",
-      "file": "routes/memory.ts",
       "line": 160,
+      "file": "routes/memory.ts",
       "sites": 1
     },
     {
       "method": "DELETE",
       "path": "/api/memory/verifications",
-      "file": "routes/memory.ts",
       "line": 360,
+      "file": "routes/memory.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/memory/verifications",
-      "file": "routes/memory.ts",
       "line": 350,
+      "file": "routes/memory.ts",
       "sites": 1
     },
     {
       "method": "DELETE",
       "path": "/api/memory/verifications/:id",
-      "file": "routes/memory.ts",
       "line": 369,
+      "file": "routes/memory.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/metrics",
-      "file": "routes/daemon.ts",
       "line": 168,
+      "file": "routes/daemon.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/objects/authorize",
-      "file": "integrations/diagnostic-relay.ts",
       "line": 64,
+      "file": "integrations/diagnostic-relay.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/objects/batch",
-      "file": "integrations/diagnostic-relay.ts",
       "line": 77,
+      "file": "integrations/diagnostic-relay.ts",
       "sites": 2
     },
     {
       "method": "POST",
       "path": "/api/objects/devices/register",
-      "file": "integrations/diagnostic-relay.ts",
       "line": 57,
+      "file": "integrations/diagnostic-relay.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/observability/event",
-      "file": "routes/telemetry.ts",
       "line": 322,
+      "file": "routes/telemetry.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/orbit/run",
-      "file": "routes/media.ts",
       "line": 976,
+      "file": "routes/media.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/orbit/status",
-      "file": "routes/media.ts",
       "line": 963,
+      "file": "routes/media.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/plugins",
-      "file": "routes/plugins/index.ts",
       "line": 502,
+      "file": "routes/plugins/index.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/plugins/:id",
-      "file": "routes/plugins/index.ts",
       "line": 521,
+      "file": "routes/plugins/index.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/plugins/:id/apply",
-      "file": "routes/plugins/index.ts",
       "line": 668,
+      "file": "routes/plugins/index.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/plugins/:id/apply-local",
-      "file": "routes/plugins/index.ts",
       "line": 633,
+      "file": "routes/plugins/index.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/plugins/:id/asset/*splat",
-      "file": "routes/plugins/assets.ts",
       "line": 364,
+      "file": "routes/plugins/assets.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/plugins/:id/doctor",
-      "file": "routes/plugins/index.ts",
       "line": 835,
+      "file": "routes/plugins/index.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/plugins/:id/duplicate-project",
-      "file": "routes/plugins/index.ts",
       "line": 702,
+      "file": "routes/plugins/index.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/plugins/:id/example/:name",
-      "file": "routes/plugins/assets.ts",
       "line": 345,
+      "file": "routes/plugins/assets.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/plugins/:id/preview",
-      "file": "routes/plugins/assets.ts",
       "line": 335,
+      "file": "routes/plugins/assets.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/plugins/:id/share-project",
-      "file": "routes/plugins/index.ts",
       "line": 826,
+      "file": "routes/plugins/index.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/plugins/:id/trust",
-      "file": "routes/plugins/index.ts",
       "line": 836,
+      "file": "routes/plugins/index.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/plugins/:id/uninstall",
-      "file": "routes/plugins/index.ts",
       "line": 574,
+      "file": "routes/plugins/index.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/plugins/:id/upgrade",
-      "file": "routes/plugins/index.ts",
       "line": 605,
+      "file": "routes/plugins/index.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/plugins/events",
-      "file": "routes/plugins/index.ts",
       "line": 359,
+      "file": "routes/plugins/index.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/plugins/events/purge",
-      "file": "routes/plugins/index.ts",
       "line": 353,
+      "file": "routes/plugins/index.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/plugins/events/snapshot",
-      "file": "routes/plugins/index.ts",
       "line": 335,
+      "file": "routes/plugins/index.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/plugins/events/stats",
-      "file": "routes/plugins/index.ts",
       "line": 346,
+      "file": "routes/plugins/index.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/plugins/install",
-      "file": "routes/plugins/index.ts",
       "line": 560,
+      "file": "routes/plugins/index.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/plugins/share-tasks/:id/wait",
-      "file": "routes/plugins/index.ts",
       "line": 1023,
+      "file": "routes/plugins/index.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/plugins/stats",
-      "file": "routes/plugins/index.ts",
       "line": 505,
+      "file": "routes/plugins/index.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/plugins/upload-folder",
-      "file": "routes/plugins/index.ts",
       "line": 540,
+      "file": "routes/plugins/index.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/plugins/upload-zip",
-      "file": "routes/plugins/index.ts",
       "line": 522,
+      "file": "routes/plugins/index.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/preview/isolation",
-      "file": "server.ts",
       "line": 8841,
+      "file": "server.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/project-locations",
-      "file": "routes/project/index.ts",
       "line": 3233,
+      "file": "routes/project/index.ts",
       "sites": 1
     },
     {
       "method": "PUT",
       "path": "/api/project-locations",
-      "file": "routes/project/index.ts",
       "line": 3244,
+      "file": "routes/project/index.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/project-locations/scan",
-      "file": "routes/project/index.ts",
       "line": 3275,
+      "file": "routes/project/index.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/projects",
-      "file": "routes/project/index.ts",
       "line": 3361,
+      "file": "routes/project/index.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/projects",
-      "file": "routes/project/index.ts",
       "line": 3936,
+      "file": "routes/project/index.ts",
       "sites": 1
     },
     {
       "method": "DELETE",
       "path": "/api/projects/:id",
-      "file": "routes/project/index.ts",
       "line": 5626,
+      "file": "routes/project/index.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/projects/:id",
-      "file": "routes/project/index.ts",
       "line": 5127,
+      "file": "routes/project/index.ts",
       "sites": 1
     },
     {
       "method": "PATCH",
       "path": "/api/projects/:id",
-      "file": "routes/project/index.ts",
       "line": 5234,
+      "file": "routes/project/index.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/projects/:id/archive",
-      "file": "import-export-routes.ts",
       "line": 1378,
+      "file": "import-export-routes.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/projects/:id/archive/batch",
-      "file": "import-export-routes.ts",
       "line": 1417,
+      "file": "import-export-routes.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/projects/:id/browser-sessions",
-      "file": "routes/browser-sessions.ts",
       "line": 16,
+      "file": "routes/browser-sessions.ts",
       "sites": 1
     },
     {
       "method": "DELETE",
       "path": "/api/projects/:id/browser-sessions/:sessionId",
-      "file": "routes/browser-sessions.ts",
       "line": 33,
+      "file": "routes/browser-sessions.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/projects/:id/chat-artifact-snapshots/:sid",
-      "file": "routes/project/chat-artifacts.ts",
       "line": 123,
+      "file": "routes/project/chat-artifacts.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/projects/:id/chat-artifact-snapshots/:sid/content",
-      "file": "routes/project/chat-artifacts.ts",
       "line": 134,
+      "file": "routes/project/chat-artifacts.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/projects/:id/chat-artifact-snapshots/:sid/thumbnail",
-      "file": "routes/project/chat-artifacts.ts",
       "line": 142,
+      "file": "routes/project/chat-artifacts.ts",
       "sites": 1
     },
     {
       "method": "PUT",
       "path": "/api/projects/:id/collab/bootstrap",
-      "file": "routes/collab-sync.ts",
       "line": 2724,
+      "file": "routes/collab-sync.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/projects/:id/collab/changed",
-      "file": "routes/collab-sync.ts",
       "line": 1305,
+      "file": "routes/collab-sync.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/projects/:id/collab/publish",
-      "file": "routes/collab-sync.ts",
       "line": 1319,
+      "file": "routes/collab-sync.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/projects/:id/collab/pull",
-      "file": "routes/collab-sync.ts",
       "line": 2678,
+      "file": "routes/collab-sync.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/projects/:id/collab/status",
-      "file": "routes/collab-sync.ts",
       "line": 2758,
+      "file": "routes/collab-sync.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/projects/:id/collab/sync-intent",
-      "file": "routes/collab-sync.ts",
       "line": 1943,
+      "file": "routes/collab-sync.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/projects/:id/collab/update",
-      "file": "routes/collab-sync.ts",
       "line": 2706,
+      "file": "routes/collab-sync.ts",
+      "sites": 1
+    },
+    {
+      "method": "ANY",
+      "path": "/api/projects/:id/comment-sync-state",
+      "line": 223,
+      "registeredBy": "method-loop",
+      "file": "routes/project/comments.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/projects/:id/comments/align",
-      "file": "routes/project/comments.ts",
       "line": 182,
+      "file": "routes/project/comments.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/projects/:id/comments/read",
-      "file": "routes/project/comments.ts",
       "line": 498,
+      "file": "routes/project/comments.ts",
       "sites": 1
     },
     {
       "method": "PUT",
       "path": "/api/projects/:id/comments/read",
-      "file": "routes/project/comments.ts",
       "line": 507,
+      "file": "routes/project/comments.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/projects/:id/conversations",
-      "file": "routes/project/conversations.ts",
       "line": 137,
+      "file": "routes/project/conversations.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/projects/:id/conversations",
-      "file": "routes/project/conversations.ts",
       "line": 145,
+      "file": "routes/project/conversations.ts",
       "sites": 1
     },
     {
       "method": "DELETE",
       "path": "/api/projects/:id/conversations/:cid",
-      "file": "routes/project/conversations.ts",
       "line": 344,
+      "file": "routes/project/conversations.ts",
       "sites": 1
     },
     {
       "method": "PATCH",
       "path": "/api/projects/:id/conversations/:cid",
-      "file": "routes/project/conversations.ts",
       "line": 322,
+      "file": "routes/project/conversations.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/projects/:id/conversations/:cid/comments",
-      "file": "routes/project/comments.ts",
       "line": 529,
+      "file": "routes/project/comments.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/projects/:id/conversations/:cid/comments",
-      "file": "routes/project/comments.ts",
       "line": 588,
+      "file": "routes/project/comments.ts",
       "sites": 1
     },
     {
       "method": "DELETE",
       "path": "/api/projects/:id/conversations/:cid/comments/:commentId",
-      "file": "routes/project/comments.ts",
       "line": 910,
+      "file": "routes/project/comments.ts",
       "sites": 1
     },
     {
       "method": "PATCH",
       "path": "/api/projects/:id/conversations/:cid/comments/:commentId",
-      "file": "routes/project/comments.ts",
       "line": 749,
+      "file": "routes/project/comments.ts",
       "sites": 1
     },
     {
       "method": "PATCH",
       "path": "/api/projects/:id/conversations/:cid/comments/:commentId/anchor",
-      "file": "routes/project/comments.ts",
       "line": 820,
+      "file": "routes/project/comments.ts",
       "sites": 1
     },
     {
       "method": "PATCH",
       "path": "/api/projects/:id/conversations/:cid/comments/:commentId/reorder",
-      "file": "routes/project/comments.ts",
       "line": 863,
+      "file": "routes/project/comments.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/projects/:id/conversations/:cid/comments/pull",
-      "file": "routes/project/comments.ts",
       "line": 558,
+      "file": "routes/project/comments.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/projects/:id/conversations/:cid/messages",
-      "file": "routes/project/conversations.ts",
       "line": 364,
+      "file": "routes/project/conversations.ts",
       "sites": 1
     },
     {
       "method": "PUT",
       "path": "/api/projects/:id/conversations/:cid/messages/:mid",
-      "file": "routes/project/conversations.ts",
       "line": 695,
+      "file": "routes/project/conversations.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/projects/:id/conversations/:cid/messages/:mid/artifacts",
-      "file": "routes/project/chat-artifacts.ts",
       "line": 99,
+      "file": "routes/project/chat-artifacts.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/projects/:id/deploy",
-      "file": "routes/deploy.ts",
       "line": 99,
+      "file": "routes/deploy.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/projects/:id/deploy/preflight",
-      "file": "routes/deploy.ts",
       "line": 228,
+      "file": "routes/deploy.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/projects/:id/deployments",
-      "file": "routes/deploy.ts",
       "line": 85,
+      "file": "routes/deploy.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/projects/:id/deployments/:deploymentId/check-link",
-      "file": "routes/deploy.ts",
       "line": 282,
+      "file": "routes/deploy.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/projects/:id/design-system-copy",
-      "file": "routes/project/index.ts",
       "line": 4951,
+      "file": "routes/project/index.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/projects/:id/design-system-package-audit",
-      "file": "routes/project/index.ts",
       "line": 6883,
+      "file": "routes/project/index.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/projects/:id/design-token-suggestions",
-      "file": "routes/project/index.ts",
       "line": 6736,
+      "file": "routes/project/index.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/projects/:id/duplicate",
-      "file": "routes/project/index.ts",
       "line": 4826,
+      "file": "routes/project/index.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/projects/:id/events",
-      "file": "routes/project/index.ts",
       "line": 5698,
+      "file": "routes/project/index.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/projects/:id/export",
-      "file": "import-export-routes.ts",
       "line": 1578,
+      "file": "import-export-routes.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/projects/:id/export/*splat",
-      "file": "import-export-routes.ts",
       "line": 1641,
+      "file": "import-export-routes.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/projects/:id/export/html",
-      "file": "import-export-routes.ts",
       "line": 1564,
+      "file": "import-export-routes.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/projects/:id/export/image",
-      "file": "import-export-routes.ts",
       "line": 1552,
+      "file": "import-export-routes.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/projects/:id/export/manifest",
-      "file": "import-export-routes.ts",
       "line": 1454,
+      "file": "import-export-routes.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/projects/:id/export/pdf",
-      "file": "import-export-routes.ts",
       "line": 1479,
+      "file": "import-export-routes.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/projects/:id/export/pdf-image",
-      "file": "import-export-routes.ts",
       "line": 1539,
+      "file": "import-export-routes.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/projects/:id/export/pptx",
-      "file": "import-export-routes.ts",
       "line": 1527,
+      "file": "import-export-routes.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/projects/:id/figma/import",
-      "file": "server.ts",
       "line": 9293,
+      "file": "server.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/projects/:id/files",
-      "file": "routes/project/index.ts",
       "line": 6677,
+      "file": "routes/project/index.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/projects/:id/files",
-      "file": "routes/project/index.ts",
       "line": 7791,
+      "file": "routes/project/index.ts",
       "sites": 1
     },
     {
       "method": "DELETE",
       "path": "/api/projects/:id/files/:name",
-      "file": "routes/project/index.ts",
       "line": 8112,
+      "file": "routes/project/index.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/projects/:id/files/:name/preview",
-      "file": "routes/project/index.ts",
       "line": 7398,
+      "file": "routes/project/index.ts",
+      "sites": 1
+    },
+    {
+      "method": "GET",
+      "path": "/api/projects/:id/files/*splat",
+      "line": 7751,
+      "registeredBy": "regex",
+      "regexSource": "/^\\/api\\/projects\\/([^/]+)\\/files\\/(.+)$/",
+      "file": "routes/project/index.ts",
+      "sites": 1
+    },
+    {
+      "method": "POST",
+      "path": "/api/projects/:id/files/*splat/comment-identities/prepare",
+      "line": 7608,
+      "registeredBy": "regex",
+      "regexSource": "/^\\/api\\/projects\\/([^/]+)\\/files\\/(.+)\\/comment-identities\\/prepare$/",
+      "file": "routes/project/index.ts",
+      "sites": 1
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/projects/:id/files/*splat/publish-public",
+      "line": 1710,
+      "registeredBy": "regex",
+      "regexSource": "/^\\/api\\/projects\\/([^/]+)\\/files\\/(.+)\\/publish-public$/",
+      "file": "routes/collab-sync.ts",
+      "sites": 1
+    },
+    {
+      "method": "GET",
+      "path": "/api/projects/:id/files/*splat/publish-public",
+      "line": 1819,
+      "registeredBy": "regex",
+      "regexSource": "/^\\/api\\/projects\\/([^/]+)\\/files\\/(.+)\\/publish-public$/",
+      "file": "routes/collab-sync.ts",
+      "sites": 1
+    },
+    {
+      "method": "POST",
+      "path": "/api/projects/:id/files/*splat/publish-public",
+      "line": 1368,
+      "registeredBy": "regex",
+      "regexSource": "/^\\/api\\/projects\\/([^/]+)\\/files\\/(.+)\\/publish-public$/",
+      "file": "routes/collab-sync.ts",
+      "sites": 1
+    },
+    {
+      "method": "POST",
+      "path": "/api/projects/:id/files/*splat/share-plan",
+      "line": 1334,
+      "registeredBy": "regex",
+      "regexSource": "/^\\/api\\/projects\\/([^/]+)\\/files\\/(.+)\\/share-plan$/",
+      "file": "routes/collab-sync.ts",
+      "sites": 1
+    },
+    {
+      "method": "GET",
+      "path": "/api/projects/:id/files/*splat/versions",
+      "line": 7434,
+      "registeredBy": "regex",
+      "regexSource": "/^\\/api\\/projects\\/([^/]+)\\/files\\/(.+)\\/versions$/",
+      "file": "routes/project/index.ts",
+      "sites": 1
+    },
+    {
+      "method": "POST",
+      "path": "/api/projects/:id/files/*splat/versions",
+      "line": 7512,
+      "registeredBy": "regex",
+      "regexSource": "/^\\/api\\/projects\\/([^/]+)\\/files\\/(.+)\\/versions$/",
+      "file": "routes/project/index.ts",
+      "sites": 1
+    },
+    {
+      "method": "GET",
+      "path": "/api/projects/:id/files/*splat/versions/:param",
+      "line": 7717,
+      "registeredBy": "regex",
+      "regexSource": "/^\\/api\\/projects\\/([^/]+)\\/files\\/(.+)\\/versions\\/([^/]+)$/",
+      "file": "routes/project/index.ts",
+      "sites": 1
+    },
+    {
+      "method": "POST",
+      "path": "/api/projects/:id/files/*splat/versions/:param/restore",
+      "line": 7640,
+      "registeredBy": "regex",
+      "regexSource": "/^\\/api\\/projects\\/([^/]+)\\/files\\/(.+)\\/versions\\/([^/]+)\\/restore$/",
+      "file": "routes/project/index.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/projects/:id/files/rename",
-      "file": "routes/project/index.ts",
       "line": 8045,
+      "file": "routes/project/index.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/projects/:id/finalize/:provider",
-      "file": "import-export-routes.ts",
       "line": 2066,
+      "file": "import-export-routes.ts",
       "sites": 1
     },
     {
       "method": "DELETE",
       "path": "/api/projects/:id/folders",
-      "file": "routes/project/index.ts",
       "line": 6846,
+      "file": "routes/project/index.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/projects/:id/folders",
-      "file": "routes/project/index.ts",
       "line": 6794,
+      "file": "routes/project/index.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/projects/:id/folders",
-      "file": "routes/project/index.ts",
       "line": 6812,
+      "file": "routes/project/index.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/projects/:id/handoff",
-      "file": "routes/handoff.ts",
       "line": 45,
+      "file": "routes/handoff.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/projects/:id/media/generate",
-      "file": "routes/media.ts",
       "line": 1295,
+      "file": "routes/media.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/projects/:id/media/hyperframes/scaffold",
-      "file": "routes/media.ts",
       "line": 1119,
+      "file": "routes/media.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/projects/:id/media/motion-compare",
-      "file": "routes/media.ts",
       "line": 1282,
+      "file": "routes/media.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/projects/:id/media/motion-reference",
-      "file": "routes/media.ts",
       "line": 1235,
+      "file": "routes/media.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/projects/:id/media/stock-search",
-      "file": "routes/media.ts",
       "line": 1104,
+      "file": "routes/media.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/projects/:id/media/tasks",
-      "file": "routes/media.ts",
       "line": 1495,
+      "file": "routes/media.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/projects/:id/open-in",
-      "file": "routes/host-tools.ts",
       "line": 331,
+      "file": "routes/host-tools.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/projects/:id/plugin-candidates",
-      "file": "routes/plugins/index.ts",
       "line": 974,
+      "file": "routes/plugins/index.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/projects/:id/plugin-candidates/:candidateId/dismiss",
-      "file": "routes/plugins/index.ts",
       "line": 989,
+      "file": "routes/plugins/index.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/projects/:id/plugin-candidates/:candidateId/draft",
-      "file": "routes/plugins/index.ts",
       "line": 1007,
+      "file": "routes/plugins/index.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/projects/:id/plugin-candidates/:candidateId/share-tasks",
-      "file": "routes/plugins/index.ts",
       "line": 1011,
+      "file": "routes/plugins/index.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/projects/:id/plugins/contribute-open-design",
-      "file": "routes/plugins/index.ts",
       "line": 1015,
+      "file": "routes/plugins/index.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/projects/:id/plugins/install-folder",
-      "file": "routes/plugins/index.ts",
       "line": 966,
+      "file": "routes/plugins/index.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/projects/:id/plugins/publish-github",
-      "file": "routes/plugins/index.ts",
       "line": 970,
+      "file": "routes/plugins/index.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/projects/:id/plugins/share-tasks",
-      "file": "routes/plugins/index.ts",
       "line": 1019,
+      "file": "routes/plugins/index.ts",
+      "sites": 1
+    },
+    {
+      "method": "GET",
+      "path": "/api/projects/:id/powered/*splat",
+      "line": 7286,
+      "registeredBy": "regex",
+      "regexSource": "/^\\/api\\/projects\\/([^/]+)\\/powered\\/(.+)$/",
+      "file": "routes/project/index.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/projects/:id/presence",
-      "file": "routes/collab-presence.ts",
       "line": 775,
+      "file": "routes/collab-presence.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/projects/:id/presence/heartbeat",
-      "file": "routes/collab-presence.ts",
       "line": 830,
+      "file": "routes/collab-presence.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/projects/:id/presence/leave",
-      "file": "routes/collab-presence.ts",
       "line": 931,
+      "file": "routes/collab-presence.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/projects/:id/preview-url",
-      "file": "routes/project/index.ts",
       "line": 6900,
+      "file": "routes/project/index.ts",
+      "sites": 1
+    },
+    {
+      "method": "GET",
+      "path": "/api/projects/:id/preview/:param/*splat",
+      "line": 7068,
+      "registeredBy": "regex",
+      "regexSource": "/^\\/api\\/projects\\/([^/]+)\\/preview\\/([^/]+)\\/(.+)$/",
+      "file": "routes/project/index.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/projects/:id/preview/:scope/renew",
-      "file": "routes/project/index.ts",
       "line": 6952,
+      "file": "routes/project/index.ts",
+      "sites": 1
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/projects/:id/raw/*splat",
+      "line": 7348,
+      "registeredBy": "regex",
+      "regexSource": "/^\\/api\\/projects\\/([^/]+)\\/raw\\/(.+)$/",
+      "file": "routes/project/index.ts",
+      "sites": 1
+    },
+    {
+      "method": "GET",
+      "path": "/api/projects/:id/raw/*splat",
+      "line": 7147,
+      "registeredBy": "regex",
+      "regexSource": "/^\\/api\\/projects\\/([^/]+)\\/raw\\/(.+)$/",
+      "file": "routes/project/index.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/projects/:id/scenario/restore-automatic",
-      "file": "routes/project/index.ts",
       "line": 4624,
+      "file": "routes/project/index.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/projects/:id/search",
-      "file": "routes/project/index.ts",
       "line": 6707,
+      "file": "routes/project/index.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/projects/:id/share-state",
-      "file": "routes/collab-sync.ts",
       "line": 1797,
+      "file": "routes/collab-sync.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/projects/:id/submissions",
-      "file": "routes/project/index.ts",
       "line": 5212,
+      "file": "routes/project/index.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/projects/:id/tabs",
-      "file": "routes/project/index.ts",
       "line": 5756,
+      "file": "routes/project/index.ts",
       "sites": 1
     },
     {
       "method": "PUT",
       "path": "/api/projects/:id/tabs",
-      "file": "routes/project/index.ts",
       "line": 5764,
+      "file": "routes/project/index.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/projects/:id/terminals",
-      "file": "routes/terminal.ts",
       "line": 44,
+      "file": "routes/terminal.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/projects/:id/terminals",
-      "file": "routes/terminal.ts",
       "line": 52,
+      "file": "routes/terminal.ts",
       "sites": 1
     },
     {
       "method": "DELETE",
       "path": "/api/projects/:id/terminals/:tid",
-      "file": "routes/terminal.ts",
       "line": 141,
+      "file": "routes/terminal.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/projects/:id/terminals/:tid/kill",
-      "file": "routes/terminal.ts",
       "line": 140,
+      "file": "routes/terminal.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/projects/:id/terminals/:tid/resize",
-      "file": "routes/terminal.ts",
       "line": 111,
+      "file": "routes/terminal.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/projects/:id/terminals/:tid/stdin",
-      "file": "routes/terminal.ts",
       "line": 94,
+      "file": "routes/terminal.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/projects/:id/terminals/:tid/stream",
-      "file": "routes/terminal.ts",
       "line": 82,
+      "file": "routes/terminal.ts",
+      "sites": 1
+    },
+    {
+      "method": "GET",
+      "path": "/api/projects/:id/text-preview/*splat",
+      "line": 7007,
+      "registeredBy": "regex",
+      "regexSource": "/^\\/api\\/projects\\/([^/]+)\\/text-preview\\/(.+)$/",
+      "file": "routes/project/index.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/projects/:id/upload",
-      "file": "routes/project/index.ts",
       "line": 8195,
+      "file": "routes/project/index.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/projects/:id/working-dir",
-      "file": "import-export-routes.ts",
       "line": 209,
+      "file": "import-export-routes.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/projects/:id/workspace-artifacts/:aid",
-      "file": "routes/project/chat-artifacts.ts",
       "line": 152,
+      "file": "routes/project/chat-artifacts.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/projects/:id/workspace-scope",
-      "file": "routes/project/index.ts",
       "line": 5164,
+      "file": "routes/project/index.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/projects/:projectId/applied-plugins",
-      "file": "routes/plugins/index.ts",
       "line": 907,
+      "file": "routes/plugins/index.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/projects/:projectId/critique/:runId/artifact",
-      "file": "routes/chat.ts",
       "line": 457,
+      "file": "routes/chat.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/projects/:projectId/critique/:runId/interrupt",
-      "file": "routes/chat.ts",
       "line": 432,
+      "file": "routes/chat.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/projects/:projectId/genui",
-      "file": "routes/genui.ts",
       "line": 57,
+      "file": "routes/genui.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/projects/:projectId/genui/:surfaceId/revoke",
-      "file": "routes/genui.ts",
       "line": 135,
+      "file": "routes/genui.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/projects/:projectId/genui/prefill",
-      "file": "routes/genui.ts",
       "line": 153,
+      "file": "routes/genui.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/prompt-templates",
-      "file": "routes/static-resource.ts",
       "line": 869,
+      "file": "routes/static-resource.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/prompt-templates/:surface/:id",
-      "file": "routes/static-resource.ts",
       "line": 880,
+      "file": "routes/static-resource.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/provider/models",
-      "file": "routes/chat.ts",
       "line": 197,
+      "file": "routes/chat.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/proxy/:provider/stream",
-      "file": "routes/chat.ts",
       "line": 2365,
+      "file": "routes/chat.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/proxy/anthropic/stream",
-      "file": "routes/chat.ts",
       "line": 986,
+      "file": "routes/chat.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/proxy/azure/stream",
-      "file": "routes/chat.ts",
       "line": 1184,
+      "file": "routes/chat.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/proxy/google/stream",
-      "file": "routes/chat.ts",
       "line": 1348,
+      "file": "routes/chat.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/proxy/ollama/stream",
-      "file": "routes/chat.ts",
       "line": 1395,
+      "file": "routes/chat.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/proxy/openai/stream",
-      "file": "routes/chat.ts",
       "line": 1032,
+      "file": "routes/chat.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/public-file-stops",
-      "file": "routes/public-file-stop-retry.ts",
       "line": 28,
+      "file": "routes/public-file-stop-retry.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/public-file-stops/retry",
-      "file": "routes/public-file-stop-retry.ts",
       "line": 54,
+      "file": "routes/public-file-stop-retry.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/ready",
-      "file": "server.ts",
       "line": 8803,
+      "file": "server.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/recent-dirs",
-      "file": "routes/media.ts",
       "line": 934,
+      "file": "routes/media.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/research/search",
-      "file": "routes/media.ts",
       "line": 1360,
+      "file": "routes/media.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/routines",
-      "file": "routes/routine.ts",
       "line": 328,
+      "file": "routes/routine.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/routines",
-      "file": "routes/routine.ts",
       "line": 366,
+      "file": "routes/routine.ts",
       "sites": 1
     },
     {
       "method": "DELETE",
       "path": "/api/routines/:id",
-      "file": "routes/routine.ts",
       "line": 502,
+      "file": "routes/routine.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/routines/:id",
-      "file": "routes/routine.ts",
       "line": 417,
+      "file": "routes/routine.ts",
       "sites": 1
     },
     {
       "method": "PATCH",
       "path": "/api/routines/:id",
-      "file": "routes/routine.ts",
       "line": 430,
+      "file": "routes/routine.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/routines/:id/run",
-      "file": "routes/routine.ts",
       "line": 515,
+      "file": "routes/routine.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/routines/:id/runs",
-      "file": "routes/routine.ts",
       "line": 538,
+      "file": "routes/routine.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/routines/:id/runs/:runId/crystallize",
-      "file": "routes/routine.ts",
       "line": 550,
+      "file": "routes/routine.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/run-notices",
-      "file": "routes/runs.ts",
       "line": 2954,
+      "file": "routes/runs.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/runs",
-      "file": "routes/runs.ts",
       "line": 2986,
+      "file": "routes/runs.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/runs",
-      "file": "routes/runs.ts",
       "line": 952,
+      "file": "routes/runs.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/runs/:id",
-      "file": "routes/runs.ts",
       "line": 3214,
+      "file": "routes/runs.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/runs/:id/agui",
-      "file": "routes/runs.ts",
       "line": 3285,
+      "file": "routes/runs.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/runs/:id/cancel",
-      "file": "routes/runs.ts",
       "line": 3340,
+      "file": "routes/runs.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/runs/:id/events",
-      "file": "routes/runs.ts",
       "line": 3271,
+      "file": "routes/runs.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/runs/:id/feedback",
-      "file": "routes/chat.ts",
       "line": 112,
+      "file": "routes/chat.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/runs/:id/result-package",
-      "file": "routes/runs.ts",
       "line": 3112,
+      "file": "routes/runs.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/runs/:id/steer",
-      "file": "routes/runs.ts",
       "line": 3415,
+      "file": "routes/runs.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/runs/:runId/devloop-iterations",
-      "file": "routes/genui.ts",
       "line": 213,
+      "file": "routes/genui.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/runs/:runId/genui",
-      "file": "routes/genui.ts",
       "line": 47,
+      "file": "routes/genui.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/runs/:runId/genui/:surfaceId",
-      "file": "routes/genui.ts",
       "line": 189,
+      "file": "routes/genui.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/runs/:runId/genui/:surfaceId/respond",
-      "file": "routes/genui.ts",
       "line": 72,
+      "file": "routes/genui.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/runs/:runId/replay",
-      "file": "routes/genui.ts",
       "line": 223,
+      "file": "routes/genui.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/runs/active-count",
-      "file": "routes/runs.ts",
       "line": 2929,
+      "file": "routes/runs.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/runs/by-plugin-workflow/:workflowId",
-      "file": "routes/runs.ts",
       "line": 3070,
+      "file": "routes/runs.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/skills",
-      "file": "routes/static-resource.ts",
       "line": 497,
+      "file": "routes/static-resource.ts",
       "sites": 1
     },
     {
       "method": "DELETE",
       "path": "/api/skills/:id",
-      "file": "routes/static-resource.ts",
       "line": 1200,
+      "file": "routes/static-resource.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/skills/:id",
-      "file": "routes/static-resource.ts",
       "line": 526,
+      "file": "routes/static-resource.ts",
       "sites": 1
     },
     {
       "method": "PUT",
       "path": "/api/skills/:id",
-      "file": "routes/static-resource.ts",
       "line": 621,
+      "file": "routes/static-resource.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/skills/:id/assets/*splat",
-      "file": "routes/static-resource.ts",
       "line": 1059,
+      "file": "routes/static-resource.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/skills/:id/example",
-      "file": "routes/static-resource.ts",
       "line": 922,
+      "file": "routes/static-resource.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/skills/:id/files",
-      "file": "routes/static-resource.ts",
       "line": 700,
+      "file": "routes/static-resource.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/skills/import",
-      "file": "routes/static-resource.ts",
       "line": 577,
+      "file": "routes/static-resource.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/skills/install",
-      "file": "routes/static-resource.ts",
       "line": 1098,
+      "file": "routes/static-resource.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/social-share",
-      "file": "routes/social-share.ts",
       "line": 17,
+      "file": "routes/social-share.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/strategies/od-next/rollout",
-      "file": "routes/strategy-rollout.ts",
       "line": 21,
+      "file": "routes/strategy-rollout.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/system/open-external",
-      "file": "routes/media.ts",
       "line": 997,
+      "file": "routes/media.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/templates",
-      "file": "routes/project/index.ts",
       "line": 5804,
+      "file": "routes/project/index.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/templates",
-      "file": "routes/project/index.ts",
       "line": 5814,
+      "file": "routes/project/index.ts",
       "sites": 1
     },
     {
       "method": "DELETE",
       "path": "/api/templates/:id",
-      "file": "routes/project/index.ts",
       "line": 5878,
+      "file": "routes/project/index.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/templates/:id",
-      "file": "routes/project/index.ts",
       "line": 5808,
+      "file": "routes/project/index.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/test/connection",
-      "file": "routes/chat.ts",
       "line": 273,
+      "file": "routes/chat.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/tools/connectors/execute",
-      "file": "connectors/routes.ts",
       "line": 755,
+      "file": "connectors/routes.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/tools/connectors/list",
-      "file": "connectors/routes.ts",
       "line": 724,
+      "file": "connectors/routes.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/tools/deliverable-syntax/check",
-      "file": "routes/deliverable-syntax-tool.ts",
       "line": 160,
+      "file": "routes/deliverable-syntax-tool.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/tools/design-systems/read",
-      "file": "routes/design-system-tool.ts",
       "line": 42,
+      "file": "routes/design-system-tool.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/tools/library/apply",
-      "file": "routes/library.ts",
       "line": 714,
+      "file": "routes/library.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/tools/library/search",
-      "file": "routes/library.ts",
       "line": 701,
+      "file": "routes/library.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/tools/live-artifacts/create",
-      "file": "routes/live-artifact.ts",
       "line": 131,
+      "file": "routes/live-artifact.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/tools/live-artifacts/list",
-      "file": "routes/live-artifact.ts",
       "line": 168,
+      "file": "routes/live-artifact.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/tools/live-artifacts/refresh",
-      "file": "routes/live-artifact.ts",
       "line": 230,
+      "file": "routes/live-artifact.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/tools/live-artifacts/update",
-      "file": "routes/live-artifact.ts",
       "line": 195,
+      "file": "routes/live-artifact.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/tools/media/generate",
-      "file": "routes/media.ts",
       "line": 1340,
+      "file": "routes/media.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/upload",
-      "file": "routes/project/index.ts",
       "line": 5892,
+      "file": "routes/project/index.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/version",
-      "file": "server.ts",
       "line": 8813,
+      "file": "server.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/whats-new",
-      "file": "routes/whats-new.ts",
       "line": 13,
+      "file": "routes/whats-new.ts",
       "sites": 1
     },
     {
       "method": "PUT",
       "path": "/api/workspace/active",
-      "file": "routes/collab-context.ts",
       "line": 614,
+      "file": "routes/collab-context.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/workspace/billing",
-      "file": "routes/collab-context.ts",
       "line": 919,
+      "file": "routes/collab-context.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/workspace/billing/catalog",
-      "file": "routes/collab-context.ts",
       "line": 1100,
+      "file": "routes/collab-context.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/workspace/billing/checkout",
-      "file": "routes/collab-context.ts",
       "line": 1116,
+      "file": "routes/collab-context.ts",
       "sites": 1
     },
     {
       "method": "DELETE",
       "path": "/api/workspace/billing/interests/:clientId",
-      "file": "routes/collab-context.ts",
       "line": 866,
+      "file": "routes/collab-context.ts",
       "sites": 1
     },
     {
       "method": "PUT",
       "path": "/api/workspace/billing/interests/:clientId",
-      "file": "routes/collab-context.ts",
       "line": 787,
+      "file": "routes/collab-context.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/workspace/billing/preflight",
-      "file": "routes/collab-context.ts",
       "line": 897,
+      "file": "routes/collab-context.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/workspace/billing/request-concurrency",
-      "file": "routes/collab-context.ts",
       "line": 882,
+      "file": "routes/collab-context.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/workspace/context",
-      "file": "routes/collab-context.ts",
       "line": 472,
+      "file": "routes/collab-context.ts",
       "sites": 1
     },
     {
       "method": "PUT",
       "path": "/api/workspace/context",
-      "file": "routes/collab-context.ts",
       "line": 1141,
+      "file": "routes/collab-context.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/workspace/directory",
-      "file": "routes/collab-context.ts",
       "line": 565,
+      "file": "routes/collab-context.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/workspace/events",
-      "file": "routes/collab-context.ts",
       "line": 512,
+      "file": "routes/collab-context.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/workspace/invite",
-      "file": "routes/collab-context.ts",
       "line": 431,
+      "file": "routes/collab-context.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/workspace/invite/continue",
-      "file": "routes/collab-context.ts",
       "line": 403,
+      "file": "routes/collab-context.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/workspace/members",
-      "file": "routes/collab-context.ts",
       "line": 751,
+      "file": "routes/collab-context.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/workspace/projects/team",
-      "file": "routes/collab-context.ts",
       "line": 714,
+      "file": "routes/collab-context.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/workspace/resources/:kind/:id/copy-check",
-      "file": "routes/team-resources.ts",
       "line": 45,
+      "file": "routes/team-resources.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/workspace/resources/:kind/:id/state",
-      "file": "routes/team-resources.ts",
       "line": 38,
+      "file": "routes/team-resources.ts",
       "sites": 1
     },
     {
       "method": "PUT",
       "path": "/api/workspace/resources/:kind/:id/state",
-      "file": "routes/team-resources.ts",
       "line": 62,
+      "file": "routes/team-resources.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/workspaces/:workspaceId/projects",
-      "file": "routes/project/index.ts",
       "line": 3418,
+      "file": "routes/project/index.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/workspaces/:workspaceId/projects/:projectId/move",
-      "file": "routes/project/index.ts",
       "line": 3674,
+      "file": "routes/project/index.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/workspaces/:workspaceId/projects/batch-delete",
-      "file": "routes/project/index.ts",
       "line": 3850,
+      "file": "routes/project/index.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/workspaces/:workspaceId/projects/batch-move",
-      "file": "routes/project/index.ts",
       "line": 3768,
+      "file": "routes/project/index.ts",
       "sites": 1
     },
     {
       "method": "GET",
       "path": "/api/xai/auth/status",
-      "file": "routes/xai.ts",
       "line": 199,
+      "file": "routes/xai.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/xai/oauth/cancel",
-      "file": "routes/xai.ts",
       "line": 221,
+      "file": "routes/xai.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/xai/oauth/complete",
-      "file": "routes/xai.ts",
       "line": 150,
+      "file": "routes/xai.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/xai/oauth/disconnect",
-      "file": "routes/xai.ts",
       "line": 239,
+      "file": "routes/xai.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/xai/oauth/start",
-      "file": "routes/xai.ts",
       "line": 114,
+      "file": "routes/xai.ts",
       "sites": 1
     },
     {
       "method": "POST",
       "path": "/api/xai/search",
-      "file": "routes/xai.ts",
       "line": 253,
+      "file": "routes/xai.ts",
       "sites": 1
     }
   ]

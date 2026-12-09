@@ -276,8 +276,31 @@ export function TooltipLayer() {
   // A route can remove the trigger in the same commit without changing this
   // portal's state. Recheck every host commit before paint; the body observer
   // remains responsible for DOM changes outside React's commit lifecycle.
+  // od-patch: LM-001 气泡定位写入封顶（每 target 每秒 40 次），挡 React #185 白屏（见 docs/LocalModifications.md）
+  //
+  // 本地构建加的上限（与上游逐字节相同的文件里唯一的差异）：气泡的位置取决于
+  // 它自己的 `getBoundingClientRect()`，当宽度随位置变化（靠近视口边缘换行）时，
+  // 「量→写→再量」会来回震荡；无依赖数组的布局副作用把它变成无限更新，
+  // React 直接报 #185（Maximum update depth exceeded）→ 整页白屏。
+  // 这里按「同一 target 每秒最多重算 50 次」封顶：正常交互远小于这个量，
+  // 而震荡会立刻被截断。登记在 rust/REPLAY.md。
+  const positionWritesRef = useRef<{ target: HTMLElement | null; count: number; windowStart: number }>({
+    target: null,
+    count: 0,
+    windowStart: 0,
+  });
   useLayoutEffect(() => {
     if (!state?.visible) return;
+    const guard = positionWritesRef.current;
+    const now = performance.now();
+    if (guard.target !== state.target || now - guard.windowStart > 1000) {
+      guard.target = state.target;
+      guard.count = 0;
+      guard.windowStart = now;
+    }
+    // React 在同一个 commit 里连续 50 次更新就抛 #185，这里停在它之前。
+    if (guard.count >= 40) return;
+    guard.count += 1;
     updatePosition();
   });
 

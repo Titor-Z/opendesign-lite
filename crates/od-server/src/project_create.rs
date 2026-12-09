@@ -5,7 +5,7 @@
 //! 其余能力等页面真的用到再补，不提前造。
 
 use rusqlite::{Connection, params};
-use serde_json::Value;
+use serde_json::{Value, json};
 
 use crate::projects::{ProjectRow, get_project};
 
@@ -25,6 +25,8 @@ pub struct NewProject {
     pub metadata: Option<String>,
     /// 会话 id；没给就生成一个。
     pub conversation_id: Option<String>,
+    /// 选中的项目位置 id；缺省用配置里的默认值，再缺省就是内置管理目录。
+    pub project_location_id: Option<String>,
 }
 
 /// 上游 `isSafeId`：1..=128 个 `[A-Za-z0-9._-]`，且不能全是点。
@@ -101,8 +103,78 @@ pub fn new_project_from_body(body: &Value) -> Option<NewProject> {
             .map(serde_json::to_string)
             .and_then(Result::ok),
         conversation_id: text("conversationId"),
+        project_location_id: text("projectLocationId"),
         id,
     })
+}
+
+/// 解析并创建项目目录，返回 `(目录, 要写入 metadata 的 JSON)`。
+///
+/// 规则照抄上游 `projects.ts` + `project-locations.ts`：
+/// * 选内置位置（`default` 或未配置）→ 管理目录 `<data>/projects/<id>`，不写 `baseDir`；
+/// * 选外部位置 → `<location.path>/<projectId>`（上游 `locationProjectDir`），
+///   并写 `baseDir` / `projectLocationId` / `importedFrom: 'project-location'`；
+/// * 未知位置 id → 报错（调用方回 400 `unknown project location`）。
+pub fn resolve_create_target(
+    data_dir: &std::path::Path,
+    project: &NewProject,
+) -> Result<(std::path::PathBuf, Option<serde_json::Value>), String> {
+    let requested = project.project_location_id.clone().or_else(|| {
+        crate::app_config::read_config(data_dir)
+            .get("defaultProjectLocationId")
+            .and_then(Value::as_str)
+            .map(str::to_string)
+    });
+    let Some(location_id) = requested.filter(|id| !id.is_empty()) else {
+        return Ok((
+            crate::paths::managed_projects_root(data_dir).join(&project.id),
+            None,
+        ));
+    };
+    if location_id == crate::app_config::BUILT_IN_PROJECT_LOCATION_ID {
+        return Ok((
+            crate::paths::managed_projects_root(data_dir).join(&project.id),
+            None,
+        ));
+    }
+    let location = crate::app_config::configured_locations(data_dir)
+        .into_iter()
+        .find(|candidate| candidate.id == location_id)
+        .ok_or_else(|| "unknown project location".to_string())?;
+    let root = std::path::Path::new(&location.path);
+    if !root.is_absolute() || !root.is_dir() {
+        return Err("unknown project location".to_string());
+    }
+    // 与上游 `locationProjectDir` 一致：子目录名就是 project id（已通过 is_safe_id）。
+    let dir = root.join(&project.id);
+    // Windows 的 canonicalize 带 `\\?\` 前缀，写进 metadata 会让文件树与提示词
+    // 出现怪路径，所以统一去前缀（`app_config::normalize_absolute_path`）。
+    let base_dir = crate::app_config::normalize_absolute_path(&dir)
+        .unwrap_or_else(|| dir.to_string_lossy().to_string());
+    let metadata = json!({
+        "baseDir": base_dir,
+        "importedFrom": "project-location",
+        "projectLocationId": location.id,
+    });
+    Ok((dir, Some(metadata)))
+}
+
+/// 把请求体给出的 metadata 与 location 推导出的 metadata 合并。
+///
+/// 顺序：客户端 metadata 先铺，location 字段后覆盖（那些是 daemon 所有的）。
+pub fn merge_metadata(client: Option<Value>, location: Option<Value>) -> Option<Value> {
+    match (client, location) {
+        (None, None) => None,
+        (Some(value), None) => Some(value),
+        (None, Some(value)) => Some(value),
+        (Some(Value::Object(mut base)), Some(Value::Object(extra))) => {
+            for (key, value) in extra {
+                base.insert(key, value);
+            }
+            Some(Value::Object(base))
+        }
+        (Some(_), Some(value)) => Some(value),
+    }
 }
 
 #[cfg(test)]
@@ -125,6 +197,7 @@ mod tests {
             pending_prompt: None,
             metadata: None,
             conversation_id: None,
+            project_location_id: None,
         }
     }
 
@@ -185,6 +258,57 @@ mod tests {
         assert!(!is_safe_id(".."));
         assert!(!is_safe_id("a/b"));
         assert!(!is_safe_id(&"x".repeat(129)));
+    }
+
+    /// 选外部项目位置：目录 = `<location>/<projectId>`，且 metadata 带 baseDir。
+    #[test]
+    fn external_location_puts_project_under_location() {
+        let data = std::env::temp_dir().join("od-create-location");
+        let _ = std::fs::remove_dir_all(&data);
+        std::fs::create_dir_all(&data).expect("数据目录");
+        let designs = data.join("designs");
+        std::fs::create_dir_all(&designs).expect("位置目录");
+        crate::app_config::write_project_locations(
+            &data,
+            &json!({ "locations": [{ "id": "loc-a", "name": "A", "path": designs.to_string_lossy() }] }),
+        )
+        .expect("写位置");
+
+        let mut project = request("p9");
+        project.project_location_id = Some("loc-a".to_string());
+        let (dir, metadata) = resolve_create_target(&data, &project).expect("解析");
+        assert_eq!(dir, designs.join("p9"));
+        let metadata = metadata.expect("带 metadata");
+        assert_eq!(metadata["projectLocationId"], "loc-a");
+        assert_eq!(metadata["importedFrom"], "project-location");
+        assert!(
+            metadata["baseDir"]
+                .as_str()
+                .expect("baseDir")
+                .replace('\\', "/")
+                .ends_with("designs/p9")
+        );
+    }
+
+    /// 内置位置不写 baseDir；未知位置报错。
+    #[test]
+    fn built_in_and_unknown_locations() {
+        let data = std::env::temp_dir().join("od-create-location-default");
+        let _ = std::fs::remove_dir_all(&data);
+        std::fs::create_dir_all(&data).expect("数据目录");
+
+        let mut project = request("p1");
+        project.project_location_id = Some("default".to_string());
+        let (dir, metadata) = resolve_create_target(&data, &project).expect("内置");
+        assert_eq!(dir, crate::paths::managed_projects_root(&data).join("p1"));
+        assert!(metadata.is_none(), "内置不写 baseDir");
+
+        let mut project = request("p2");
+        project.project_location_id = Some("ghost".to_string());
+        assert_eq!(
+            resolve_create_target(&data, &project).unwrap_err(),
+            "unknown project location"
+        );
     }
 
     #[test]

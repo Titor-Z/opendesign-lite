@@ -1,0 +1,13 @@
+[request]
+method = "GET"
+path = "/api/codex-pets/clippit/spritesheet"
+
+[response]
+status = 200
+binary = true
+optional_headers = []
+
+[response.headers]
+cache-control = "no-store"
+content-type = "image/webp"
+etag = "[..]"

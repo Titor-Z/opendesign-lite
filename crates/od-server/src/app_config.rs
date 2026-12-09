@@ -50,6 +50,176 @@ pub fn write_config(data_dir: &Path, partial: &Value) -> std::io::Result<Value> 
     Ok(value)
 }
 
+/// 内置项目位置的固定 id（上游 `BUILT_IN_PROJECT_LOCATION_ID`）。
+pub const BUILT_IN_PROJECT_LOCATION_ID: &str = "default";
+
+/// 一个可选的项目位置（上游 `ProjectLocationPrefs`）。
+#[derive(Debug, Clone, PartialEq)]
+pub struct ProjectLocation {
+    /// 稳定 id（用户新增时自动生成）。
+    pub id: String,
+    /// 展示名。
+    pub name: String,
+    /// 绝对路径。
+    pub path: String,
+}
+
+/// 管理目录（内置项目位置）的展示名：用户看得懂的叫法。
+const BUILT_IN_LOCATION_NAME: &str = "OpenDesign 项目";
+
+/// `GET /api/project-locations` 的响应：内置项在前 + 用户配置项（录制形状）。
+///
+/// 内置项的 `path` 是本构建的管理目录（`<data>/projects`），与上游 `.od/projects`
+/// 同义；`builtIn: true` 告诉前端它不可删除。
+pub fn project_locations(data_dir: &Path) -> Value {
+    // 内置项路径必须是**绝对路径**：相对路径会让设置页显示 `data\projects`，
+    // 也会和 agent 的 cwd 对不上。默认根是 `$HOME/opendesign`（见 `paths`）。
+    let root = crate::paths::absolute(&crate::paths::managed_projects_root(data_dir));
+    let built_in = json!({
+        "id": BUILT_IN_PROJECT_LOCATION_ID,
+        "name": BUILT_IN_LOCATION_NAME,
+        "path": root.to_string_lossy(),
+        "builtIn": true,
+    });
+    let mut locations = vec![built_in];
+    for location in configured_locations(data_dir) {
+        locations.push(json!({
+            "id": location.id,
+            "name": location.name,
+            "path": location.path,
+            "builtIn": false,
+        }));
+    }
+    json!({ "locations": locations })
+}
+
+/// 读用户配置的项目位置（`app-config.json` 的 `projectLocations`）。
+///
+/// 丢失或畸形的条目直接忽略：配置是用户可手改的文件，不能因为一行写错
+/// 就让整个项目列表报错。
+pub fn configured_locations(data_dir: &Path) -> Vec<ProjectLocation> {
+    let config = read_config(data_dir);
+    let Some(items) = config.get("projectLocations").and_then(Value::as_array) else {
+        return Vec::new();
+    };
+    items
+        .iter()
+        .filter_map(|item| {
+            let path = item.get("path")?.as_str()?.trim().to_string();
+            if path.is_empty() {
+                return None;
+            }
+            let id = item
+                .get("id")
+                .and_then(Value::as_str)
+                .map(str::to_string)
+                .unwrap_or_else(|| format!("loc-{}", stable_hash(&path)));
+            let name = item
+                .get("name")
+                .and_then(Value::as_str)
+                .map(str::trim)
+                .filter(|text| !text.is_empty())
+                .map(str::to_string)
+                .unwrap_or_else(|| {
+                    Path::new(&path)
+                        .file_name()
+                        .map(|name| name.to_string_lossy().to_string())
+                        .unwrap_or_else(|| path.clone())
+                });
+            Some(ProjectLocation { id, name, path })
+        })
+        .collect()
+}
+
+/// `PUT /api/project-locations`：校验并写回。
+///
+/// 与上游同语义的最小集：
+/// * `locations` 不是数组 → 400 `locations must be an array`（已录制）；
+/// * 每项 `path` 必须是绝对路径且目录存在；
+/// * 重复路径 → 400 `duplicate project location path`；
+/// * 成功回全量（含内置项）与 `removedProjectIds`（本实现恒为空数组）。
+pub fn write_project_locations(data_dir: &Path, body: &Value) -> Result<Value, String> {
+    let Some(items) = body.get("locations").and_then(Value::as_array) else {
+        return Err("locations must be an array".to_string());
+    };
+    let mut prepared: Vec<Value> = Vec::new();
+    let mut seen: Vec<String> = Vec::new();
+    for item in items {
+        let Some(path) = item.get("path").and_then(Value::as_str).map(str::trim) else {
+            continue;
+        };
+        if path.is_empty() {
+            continue;
+        }
+        let candidate = Path::new(path);
+        if !candidate.is_absolute() {
+            return Err("project location path must be absolute".to_string());
+        }
+        if !candidate.is_dir() {
+            return Err(format!("project location does not exist: {path}"));
+        }
+        let canonical = normalize_absolute_path(candidate)
+            .ok_or_else(|| format!("project location does not exist: {path}"))?;
+        if seen.contains(&canonical) {
+            return Err("duplicate project location path".to_string());
+        }
+        seen.push(canonical.clone());
+        let id = item
+            .get("id")
+            .and_then(Value::as_str)
+            .map(str::trim)
+            .filter(|text| !text.is_empty())
+            .map(str::to_string)
+            .unwrap_or_else(|| format!("loc-{}", stable_hash(&canonical)));
+        let name = item
+            .get("name")
+            .and_then(Value::as_str)
+            .map(str::trim)
+            .filter(|text| !text.is_empty())
+            .map(str::to_string)
+            .unwrap_or_else(|| {
+                Path::new(&canonical)
+                    .file_name()
+                    .map(|name| name.to_string_lossy().to_string())
+                    .unwrap_or_else(|| canonical.clone())
+            });
+        prepared.push(json!({ "id": id, "name": name, "path": canonical }));
+    }
+    write_config(data_dir, &json!({ "projectLocations": prepared }))
+        .map_err(|error| error.to_string())?;
+    let mut body = project_locations(data_dir);
+    if let Some(record) = body.as_object_mut() {
+        record.insert("removedProjectIds".to_string(), json!([]));
+    }
+    Ok(body)
+}
+
+/// 把一个路径规范化为可展示、可存的绝对路径。
+///
+/// Windows 上 `canonicalize()` 会返回 `\\?\C:\...` 的 verbatim 前缀，而上游（Node
+/// `realpath`）不会。直接用会把 `\\?\` 写进配置、写进给 agent 的提示词，
+/// 也会让字符串比较失效。这里去掉 UNC/verbatim 前缀。
+pub fn normalize_absolute_path(path: &Path) -> Option<String> {
+    let canonical = path.canonicalize().ok()?;
+    let text = canonical.to_string_lossy().to_string();
+    let stripped = text
+        .strip_prefix("\\\\?\\")
+        .or_else(|| text.strip_prefix("//?/"))
+        .unwrap_or(&text)
+        .to_string();
+    Some(stripped)
+}
+
+/// 稳定 id：同一路径永远得到同一个 id（不引入新依赖）。
+fn stable_hash(text: &str) -> String {
+    let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
+    for byte in text.as_bytes() {
+        hash ^= u64::from(*byte);
+        hash = hash.wrapping_mul(0x0000_0100_0000_01b3);
+    }
+    format!("{hash:08x}")
+}
+
 /// 最近的关联目录：读配置 → 过滤掉不存在的目录 → 有剪枝就写回。
 pub fn recent_dirs(data_dir: &Path) -> Vec<String> {
     let config = read_config(data_dir);
@@ -137,5 +307,68 @@ mod tests {
     fn recent_dirs_without_config_is_empty() {
         let dir = temp("od-cfg-recent-empty");
         assert!(recent_dirs(&dir).is_empty());
+    }
+
+    /// 默认只有一个内置项目位置，`builtIn: true`，路径是**绝对路径**。
+    #[test]
+    fn built_in_location_is_first_absolute_and_marked() {
+        let dir = temp("od-cfg-loc-default");
+        let body = project_locations(&dir);
+        let items = body["locations"].as_array().expect("数组");
+        assert_eq!(items.len(), 1);
+        assert_eq!(items[0]["id"], "default");
+        assert_eq!(items[0]["builtIn"], true);
+        let path = items[0]["path"].as_str().expect("路径");
+        assert!(
+            Path::new(path).is_absolute(),
+            "内置位置必须是绝对路径，实际 {path}"
+        );
+    }
+
+    /// 写回后能读到（路径 canonicalize 与 id 生成都要稳定）。
+    #[test]
+    fn write_then_read_locations_roundtrips() {
+        let dir = temp("od-cfg-loc-rw");
+        let folder = dir.join("designs");
+        std::fs::create_dir_all(&folder).expect("目录");
+        let folder_text = folder.to_string_lossy().to_string();
+        let written = write_project_locations(
+            &dir,
+            &json!({ "locations": [{ "path": folder_text }, { "path": folder_text }] }),
+        );
+        assert!(written.is_err(), "重复路径必须拒绝");
+
+        let written = write_project_locations(
+            &dir,
+            &json!({ "locations": [{ "path": folder_text, "name": "设计稿" }] }),
+        )
+        .expect("写入");
+        let items = written["locations"].as_array().expect("数组");
+        assert_eq!(items.len(), 2, "内置 + 用户配置");
+        assert_eq!(items[1]["name"], "设计稿");
+        assert_eq!(items[1]["builtIn"], false);
+        // 配置真的落盘了。
+        assert_eq!(configured_locations(&dir).len(), 1);
+    }
+
+    /// 非数组、相对路径、不存在的目录都必须 400 而不是默默写入。
+    #[test]
+    fn invalid_locations_are_rejected() {
+        let dir = temp("od-cfg-loc-bad");
+        assert_eq!(
+            write_project_locations(&dir, &json!({ "locations": "nope" })).unwrap_err(),
+            "locations must be an array"
+        );
+        assert!(
+            write_project_locations(&dir, &json!({ "locations": [{ "path": "relative" }] }))
+                .is_err()
+        );
+        assert!(
+            write_project_locations(
+                &dir,
+                &json!({ "locations": [{ "path": dir.join("ghost").to_string_lossy() }] })
+            )
+            .is_err()
+        );
     }
 }

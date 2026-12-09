@@ -18,6 +18,8 @@ import { useI18n, type Locale } from '../i18n';
 import { Icon } from './Icon';
 import { Toast } from './Toast';
 import { readDefaultSketchToolColor } from './sketch-colors';
+import { useEffectiveTheme } from '../runtime/use-effective-theme';
+import { currentEffectiveTheme } from '../runtime/theme-observer';
 import {
   emptySketchScene,
   sanitizeExcalidrawAppState,
@@ -107,6 +109,13 @@ export function SketchEditor({
   const [showSaved, setShowSaved] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [theme, setTheme] = useState(readExcalidrawTheme);
+  const effectiveTheme = useEffectiveTheme();
+
+  // od-patch: LM-020 主题不再自己监听：`useEffectiveTheme` 已按值去重，
+  // 重复应用同一主题不会引起重绘（白板重挂代价高，去重很重要）。
+  useEffect(() => {
+    setTheme(effectiveTheme);
+  }, [effectiveTheme]);
   const [toast, setToast] = useState<SketchToastState | null>(null);
   const savedTimerRef = useRef<ReturnType<typeof setTimeout>>();
   const onSceneChangeRef = useLatestRef(onSceneChange);
@@ -141,19 +150,6 @@ export function SketchEditor({
     initialDataRef.current = initialDataEntry;
   }
   const initialData = initialDataEntry.value;
-
-  useEffect(() => {
-    const root = document.documentElement;
-    const observer = new MutationObserver(() => setTheme(readExcalidrawTheme()));
-    observer.observe(root, { attributes: true, attributeFilter: ['data-theme'] });
-    const media = window.matchMedia?.('(prefers-color-scheme: dark)');
-    const handleSystemThemeChange = () => setTheme(readExcalidrawTheme());
-    media?.addEventListener('change', handleSystemThemeChange);
-    return () => {
-      observer.disconnect();
-      media?.removeEventListener('change', handleSystemThemeChange);
-    };
-  }, []);
 
   useEffect(() => {
     return () => clearTimeout(savedTimerRef.current);
@@ -1075,8 +1071,9 @@ function validateSketchEmbeddableUrl(link: string): boolean {
 }
 
 function readExcalidrawTheme(): 'light' | 'dark' {
-  if (typeof document === 'undefined') return 'light';
-  return document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+  // od-patch: LM-020 保留为初值函数（首帧不能等 hook），但它与
+  // `theme-observer` 是同一判据：`data-theme` 属性优先，缺失时回落系统偏好。
+  return currentEffectiveTheme();
 }
 
 function cloneJson<T>(value: unknown, fallback: T): T {

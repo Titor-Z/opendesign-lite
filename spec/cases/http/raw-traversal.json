@@ -1,0 +1,15 @@
+{
+  "name": "traversal",
+  "request": {
+    "method": "GET",
+    "path": "/api/projects/raw-probe/raw/../../etc/passwd",
+    "headers": null
+  },
+  "status": 404,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "bodyBytes": 162,
+  "bodySha256": "7017800076b8e860295b585b266df6e79ad049906e080a1228c5ec787f032c7a",
+  "bodyHead": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Error</title>\n</head>\n<body>\n<pre>Cannot GET /api/projects/etc/passwd</pre>\n</body>\n</html>\n"
+}

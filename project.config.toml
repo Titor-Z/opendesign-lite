@@ -1,0 +1,46 @@
+# 身份单一来源（Identity single source of truth）
+#
+# 这个文件回答一个问题：**我们这个构建叫什么**。
+# 四个名字分开定义，不要再散落在代码里：
+#   1. 界面品牌（product.name）——已经写进 19 个语言的文案，改它要连带改 i18n；
+#   2. CLI 二进制（cli.bin）——用户会敲的短命令；
+#   3. MCP 服务器名（mcp.serverName）——编程助手的配置键，也是 serverInfo.name；
+#   4. 资源 URI 命名空间（mcp.resourceScheme）——只在 MCP resource URI 里出现。
+#
+# 谁读这个文件：
+#   - Rust 服务端：crates/od-server/build.rs 生成 OUT_DIR/identity.rs（编译期常量）；
+#   - 前端构建：web-vite/vite.config.ts 经 parity/lib/identity.mjs 注入 define；
+#   - 校验脚本：parity/check-identity.mjs 断言各方一致。
+#
+# 注意：Cargo 无法从外部文件读取 [[bin]] name，二进制名必须同时写在
+# crates/od-server/Cargo.toml；check-identity.mjs 会把两处不一致判成失败。
+# 改名步骤见 docs/Identity.md 的「改名 checklist」。
+
+[product]
+# 界面品牌。i18n 文案里已写死，本文件只作声明与校验用途。
+name = "OpenDesign"
+# 服务端与 MCP serverInfo 上报的版本号。
+# 0.2.0 起进入「可安装的桌面应用」阶段（三平台安装包）。
+version = "0.2.0"
+
+[cli]
+# 用户敲的二进制名。选 odr 是为了避开 POSIX 的 /usr/bin/od（octal dump）。
+bin = "odr"
+# 另一个二进制：提示词装配 CLI（profiles / assemble-prompt / check-marker / run）。
+# 它与服务端不是同一件事，所以名字必须区分开，避免“敲错就报 missing subcommand”。
+promptBin = "odr-prompt"
+
+[mcp]
+# 编程助手配置里的键名，同时是 initialize 回包里的 serverInfo.name。
+serverName = "opendesigner"
+# 资源 URI 前缀（od://skills/<id>/SKILL.md）。保持 od 不跟随改名：
+# 它只是协议内部命名空间，改名只会让上游 instructions 文本连带重写。
+resourceScheme = "od"
+
+[server]
+# 默认监听端口，与上游一致；命令行的 --port 优先。
+port = 7456
+# 默认数据目录（相对仓库根或绝对路径）；命令行的 --data 优先。
+dataDir = "data"
+# 默认项目根目录，支持 ~；见 docs/LocalModifications.md 的 LM-007。
+projectRoot = "~/opendesign"

@@ -59,7 +59,126 @@ pub fn observability_event_accepted() -> Value {
     json!({ "ok": true })
 }
 
+/// `GET /api/analytics/config`（形状：`packages/contracts/src/analytics/public-params.ts`
+/// 的 `AnalyticsConfigResponse` = `{enabled, env, key, host, installationId?}`）。
+///
+/// 本地版不接任何分析服务：`enabled:false` 且 key/host 为 null 就是事实。
+/// 若回 501，前端两处（异常追踪与埋点初始化）会各自重试。
+pub fn analytics_config() -> Value {
+    json!({
+        "enabled": false,
+        "env": "local",
+        "key": Value::Null,
+        "host": Value::Null,
+        "installationId": Value::Null,
+    })
+}
+
+/// `POST /api/active`（上游只记「前台项目」的活跃时间，响应体不被前端读取）。
+///
+/// 单机版没有多实例/在线状态，收下即完成；回 501 反而会被重试。
+pub fn active_ack() -> Value {
+    json!({ "ok": true })
+}
+
+/// `GET /api/integrations/vela/status`（前端 `message-center-client.ts` 读 `loggedIn`）。
+///
+/// 本构建没有云端账号体系，永未登录——这是事实，不是故障。
+pub fn vela_status() -> Value {
+    json!({ "loggedIn": false })
+}
+
+/// `GET /api/plugins`（上游 `routes/plugins/index.ts`：`res.json({ plugins })`）。
+///
+/// 插件运行时属明确不做的域（SURFACE 一），所以目录为空。
+pub fn plugins() -> Value {
+    json!({ "plugins": [] })
+}
+
+/// `GET /api/media/config`（前端读 `providers` 对象）。
+/// 单机版没有配置任何媒体供应商。
+pub fn media_config() -> Value {
+    json!({ "providers": {} })
+}
+
+/// `GET /api/connectors/composio/config`（前端读 `configured` / `apiKeyTail`）。
+pub fn composio_config() -> Value {
+    json!({ "configured": false, "apiKeyTail": "" })
+}
+
+/// `GET /api/live-artifacts`（录制形状：`{artifacts: [...]}`）。
+/// 项目里没有实时看板产物时，空数组就是真实答案。
+pub fn live_artifacts() -> Value {
+    json!({ "artifacts": [] })
+}
+
+/// `GET /api/projects/:id/conversations/:cid/comments`（前端读 `comments` 数组）。
+/// 本地评论功能未实现，没有评论就是空数组。
+pub fn preview_comments() -> Value {
+    json!({ "comments": [] })
+}
+
+/// `GET /api/projects/:id/collab/status`（`collab-client.ts` 逐字段做类型守卫）。
+///
+/// 单机项目没有协作绑定：未发布、无同步状态、无其他成员。
+/// 因为客户端对每个字段都用 `typeof` 兜底，给出这些显式 null 是最诚实的形状。
+pub fn project_collab_status() -> Value {
+    json!({
+        "publishedVersion": Value::Null,
+        "materializedVersion": Value::Null,
+        "syncState": Value::Null,
+        "ownerMemberId": Value::Null,
+        "ownerDisplayName": Value::Null,
+        "ownerRole": Value::Null,
+        "awaitingFirstMaterialization": false,
+        "contentTransferState": Value::Null,
+    })
+}
+
+/// `GET /api/memory`（前端读 `entries` 数组）。记忆库属不做的域（SURFACE 一）。
+pub fn memory_entries() -> Value {
+    json!({ "entries": [] })
+}
+
+/// `GET /api/memory/extractions`（前端读 `extractions` 数组）。
+pub fn memory_extractions() -> Value {
+    json!({ "extractions": [] })
+}
+
+/// `GET /api/github/open-design`（更新检查；前端读 `available` 之类的字段）。
+/// 本地版无发布渠道，永远没有新版本。
+pub fn update_check() -> Value {
+    json!({ "available": false, "latest": Value::Null, "url": Value::Null })
+}
+
+/// `GET /api/connectors/discovery`（录制：`{connectors:[...]}`，含 tool 清单）。
+///
+/// 上游列的是云端 Composio 目录；本构建没有账号也不联网，所以目录为空。
+/// 形状保持 `connectors` 数组 + `meta`（前端只读 `connectors`）。
+pub fn connector_discovery() -> Value {
+    json!({ "connectors": [], "meta": { "refreshedAt": Value::Null } })
+}
+
+/// `GET /api/integrations/vela/message-center-public/messages`
+/// （录制：`{messages:[],nextCursor:null,unreadCount:0}`）。
+///
+/// 这个形状与上游**完全一致**：无账号时上游也回空列表。
+pub fn message_center_public() -> Value {
+    json!({ "messages": [], "nextCursor": Value::Null, "unreadCount": 0 })
+}
+
+/// `GET /api/media/providers/aihubmix/models`（前端读 `models` 数组）。
+///
+/// 上游是**远程拉取**公开目录，本地版不联网：`models: []` 会让前端
+/// 回退到内置的种子模型（`mergeAihubmixModels`），下拉不会变空，
+/// 也不会每开一次设置就刷一条 501。
+pub fn aihubmix_models() -> Value {
+    json!({ "models": [] })
+}
+
 /// `GET /api/agents`：**只报我们支持的 agent**（pi / opencode）。
+///
+/// od-patch: LM-006 上游列 27 个 CLI，本构建只报两个（见 docs/LocalModifications.md）
 ///
 /// 上游列出 27 个 CLI（每个带 models、installUrl、docsUrl、版本探测）。我们的产品定位
 /// 只支持两个，其余不报——不是"漏了"，是**范围决定**（见 `rust/SURFACE.md`）。
@@ -118,7 +237,8 @@ pub fn agents() -> Value {
 
 /// 在 PATH 上找一个可执行文件（Windows 上还要试 `.cmd` / `.exe`）。
 fn which(bin: &str) -> Option<String> {
-    let path = std::env::var("PATH").ok()?;
+    // 用平台环境层解析的 PATH：GUI 启动时环境变量 PATH 可能只有系统目录。
+    let path = od_env::effective_path();
     let suffixes: [&str; 3] = [".cmd", ".exe", ""];
     for dir in std::env::split_paths(&path) {
         for suffix in suffixes {
@@ -253,5 +373,56 @@ mod tests {
     #[test]
     fn observability_event_is_accepted() {
         assert_eq!(observability_event_accepted()["ok"], true);
+    }
+
+    /// 分析配置必须带 `enabled:false`：前端以它为「关闭」的唯一依据。
+    #[test]
+    fn analytics_config_is_disabled_with_null_credentials() {
+        let body = analytics_config();
+        assert_eq!(body["enabled"], false);
+        assert!(body["key"].is_null());
+        assert!(body["host"].is_null());
+    }
+
+    #[test]
+    fn vela_status_is_logged_out() {
+        assert_eq!(vela_status()["loggedIn"], false);
+    }
+
+    #[test]
+    fn empty_catalogues_are_arrays_not_objects() {
+        assert!(plugins()["plugins"].is_array());
+        assert!(live_artifacts()["artifacts"].is_array());
+        assert!(preview_comments()["comments"].is_array());
+        assert!(memory_entries()["entries"].is_array());
+        assert!(memory_extractions()["extractions"].is_array());
+        assert!(media_config()["providers"].is_object());
+    }
+
+    /// 协作状态：客户端逐字段 `typeof` 守卫，但 `awaitingFirstMaterialization`
+    /// 必须是布尔（不是 null），否则会被 `=== true` 判成 undefined。
+    #[test]
+    fn collab_status_uses_explicit_nulls_and_boolean() {
+        let body = project_collab_status();
+        assert_eq!(body["awaitingFirstMaterialization"], false);
+        assert!(body["publishedVersion"].is_null());
+        assert!(body["contentTransferState"].is_null());
+    }
+
+    /// 公告栏：形状必须与录制一致（无账号时上游也回空列表）。
+    #[test]
+    fn message_center_matches_recorded_shape() {
+        let body = message_center_public();
+        assert!(body["messages"].is_array());
+        assert!(body["nextCursor"].is_null());
+        assert_eq!(body["unreadCount"], 0);
+    }
+
+    /// 其他三个空事实：字段名与类型要对，不能编。
+    #[test]
+    fn remaining_empty_facts_have_right_types() {
+        assert!(connector_discovery()["connectors"].is_array());
+        assert!(connector_discovery()["meta"].is_object());
+        assert!(aihubmix_models()["models"].is_array());
     }
 }

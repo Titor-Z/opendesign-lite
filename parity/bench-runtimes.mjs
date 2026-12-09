@@ -12,6 +12,7 @@
 // 数十个模块，真实差距只会比这个大——但本脚本不假装量到了它。
 import { spawn, execSync } from 'node:child_process';
 import { setTimeout as delay } from 'node:timers/promises';
+import { binaryPath } from './lib/identity.mjs';
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 
 const PORT = 7481;
@@ -115,8 +116,8 @@ async function measure(label, command, args) {
 }
 
 const results = [];
-const rustBinary = process.env.OD_SERVER_BIN ?? 'target/release/od-server.exe';
-const rust = await measure('Rust (od-server, release)', rustBinary, [
+const rustBinary = process.env.OD_SERVER_BIN ?? binaryPath('release');
+const rust = await measure('Rust (odr, release)', rustBinary, [
   '--port',
   String(PORT),
   '--data',

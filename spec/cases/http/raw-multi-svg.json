@@ -1,0 +1,18 @@
+{
+  "name": "multi-svg",
+  "request": {
+    "method": "GET",
+    "path": "/api/projects/raw-probe/raw/multi/img.svg",
+    "headers": null
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "image/svg+xml",
+    "cache-control": "no-cache",
+    "etag": "W/\"6b-1a2381cb5c2\"",
+    "last-modified": "Wed, 02 Dec 2026 18:55:35 GMT"
+  },
+  "bodyBytes": 107,
+  "bodySha256": "9301210ae7868ecafe9deb007b12c4b3d7c85ed7bf363a14f36e8a26d579ffd8",
+  "bodyHead": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"4\" height=\"4\"><rect width=\"4\" height=\"4\" fill=\"#abc\"/></svg>"
+}

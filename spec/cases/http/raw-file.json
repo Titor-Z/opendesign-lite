@@ -1,0 +1,18 @@
+{
+  "name": "file",
+  "request": {
+    "method": "GET",
+    "path": "/api/projects/raw-probe/raw/probe.html",
+    "headers": null
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8",
+    "cache-control": "no-cache",
+    "etag": "W/\"8518ff093edc99dc\"",
+    "last-modified": "Wed, 02 Dec 2026 18:55:35 GMT"
+  },
+  "bodyBytes": 96,
+  "bodySha256": "f1e47c4f0bc2ac80683e1f3a255bad20233568d755d639868f25c9dbd7526a50",
+  "bodyHead": "<!doctype html><html><head><title>Probe</title></head><body><h1 id=\"ok\">probe</h1></body></html>"
+}

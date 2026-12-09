@@ -233,6 +233,15 @@
   --bg-fill-secondary: rgba(255, 255, 255, 0.10);
   --bg-fill: rgba(255, 255, 255, 0.16);
   --bg-elevated: #353535;
+  /* od-patch: LM-021 暗色抬升阶梯（只在暗色定义：白底靠 --shadow-* 分层，暗底靠底色变浅）。
+     现有阶梯从 #202020 直跳 #353535，浮层落在 #353535 会与面板同色、边界糊掉。
+     用法：压 surface-0 用 surface-3；压 surface-3 就加描边而不是继续变浅。
+     规则见 docs/Design/DarkMode.md §4。 */
+  --surface-1: #262626;
+  --surface-2: #2e2e2e;
+  /* od-patch: LM-021 选中项字色：浅色 #353535 在深底上不可见，翻成近白。
+     注意 --selected 不跟着翻——它是「深盘 + 白勾」的盘底色，翻近白会让白勾消失。 */
+  --select-ink: #ededed;
   --glass-regular: rgba(53, 53, 53, 0.66);
   --glass-edge-highlight: color-mix(in srgb, #fff 14%, transparent);
   --border: #5c5c5c;
@@ -296,6 +305,10 @@
     --bg-fill-secondary: rgba(255, 255, 255, 0.10);
     --bg-fill: rgba(255, 255, 255, 0.16);
     --bg-elevated: #353535;
+    /* od-patch: LM-021 与上块保持同键同值（parity/check-dark.mjs 会断言两块同构）。 */
+    --surface-1: #262626;
+    --surface-2: #2e2e2e;
+    --select-ink: #ededed;
     --glass-regular: rgba(53, 53, 53, 0.66);
     --glass-edge-highlight: color-mix(in srgb, #fff 14%, transparent);
     --border: #5c5c5c;

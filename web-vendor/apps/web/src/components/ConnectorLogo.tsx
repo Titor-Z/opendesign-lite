@@ -4,6 +4,7 @@ import {
   useState,
 } from 'react';
 import type { ConnectorDetail } from '@open-design/contracts';
+import { useEffectiveTheme } from '../runtime/use-effective-theme';
 
 const COMPOSIO_LOGO_SLUG_OVERRIDES: Record<string, string> = {
   google_drive: 'googledrive',
@@ -36,37 +37,14 @@ function composioLogoUrl(
 }
 
 /**
- * Resolve the live theme from `<html data-theme>`, falling back to the OS
- * preference when the user is on the implicit "system" mode (no attribute
- * set). Lightweight on purpose — the color of an icon doesn't deserve a
- * full theme provider/context here. The hook listens for both the data
- * attribute changing and the OS-level `prefers-color-scheme` toggling so
- * the logo stays in lockstep with the rest of the chrome.
+ * 读当前生效主题。
+ *
+ * od-patch: LM-020 原来这里自己读 `data-theme` + `prefers-color-scheme`，与
+ * `theme-observer.ts` 是同一件事的第二份实现（且 SSR 兜底值不一致：这里回 `dark`、
+ * 其它地方回 `light`）。现在只读一处，保一个语义。
  */
 export function useResolvedTheme(): 'light' | 'dark' {
-  const read = (): 'light' | 'dark' => {
-    if (typeof document === 'undefined') return 'dark';
-    const attr = document.documentElement.getAttribute('data-theme');
-    if (attr === 'light' || attr === 'dark') return attr;
-    if (typeof window !== 'undefined' && window.matchMedia) {
-      return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-    }
-    return 'dark';
-  };
-  const [theme, setTheme] = useState<'light' | 'dark'>(read);
-  useEffect(() => {
-    const update = () => setTheme(read());
-    update();
-    const observer = new MutationObserver(update);
-    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-    const media = window.matchMedia?.('(prefers-color-scheme: dark)');
-    media?.addEventListener?.('change', update);
-    return () => {
-      observer.disconnect();
-      media?.removeEventListener?.('change', update);
-    };
-  }, []);
-  return theme;
+  return useEffectiveTheme();
 }
 
 /**

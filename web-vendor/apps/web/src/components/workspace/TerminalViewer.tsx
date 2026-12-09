@@ -7,6 +7,7 @@ import type {
   WorkspaceCollabContext,
 } from '@open-design/contracts';
 import { useT } from '../../i18n';
+import { observeEffectiveTheme } from '../../runtime/theme-observer';
 import { Icon } from '../Icon';
 import {
   createTerminal,
@@ -99,12 +100,10 @@ function terminalThemeFromCss(element: HTMLElement): ITheme {
   return theme;
 }
 
+// od-patch: LM-020 主题监听收归一处：原来的 MutationObserver + matchMedia 两份监听
+// 与 `theme-observer` 重复，且「属性被碰过」不等于「主题变了」（重复应用同一主题会白发一
+// 次通知）。这里只保留 rAF 合并渲染，监听交给 `observeEffectiveTheme`（按值去重）。
 function subscribeToAppearanceChanges(onChange: () => void): () => void {
-  const root = document.documentElement;
-  const media =
-    typeof window.matchMedia === 'function'
-      ? window.matchMedia('(prefers-color-scheme: dark)')
-      : null;
   let frame: number | null = null;
   const cancelScheduled = () => {
     if (frame == null) return;
@@ -122,27 +121,10 @@ function subscribeToAppearanceChanges(onChange: () => void): () => void {
         ? window.requestAnimationFrame(onChange)
         : window.setTimeout(onChange, 0);
   };
-  const observer = new MutationObserver(schedule);
-  // Watch only `data-theme` — the terminal palette is driven by that attribute
-  // (plus the prefers-color-scheme media query below), never by the host root's
-  // inline style. Observing `style` would re-run a full getComputedStyle theme
-  // recompute on every unrelated inline-style write to <html>.
-  observer.observe(root, { attributes: true, attributeFilter: ['data-theme'] });
-
-  if (media && typeof media.addEventListener === 'function') {
-    media.addEventListener('change', schedule);
-  } else if (media) {
-    media.addListener(schedule);
-  }
-
+  const unsubscribe = observeEffectiveTheme(schedule);
   return () => {
+    unsubscribe();
     cancelScheduled();
-    observer.disconnect();
-    if (media && typeof media.removeEventListener === 'function') {
-      media.removeEventListener('change', schedule);
-    } else if (media) {
-      media.removeListener(schedule);
-    }
   };
 }
 

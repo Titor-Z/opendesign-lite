@@ -3,9 +3,10 @@
 //   node parity/smoke-served.mjs
 import { spawn } from 'node:child_process';
 import { setTimeout as delay } from 'node:timers/promises';
+import { binaryPath } from './lib/identity.mjs';
 
 const PORT = Number(process.env.PORT ?? 7457);
-const server = spawn('target/debug/od-server.exe', ['--port', String(PORT), '--data', 'data-smoke'], {
+const server = spawn(binaryPath(), ['--port', String(PORT), '--data', 'data-smoke'], {
   stdio: 'ignore',
 });
 

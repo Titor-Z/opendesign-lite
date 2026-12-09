@@ -5907,4 +5907,17 @@ export interface Dict {
   'homeInvite.invite': string;
   'homeInvite.dismiss': string;
   'homeInvite.sent': string;
+  'settings.appearanceTitle': string;
+  'settings.appearanceHint': string;
+  'settings.theme': string;
+  'settings.themeSystem': string;
+  'settings.themeLight': string;
+  'settings.themeDark': string;
+  'settings.appearancePreview': string;
+  'settings.accentPalette': string;
+  'settings.useDefaultAccent': string;
+  'settings.useDefaultAccentHint': string;
+  'settings.accentAutoAdapt': string;
+  'settings.accentAutoAdaptHint': string;
+  'settings.accentLowContrast': string;
 }

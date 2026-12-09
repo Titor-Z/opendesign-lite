@@ -1171,6 +1171,105 @@
   border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--bg-subtle) 58%, var(--bg-panel));
 }
+/* od-patch: LM-019 「外观」块（设置 → 通用）。新增控件从写下第一行起就只用 token，
+   区块内没有一个字面色值——它是清扫批次之外的新代码，必须从源头守规则
+   （docs/Design/DarkMode.md §5）。 */
+.appearance-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-16);
+  min-width: 0;
+}
+.appearance-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-12);
+  min-width: 0;
+}
+.appearance-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-8);
+}
+/* 色块本体用 `--swatch-color` 上色（由 React 内联写入，永远是那个色本身），
+   边框与选中环走 token：选中环要跟着主题翻。 */
+.appearance-swatch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--spacing-32);
+  height: var(--spacing-32);
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-circular);
+  background: transparent;
+  cursor: pointer;
+  transition: border-color 150ms var(--curve-easy-ease), box-shadow 150ms var(--curve-easy-ease);
+}
+.appearance-swatch:hover {
+  border-color: var(--border-strong);
+}
+.appearance-swatch.is-active {
+  border-color: var(--selected);
+  box-shadow: 0 0 0 2px var(--selected);
+}
+.appearance-swatch-dot {
+  width: calc(var(--spacing-32) - 10px);
+  height: calc(var(--spacing-32) - 10px);
+  border-radius: var(--radius-circular);
+  background: var(--swatch-color, var(--accent));
+}
+.appearance-warning {
+  margin: 0;
+  padding: var(--spacing-8) var(--spacing-12);
+  border: 1px solid color-mix(in srgb, var(--amber) 28%, var(--border));
+  border-radius: var(--radius-medium);
+  background: color-mix(in srgb, var(--amber) 10%, var(--bg-panel));
+  color: var(--text);
+  font-size: var(--font-size-12);
+  line-height: 1.5;
+}
+/* 实时样片：四层（底 / 边 / 正文 / 强调）全用变量，主题或强调色一变自己就跟着变，
+   不需要把颜色算进组件 state。 */
+.appearance-preview {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-8);
+}
+.appearance-preview-label {
+  color: var(--text-soft);
+  font-size: var(--font-size-12);
+}
+.appearance-preview-card {
+  display: flex;
+  align-items: baseline;
+  gap: var(--spacing-16);
+  padding: var(--spacing-16);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--bg-panel);
+}
+.appearance-preview-title {
+  color: var(--text-strong);
+  font-size: var(--font-size-20);
+  font-weight: 600;
+  line-height: 1.2;
+}
+.appearance-preview-text {
+  color: var(--text);
+  font-size: var(--font-size-14);
+}
+.appearance-preview-accent {
+  margin-left: auto;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  /* 强调色作**填充**：用 --accent + --accent-contrast（两者在派生时已经互相选好），
+     这样霓虹绿当底、深字压上去也看得清。 */
+  background: var(--accent);
+  color: var(--accent-contrast);
+  font-size: var(--font-size-12);
+  font-weight: 600;
+}
 .settings-general-block .project-locations-section,
 .settings-general-block .project-location-card,
 .settings-general-block .project-location-edit {
@@ -4212,7 +4311,7 @@ button.agent-group-rescan-btn:hover:not(:disabled) {
   width: 14px;
   height: 14px;
   border-radius: 50%;
-  background: #fff;
+  background: var(--bg);
   box-shadow: 0 1px 2px rgba(28, 27, 26, 0.18);
   transition: transform 160ms cubic-bezier(0.2, 0, 0.2, 1);
 }
@@ -4284,7 +4383,7 @@ button.agent-group-rescan-btn:hover:not(:disabled) {
   width: 12px;
   height: 12px;
   border-radius: 50%;
-  background: #fff;
+  background: var(--bg);
   box-shadow: 0 1px 2px rgba(28, 27, 26, 0.18);
   transition: transform 160ms cubic-bezier(0.2, 0, 0.2, 1);
 }

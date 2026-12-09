@@ -8,6 +8,7 @@ import {
 } from 'lexical';
 import type { InlineMentionEntity, InlineMentionKind } from '../../utils/inlineMentions';
 import { connectorBrandColor, resolveBrandTheme } from '../../utils/connectorBrandColor';
+import { observeEffectiveTheme } from '../../runtime/theme-observer';
 
 // The atomic @mention node. It extends TextNode so the node's *text* remains
 // the literal `@token` and serialization back to the wire format is free:
@@ -206,6 +207,9 @@ function applyConnectorBrandHue(dom: HTMLElement, id: string, label: string): vo
 // existing pills stay readable when the theme flips. Idempotent and lazy: the
 // observer is installed once, on first connector render, and reads everything
 // it needs from the DOM (`data-mention-id` / `data-mention-label`).
+// od-patch: LM-020 监听收归 `theme-observer`（原来这里是第二份 MutationObserver +
+// matchMedia，且「属性被碰过」被当成「主题变了」）。仍然保留原有的懒安装语义：
+// 首次出现连接器药丸时才注册，注册一次。
 let themeObserverInstalled = false;
 
 function restampMountedConnectorPills(): void {
@@ -225,13 +229,6 @@ function restampMountedConnectorPills(): void {
 function ensureConnectorThemeObserver(): void {
   if (themeObserverInstalled || typeof document === 'undefined') return;
   themeObserverInstalled = true;
-  const observer = new MutationObserver(restampMountedConnectorPills);
-  observer.observe(document.documentElement, {
-    attributes: true,
-    attributeFilter: ['data-theme'],
-  });
-  if (typeof window !== 'undefined' && window.matchMedia) {
-    const media = window.matchMedia('(prefers-color-scheme: dark)');
-    media.addEventListener?.('change', restampMountedConnectorPills);
-  }
+  // 单例、不回收：药丸节点自己会挂载/卸载，重算只是读属性+写一个 CSS 变量。
+  observeEffectiveTheme(restampMountedConnectorPills);
 }

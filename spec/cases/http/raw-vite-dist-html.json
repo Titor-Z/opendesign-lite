@@ -1,0 +1,18 @@
+{
+  "name": "vite-dist-html",
+  "request": {
+    "method": "GET",
+    "path": "/api/projects/raw-probe/raw/vite/dist/index.html",
+    "headers": null
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8",
+    "cache-control": "no-cache",
+    "etag": "W/\"94035b25bec448a2\"",
+    "last-modified": "Wed, 02 Dec 2026 18:55:35 GMT"
+  },
+  "bodyBytes": 227,
+  "bodySha256": "41885b6357a461fe961431ed070f35c2de816bfa9135f900130f54362628f7d5",
+  "bodyHead": "<!doctype html><html><head><title>Vite dist</title><script type=\"module\" crossorigin src=\"/assets/app-abc123.js\"></script><link rel=\"stylesheet\" href=\"/assets/app-def456.css\"></head><body><div id=\"root\">dist</div></body></html>"
+}

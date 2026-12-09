@@ -8,6 +8,7 @@
 import { spawn } from 'node:child_process';
 import { setTimeout as delay } from 'node:timers/promises';
 import { mkdirSync, rmSync } from 'node:fs';
+import { binaryPath } from './lib/identity.mjs';
 
 const PORT = Number(process.env.PORT ?? 7499);
 const DATA = 'data-journey-page';
@@ -15,7 +16,7 @@ const DATA = 'data-journey-page';
 rmSync(DATA, { recursive: true, force: true });
 mkdirSync(DATA, { recursive: true });
 
-const server = spawn('target/release/od-server.exe', ['--port', String(PORT), '--data', DATA, '--seed'], {
+const server = spawn(binaryPath('release'), ['--port', String(PORT), '--data', DATA, '--seed'], {
   stdio: 'ignore',
 });
 
@@ -120,6 +121,28 @@ try {
     check('请求自带的会话 id 被保留', convs.conversations?.some((item) => item.id === 'jc1'));
   }
 
+  // 删除项目的两条前置：分享状态必须可读、删除必须真删。
+  // 这是界面「删除项目」确认框的完整前置（门禁级 bug 必须用旅程序列钉住）。
+  {
+    const share = await fetch(`http://127.0.0.1:${PORT}/api/projects/journey-new/share-state`);
+    const shareBody = await share.json();
+    const shareOk = share.status === 200
+      && share.headers.get('cache-control') === 'no-store'
+      && shareBody.projectId === 'journey-new'
+      && shareBody.hasEverShared === false
+      && shareBody.bindingExists === shareBody.hasEverShared
+      && Array.isArray(shareBody.publications) && shareBody.publications.length === 0;
+    check('GET share-state 给「从未分享」事实形状（前端门禁要求）', shareOk, JSON.stringify(shareBody).slice(0, 80));
+
+    const deleted = await fetch(`http://127.0.0.1:${PORT}/api/projects/journey-new`, { method: 'DELETE' });
+    check('DELETE 项目 → 200 且 {ok:true}', deleted.status === 200 && (await deleted.json()).ok === true, `实际 ${deleted.status}`);
+    const afterDelete = await (await fetch(`http://127.0.0.1:${PORT}/api/projects`)).json();
+    check('删除后列表里不再出现', !afterDelete.projects.some((item) => item.id === 'journey-new'));
+    const again = await fetch(`http://127.0.0.1:${PORT}/api/projects/journey-new`, { method: 'DELETE' });
+    const againBody = await again.json();
+    check('再删回 404 PROJECT_NOT_FOUND（幂等语义）', again.status === 404 && againBody.error?.code === 'PROJECT_NOT_FOUND', `实际 ${again.status}`);
+  }
+
   {
     const created = await fetch(`http://127.0.0.1:${PORT}/api/runs`, {
       method: 'POST',
@@ -170,9 +193,15 @@ try {
       !(history.messages ?? []).some((m) => m.role === 'user' && m.content.includes('## user')));
 
     // bug 2 的回归：agent 必须在**项目目录**里运行（假 agent 回显进程 cwd）。
-    check('agent 在项目目录运行',
-      text.includes('data-journey-page') && text.includes('projects') && text.includes('p1'),
-      (text.match(/cwd=\S+/g) ?? []).join(' '));
+    // 真 pi 不回显 cwd，所以这条只在注入 `OD_PI_LAUNCHER` 假 agent 时有意义；
+    // 否则跳过而不是报假红。
+    if (process.env.OD_PI_LAUNCHER) {
+      check('agent 在项目目录运行',
+        text.includes('data-journey-page') && text.includes('projects') && text.includes('p1'),
+        (text.match(/cwd=\S+/g) ?? []).join(' '));
+    } else {
+      process.stdout.write('SKIP agent 在项目目录运行（未注入假 agent，真 pi 不回显 cwd）\n');
+    }
     const scope = await fetch(`http://127.0.0.1:${PORT}/api/projects/p1/workspace-scope`);
     const scopeBody = await scope.json();
     check('workspace-scope 是 200 且 scope=unbound', scope.status === 200 && scopeBody.scope === 'unbound');

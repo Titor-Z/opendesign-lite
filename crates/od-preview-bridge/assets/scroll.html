@@ -1,0 +1,164 @@
+<script data-od-url-scroll-bridge>
+(function(){
+  if (window.__odUrlScrollBridge) return;
+  window.__odUrlScrollBridge = true;
+  var pending = false;
+  var contentSizePending = false;
+  var lastContentSizeRequest = null;
+  var contentSizeDocumentEpoch = '';
+  try {
+    contentSizeDocumentEpoch = new URLSearchParams(window.location.search).get('odPreviewEpoch') || '';
+  } catch (_) {}
+  function scrollElement(){
+    return document.querySelector('.design-canvas') || document.scrollingElement || document.documentElement;
+  }
+  function num(value){
+    var next = Number(value || 0);
+    return Number.isFinite(next) ? next : 0;
+  }
+  function measureContentSize(){
+    var root = document.documentElement;
+    var body = document.body || root;
+    if (!root) return null;
+    var scrollValues = [
+      root.scrollWidth,
+      body && body.scrollWidth
+    ];
+    var clientValues = [
+      root.clientWidth,
+      body && body.clientWidth
+    ];
+    var scrollWidth = 0;
+    var clientWidth = 0;
+    for (var i = 0; i < scrollValues.length; i += 1) {
+      var nextScroll = num(scrollValues[i]);
+      if (nextScroll > scrollWidth) scrollWidth = nextScroll;
+    }
+    for (var j = 0; j < clientValues.length; j += 1) {
+      var nextClient = num(clientValues[j]);
+      if (nextClient > clientWidth) clientWidth = nextClient;
+    }
+    return {
+      scrollWidth: scrollWidth > 0 ? Math.ceil(scrollWidth) : null,
+      clientWidth: clientWidth > 0 ? Math.ceil(clientWidth) : null
+    };
+  }
+  function postContentSize(){
+    if (!lastContentSizeRequest) return;
+    var size = measureContentSize();
+    window.parent.postMessage({
+      type: 'od:preview-content-size',
+      measurementId: lastContentSizeRequest.measurementId,
+      generation: lastContentSizeRequest.generation,
+      documentEpoch: contentSizeDocumentEpoch,
+      scrollWidth: size && size.scrollWidth,
+      clientWidth: size && size.clientWidth
+    }, '*');
+  }
+  function scheduleContentSize(){
+    if (contentSizePending) return;
+    contentSizePending = true;
+    window.requestAnimationFrame(function(){
+      contentSizePending = false;
+      postContentSize();
+    });
+  }
+  function post(){
+    var el = scrollElement();
+    if (!el) return;
+    var frame = document.scrollingElement || document.documentElement;
+    window.parent.postMessage({
+      type: 'od:preview-scroll',
+      canvasLeft: Math.round(el.scrollLeft || 0),
+      canvasTop: Math.round(el.scrollTop || 0),
+      frameLeft: Math.round(frame.scrollLeft || 0),
+      frameTop: Math.round(frame.scrollTop || 0)
+    }, '*');
+  }
+  function schedule(){
+    if (pending) return;
+    pending = true;
+    window.requestAnimationFrame(function(){
+      pending = false;
+      post();
+    });
+  }
+  function scrollTo(el, left, top){
+    if (!el) return;
+    if (typeof el.scrollTo === 'function') el.scrollTo(num(left), num(top));
+    else {
+      el.scrollLeft = num(left);
+      el.scrollTop = num(top);
+    }
+  }
+  function scrollBy(el, left, top){
+    if (!el) return;
+    var dx = num(left);
+    var dy = num(top);
+    if (!dx && !dy) return;
+    if (typeof el.scrollBy === 'function') el.scrollBy({ left: dx, top: dy, behavior: 'auto' });
+    else {
+      el.scrollLeft = (el.scrollLeft || 0) + dx;
+      el.scrollTop = (el.scrollTop || 0) + dy;
+    }
+  }
+  function requestRestore(){
+    window.parent.postMessage({ type: 'od:preview-scroll-request' }, '*');
+  }
+  window.addEventListener('message', function(ev){
+    var data = ev && ev.data;
+    if (!data || !data.type) return;
+    if (data.type === 'od:preview-scroll-restore') {
+      scrollTo(document.scrollingElement || document.documentElement, data.frameLeft, data.frameTop);
+      scrollTo(scrollElement(), data.canvasLeft, data.canvasTop);
+      setTimeout(post, 0);
+      return;
+    }
+    if (data.type === 'od:preview-scroll-by') {
+      scrollBy(scrollElement(), data.left, data.top);
+      schedule();
+      scheduleContentSize();
+      return;
+    }
+    if (data.type === 'od:preview-content-size-request') {
+      if (typeof data.measurementId !== 'string' || typeof data.generation !== 'string') return;
+      lastContentSizeRequest = {
+        measurementId: data.measurementId,
+        generation: data.generation
+      };
+      scheduleContentSize();
+    }
+  });
+  window.addEventListener('scroll', schedule, true);
+  document.addEventListener('scroll', schedule, true);
+  window.addEventListener('resize', function(){
+    schedule();
+    scheduleContentSize();
+  });
+  if (typeof ResizeObserver !== 'undefined') {
+    try {
+      var observer = new ResizeObserver(scheduleContentSize);
+      observer.observe(document.documentElement);
+      if (document.body) observer.observe(document.body);
+    } catch (_) {}
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function(){
+      requestRestore();
+      schedule();
+      scheduleContentSize();
+    });
+  } else {
+    setTimeout(function(){
+      requestRestore();
+      schedule();
+      scheduleContentSize();
+    }, 0);
+  }
+  setTimeout(scheduleContentSize, 80);
+  setTimeout(scheduleContentSize, 260);
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(scheduleContentSize).catch(function(){});
+  }
+})();
+</script>

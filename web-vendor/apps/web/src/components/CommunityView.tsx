@@ -206,6 +206,27 @@ export function CommunityView({ onRemixTemplate, onUsePrompt, onUsePlugin }: Com
     : [...COMMUNITY_TAB_TYPES, activeType];
   const popoverTypes = COMMUNITY_MORE_TYPES.filter((type) => type !== activeType);
   const filteredTemplates = templates.filter((template) => template.type === activeType);
+  // od-patch: LM-010 列表分批上屏（每批 48），计数与过滤仍用全量数组（见 docs/LocalModifications.md）
+  const [visibleLimit, setVisibleLimit] = useState(48);
+  useEffect(() => {
+    setVisibleLimit(48);
+  }, [activeType]);
+  const renderedTemplates = filteredTemplates.slice(0, visibleLimit);
+  const loadMoreRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    const node = loadMoreRef.current;
+    if (!node) return undefined;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setVisibleLimit((limit) => limit + 48);
+        }
+      },
+      { rootMargin: '800px' },
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [filteredTemplates.length, visibleLimit]);
   // Dismiss the 更多 popover on outside press / Escape, the way the Home row does.
   useEffect(() => {
     if (!moreOpen) return undefined;
@@ -411,7 +432,7 @@ export function CommunityView({ onRemixTemplate, onUsePrompt, onUsePlugin }: Com
         className="community-template-grid"
         data-layout={MASONRY_TYPES.has(activeType) ? 'masonry' : undefined}
       >
-        {filteredTemplates.map((template) => (
+        {renderedTemplates.map((template) => (
           <article
             key={template.id}
             className="community-template-card is-clickable"
@@ -489,6 +510,9 @@ export function CommunityView({ onRemixTemplate, onUsePrompt, onUsePlugin }: Com
           </article>
         ))}
       </div>
+      {renderedTemplates.length < filteredTemplates.length ? (
+        <div ref={loadMoreRef} aria-hidden style={{ height: 1 }} />
+      ) : null}
       {catalogueLoaded && filteredTemplates.length === 0 ? (
         /* A tab with nothing published yet (an 更多 kind the catalogue has no
            template for). The mark is the same blueprint glyph the drafts blank

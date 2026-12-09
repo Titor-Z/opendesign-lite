@@ -25,21 +25,21 @@ Tauri 桌面壳后续再包这层二进制；CLI 是契约，也是唯一被 `sp
 
 只吃命令行参数与 stdin；不依赖外部内容目录（prompt 资产编译进二进制）。
 
-- `opendesign-lite profiles`
+- `odr-prompt profiles`
   列出内置 task profile，按字母序，每行一个。
-- `opendesign-lite check-marker --key <key> [--text <text>]`
+- `odr-prompt check-marker --key <key> [--text <text>]`
   校验一段计划文本是否以合法的 production marker 收尾。`--text` 省略时从 stdin 读。
-- `opendesign-lite assemble-prompt --profile <name> [--brief <text>] [--design-system <dir>] [--key <key>] [--snapshot <uuid>] [--agent <id>] [--locale <tag>] [--session-mode <mode>] [--head <n>]`
+- `odr-prompt assemble-prompt --profile <name> [--brief <text>] [--design-system <dir>] [--key <key>] [--snapshot <uuid>] [--agent <id>] [--locale <tag>] [--session-mode <mode>] [--head <n>]`
   按固定顺序拼接 prompt 并打印到 stdout，**与上游 `serializeOdNextPromptBundleV2`
   逐字节一致（含无尾换行）**：
   execution-and-security → native-filesystem-execution → discovery-and-planning → core → orchestration
   → task skill →（可选）design system → plan output →（可选，给了 `--key` 时）production gate。
   `--snapshot` 缺省为 nil UUID（CLI 没有上游的运行态快照）。`--head <n>` 只打印前 n 行。
-- `opendesign-lite compose-production-turn --key <key> [--done-key <key>] [--task <id>] [--index <n>] [--locale <tag>]`
+- `odr-prompt compose-production-turn --key <key> [--done-key <key>] [--task <id>] [--index <n>] [--locale <tag>]`
   打印生产轮真正发给 agent 的消息：上游 `composeOdNextMarkerProductionTurn` 的
   `<open_design_request_turn schema="open-design.od-next-request-turn/v1" …>` 信封，
   payload 为固定续跑指令 + `renderChatTurnHostProtocolInstructions(key, 'od_next_production', locale)`。
-- `opendesign-lite run --brief <text> --out <dir> [--agent <cmd>] [--profile <name>] [--design-system <dir>] [--locale <tag>]`
+- `odr-prompt run --brief <text> --out <dir> [--agent <cmd>] [--profile <name>] [--design-system <dir>] [--locale <tag>]`
   （里程碑 2）两阶段：先 plan，读到合法 marker 后自动进入 production。
   默认后端 `pi`（1.5.0，`--print` 非交互）。传输方式：Windows argv 上限 32K，90KB 的 prompt
   不能走命令行，所以写临时文件后走 `--append-system-prompt <file>`；brief 走 stdin。

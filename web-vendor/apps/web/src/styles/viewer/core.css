@@ -332,18 +332,18 @@
   border: 0;
   border-radius: 6px;
   background: #F3F3F4;
-  color: #333333;
+  color: var(--text);
   font-size: 12px;
   font-weight: 700;
 }
 .viewer-action.viewer-comment-count-trigger:hover:not(:disabled) {
   background: #F3F3F4;
-  color: #333333;
+  color: var(--text);
 }
 .viewer-action.viewer-comment-count-trigger.active,
 .viewer-action.viewer-comment-count-trigger.active:hover:not(:disabled) {
   background: #E4E4E6;
-  color: #333333;
+  color: var(--text);
 }
 .viewer-comment-count {
   min-width: 12px;
@@ -1306,6 +1306,20 @@
   border: none;
   background: transparent;
 }
+/* od-patch: LM-027 产物预览区不参与暗色（docs/Design/DarkMode.md §7）。
+   预览里跑的是**用户自己的设计稿**，它的配色判断需要一个稳定的中性底；应用主题一变、
+   预览背景跟着变，用户会误判自己选的底色。做法是两层：
+     1. `color-scheme: light` —— 产物文档内的系统控件（滚动条、表单控件、
+        `prefers-color-scheme` 查询）一律按浅色渲染，不会被外层带了跑；
+     2. 底布针死一个不变量（用 `--bg` 在浅色下的值），而不是跟着 `--bg` 翻。
+   注意：白板（excalidraw）**不**在这里——它是工具画布而非产物预览，
+   且已经把主题传给 excalidraw，笔画颜色会跟着翻（见 DarkMode.md §7）。 */
+.preview-frame-clip,
+.comment-frame-clip,
+.artifact-preview-transport-stack iframe,
+.viewer-body iframe {
+  color-scheme: light;
+}
 .artifact-preview-transport-stack {
   position: absolute;
   inset: 0;
@@ -1597,7 +1611,8 @@
   position: absolute;
   inset: 0;
   overflow: hidden;
-  background: var(--bg);
+  /* 底布不变量：见文件上方 LM-027 注释（产物预览区固定浅色）。 */
+  background: #ffffff;
   isolation: isolate;
 }
 /* While the draw toolbar is open in a tablet/mobile device frame, reserve room at the
@@ -1730,7 +1745,7 @@
    existing muted-caption convention (comment-side-time / commentSync). */
 .comment-popover-readonly-note {
   margin: 6px 0 0;
-  color: #888888;
+  color: var(--text-soft);
   font-size: 11px;
   line-height: 16px;
 }
@@ -2127,12 +2142,12 @@
   height: 100%;
   max-width: 100%;
   box-sizing: border-box;
-  background: #FAFAFA;
-  border: 1px solid #E6E6E6;
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
   border-radius: 10px;
   box-shadow: none;
   font-size: 13px;
-  color: #333333;
+  color: var(--text);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -2148,15 +2163,15 @@
   height: 56px;
   min-height: 56px;
   padding: 0 16px;
-  border-bottom: 1px solid #EDEDED;
-  background: #FAFAFA;
+  border-bottom: 1px solid var(--border-soft);
+  background: var(--bg-panel);
 }
 .comment-side-title {
   display: inline-flex;
   align-items: center;
   min-width: 0;
   gap: 7px;
-  color: #202020;
+  color: var(--text-strong);
   font-size: 13px;
   font-weight: 600;
 }
@@ -2283,17 +2298,17 @@
   border-radius: 8px;
   padding: 6px 10px 6px 8px;
   background: transparent;
-  color: #333333;
+  color: var(--text);
   display: flex;
   flex-direction: column;
   gap: 3px;
 }
 .comment-side-item.selected {
-  background: #EDEDED;
+  background: var(--bg-subtle);
   border-color: transparent;
 }
 .comment-side-item.active {
-  background: #EDEDED;
+  background: var(--bg-subtle);
   border-color: transparent;
   box-shadow: none;
 }
@@ -2366,7 +2381,7 @@
 .comment-side-author strong {
   font-size: 13px;
   font-weight: 600;
-  color: #202020;
+  color: var(--text-strong);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -2377,7 +2392,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: 12px;
-  color: #888888;
+  color: var(--text-soft);
   line-height: normal;
 }
 .comment-side-avatar {
@@ -2403,7 +2418,7 @@
   height: 16px;
   border-radius: 4px;
   border: 1px solid #CFCFCF;
-  background: #FFFFFF;
+  background: var(--bg);
   cursor: pointer;
   display: inline-flex;
   align-items: center;
@@ -2419,7 +2434,7 @@
 .comment-side-body {
   padding-left: 28px;
   font-size: 13px;
-  color: #494949;
+  color: var(--text);
   line-height: 20px;
   word-break: break-word;
   white-space: pre-wrap;
@@ -2468,8 +2483,8 @@
   min-height: 40px;
   box-sizing: border-box;
   padding: 4px 14px 8px;
-  border-top: 1px solid #EDEDED;
-  background: #FAFAFA;
+  border-top: 1px solid var(--border-soft);
+  background: var(--bg-panel);
 }
 .comment-side-selectcount {
   flex: 1;
@@ -2484,7 +2499,7 @@
   border-radius: 6px;
   background: transparent;
   font-size: 12px;
-  color: #202020;
+  color: var(--text-strong);
   cursor: pointer;
 }
 .comment-side-selectbar .ghost:hover {

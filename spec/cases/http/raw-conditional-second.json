@@ -1,0 +1,19 @@
+{
+  "name": "conditional-second",
+  "request": {
+    "method": "GET",
+    "path": "/api/projects/raw-probe/raw/probe.html",
+    "headers": {
+      "if-none-match": "W/\"8518ff093edc99dc\""
+    }
+  },
+  "status": 304,
+  "headers": {
+    "cache-control": "no-cache",
+    "etag": "W/\"8518ff093edc99dc\"",
+    "last-modified": "Wed, 02 Dec 2026 18:55:35 GMT"
+  },
+  "bodyBytes": 0,
+  "bodySha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "bodyHead": ""
+}

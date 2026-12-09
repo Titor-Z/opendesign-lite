@@ -1,7 +1,9 @@
 import { useExperienceError } from '../observability/use-experience-error';
 import type { RecoveryActionBlockReason } from '../runtime/chat/recovery-gating';
 import {
+  lazy,
   memo,
+  Suspense,
   useCallback,
   useDeferredValue,
   useEffect,
@@ -161,8 +163,13 @@ import { LiveArtifactBadges } from './LiveArtifactBadges';
 import { MissingBrandFontsBanner } from './MissingBrandFontsBanner';
 import { LibraryPicker } from './LibraryPicker';
 import { QuickSwitcher } from './QuickSwitcher';
-import { SketchEditor } from './SketchEditor';
-import { SketchEnginePrewarm } from './SketchEnginePrewarm';
+// od-patch: LM-012 白板编辑器与预暖组件改为懒加载，别让 @excalidraw 进首屏包（见 docs/LocalModifications.md）
+const SketchEditor = lazy(() =>
+  import('./SketchEditor').then((module) => ({ default: module.SketchEditor })),
+);
+const SketchEnginePrewarm = lazy(() =>
+  import('./SketchEnginePrewarm').then((module) => ({ default: module.SketchEnginePrewarm })),
+);
 import { useWorkspaceTabsDockRef } from './workspaceTabsDock';
 import {
   emptySketchScene,
@@ -4086,7 +4093,9 @@ export function FileWorkspace({
           }}
         />
       ) : null}
-      <SketchEnginePrewarm />
+      <Suspense fallback={null}>
+        <SketchEnginePrewarm />
+      </Suspense>
       <div className="ws-tabs-shell">
         {onFocusModeChange && focusMode ? (
           <button
@@ -4601,6 +4610,7 @@ export function FileWorkspace({
           null
         ) : isActiveSketch && activeFile ? (
           activeSketch?.loaded ? (
+            <Suspense fallback={<div className="viewer-empty">{t('workspace.loadingSketch')}</div>}>
             <SketchEditor
               fileName={activeFile.name}
               scene={activeSketch.scene}
@@ -4639,6 +4649,7 @@ export function FileWorkspace({
               dirty={activeSketch.dirty || !activeSketch.persisted}
               savedAt={activeSketch.savedAt}
             />
+            </Suspense>
           ) : (
             <div className="viewer-empty">{t('workspace.loadingSketch')}</div>
           )

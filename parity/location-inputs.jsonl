@@ -1,0 +1,12 @@
+{"name": "delete-project-missing", "method": "DELETE", "path": "/api/projects/no-such-project"}
+{"name": "share-state-unbound", "method": "GET", "path": "/api/projects/p1/share-state"}
+{"name": "share-state-unknown-project", "method": "GET", "path": "/api/projects/013d5d9c-0000-4000-8000-000000000000/share-state"}
+{"name": "app-config-get", "method": "GET", "path": "/api/app-config"}
+{"name": "project-locations-get", "method": "GET", "path": "/api/project-locations"}
+{"name": "project-locations-put-bad", "method": "PUT", "path": "/api/project-locations", "headers": {"content-type": "application/json"}, "body": "{\"locations\":\"nope\"}"}
+{"name": "connectors-discovery", "method": "GET", "path": "/api/connectors/discovery"}
+{"name": "codex-pets", "method": "GET", "path": "/api/codex-pets"}
+{"name": "message-center-public", "method": "GET", "path": "/api/integrations/vela/message-center-public/messages?locale=zh-CN&filter=all&limit=100"}
+{"name": "open-folder-cross-origin", "method": "POST", "path": "/api/dialog/open-folder", "headers": {"origin": "http://evil.example"}}
+{"name": "conversation-get-missing", "method": "GET", "path": "/api/projects/no-such-project/conversations/no-such-conversation"}
+{"name": "project-events-missing", "method": "GET", "path": "/api/projects/no-such-project/events"}

@@ -1189,7 +1189,7 @@
    white, so the letterbox band above and below reads as the same white stage
    rather than as a strip of tint. */
 .entry-nav-rail__recent-preview-plate.is-deck {
-  background: #fff;
+  background: var(--bg);
 }
 /* An HTML cover, rendered the way the projects grid renders one
    (`.recent-projects__thumb-iframe`): the document is laid out at a 1280px
@@ -1207,7 +1207,7 @@
   /* 1280 × 800 = the plate's own 16:10, so a plain page fills it exactly. */
   height: 800px;
   border: 0;
-  background: #fff;
+  background: var(--bg);
   pointer-events: none;
   transform-origin: 0 0;
   transform: scale(calc(100cqw / 1280px));
@@ -6865,8 +6865,8 @@ body[data-web-modal-scroll-lock] .entry-main--scroll {
   padding: 5px 13px;
   border: 1px solid #d9d9d6;
   border-radius: 30px;
-  background: #fafafa;
-  color: #666;
+  background: var(--bg-panel);
+  color: var(--text-muted);
   font-size: 13px;
   font-weight: 600;
   transition: background-color 160ms cubic-bezier(0.23, 1, 0.32, 1),
@@ -6881,8 +6881,8 @@ body[data-web-modal-scroll-lock] .entry-main--scroll {
 .entry-top-right-account-pill:not(.entry-top-right-account-pill--upgrade):has(
     .entry-top-right-credits[aria-expanded='true']
   ) {
-  background: #fff;
-  color: #202020;
+  background: var(--bg);
+  color: var(--text-strong);
 }
 /* Avatar-only trigger at the capsule's right end: a circle sized to the
    capsule's inner height — the name/email/plan all live in the hover menu. */
@@ -7297,8 +7297,8 @@ body[data-web-modal-scroll-lock] .entry-main--scroll {
   padding: 0 10px;
   border-radius: var(--radius-pill);
   /* Light pill on the inverted black card (浅底深字 per 按钮规范). */
-  background: #fafafa;
-  color: #202020;
+  background: var(--bg-panel);
+  color: var(--text-strong);
   font: inherit;
   font-size: 12px;
   font-weight: 600;
@@ -7307,8 +7307,8 @@ body[data-web-modal-scroll-lock] .entry-main--scroll {
 /* :not(:disabled) lifts specificity above the global button:hover reset. */
 .entry-nav-rail__menu-credits-upgrade:hover:not(:disabled),
 .entry-nav-rail__menu-credits-upgrade:focus-visible {
-  background: #fff;
-  color: #202020;
+  background: var(--bg);
+  color: var(--text-strong);
 }
 .entry-nav-rail__menu-credits-row {
   display: flex;
@@ -7645,8 +7645,8 @@ button.entry-nav-rail__menu-credits-row:active:not(:disabled) {
 }
 
 [data-testid="design-systems-tab"] > aside div:has(> [data-testid^="design-system-card-"][aria-pressed="true"]) {
-  border-color: #dbdbdb;
-  background: #ffffff;
+  border-color: var(--border);
+  background: var(--bg);
 }
 
 [data-testid="design-systems-tab"] > aside div:has(> [data-testid^="design-system-card-"]):hover > [data-testid^="design-system-card-"],
@@ -8832,7 +8832,7 @@ button.entry-nav-rail__menu-credits-row:active:not(:disabled) {
   padding: 2px 7px;
   border-radius: 999px;
   background: color-mix(in srgb, #848484 14%, transparent);
-  color: #353535;
+  color: var(--select-ink);
   font-size: 12px;
   font-weight: 600;
 }
@@ -8887,7 +8887,7 @@ button.entry-nav-rail__menu-credits-row:active:not(:disabled) {
 }
 .upgrade-team__benefits svg {
   flex: 0 0 auto;
-  color: #353535;
+  color: var(--select-ink);
 }
 .upgrade-team__foot {
   display: flex;
@@ -9220,7 +9220,7 @@ button.entry-nav-rail__menu-credits-row:active:not(:disabled) {
   margin-left: -20px;
   border-radius: 50%;
   border: 3px solid #fff;
-  background: #fff;
+  background: var(--bg);
   overflow: hidden;
   display: grid;
   place-items: center;

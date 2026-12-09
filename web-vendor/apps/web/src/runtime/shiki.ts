@@ -1,4 +1,5 @@
 import type { HighlighterGeneric } from 'shiki';
+import { currentEffectiveTheme } from './theme-observer';
 
 let highlighterPromise: Promise<HighlighterGeneric<any, any>> | null = null;
 
@@ -23,11 +24,10 @@ function getHighlighter(): Promise<HighlighterGeneric<any, any>> {
 }
 
 function isDarkMode(): boolean {
-  if (typeof document === 'undefined') return false;
-  const theme = document.documentElement.getAttribute('data-theme');
-  if (theme === 'dark') return true;
-  if (theme === 'light') return false;
-  return window.matchMedia('(prefers-color-scheme: dark)').matches;
+  // od-patch: LM-020 只读一处（`theme-observer`）：`data-theme` 优先，
+  // 属性缺失时回落 `prefers-color-scheme`——与上游 CSS 的
+  // `html:not([data-theme])` 兜底规则同一判据。
+  return currentEffectiveTheme() === 'dark';
 }
 
 export async function highlightCode(code: string, lang: string): Promise<string> {

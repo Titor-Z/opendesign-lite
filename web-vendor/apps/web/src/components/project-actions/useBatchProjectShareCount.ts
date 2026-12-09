@@ -65,10 +65,18 @@ export function useBatchProjectShareCount(
   }, [scope, context, generation]);
   const needsRead = ids.length > 0;
   const current = result?.scope === scope ? result : null;
+  // od-patch: LM-003 无身份时分享数 0、failed=false（见 docs/LocalModifications.md）
+  // 本地单机构建没有工作区身份：分享数恒为 0（事实，不是故障）。
+  // 上游在这里把「无身份」当失败并锁住批量删除，本构建的批量删除就不可用；
+  // 偏差登记：rust/REPLAY.md 与 parity/replay-guard.mjs。
+  const noWorkspace = !context;
+  const resolvedCount = noWorkspace
+    ? (needsRead ? 0 : null)
+    : (current?.count ?? null);
   return {
-    count: current?.count ?? null,
+    count: resolvedCount,
     pending: needsRead && !!context && !current,
-    failed: needsRead && (!context || current?.failed === true),
-    generation: current?.count !== null && current?.count !== undefined ? generation : null,
+    failed: needsRead && !!context && current?.failed === true,
+    generation: resolvedCount === null ? null : generation,
   };
 }

@@ -2,25 +2,41 @@
 name = "od-server"
 version = "0.1.0"
 edition = "2024"
+build = "build.rs"
 
+# 二进制名是对外身份，来自仓库根 project.config.toml 的 cli.bin。
+# Cargo 读不了外部配置，所以这里手写；parity/check-identity.mjs 会断言两处一致。
+# 改名步骤见 docs/Identity.md。
 [[bin]]
-name = "od-server"
+name = "odr"
 path = "src/main.rs"
 
 [dependencies]
 axum = "0.8"
 http-body = "1"
 od-agent = { path = "../od-agent" }
+od-core = { path = "../od-core" }
+od-env = { path = "../od-env" }
 od-flow = { path = "../od-flow" }
 od-shell = { path = "../od-shell" }
 od-verify = { path = "../od-verify" }
+od-preview-bridge = { path = "../od-preview-bridge" }
 rusqlite = { version = "0.37", features = ["bundled"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }
 serde_yaml = "0.9"
 regex = "1"
+sha2 = "0.10"
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "sync"] }
 tokio-stream = "0.1"
+tower-http = { version = "0.6", features = ["compression-gzip", "compression-br"] }
+# json 特性：MCP 执行器要用 `send_json` 往本地守护进程发结构化请求。
+ureq = { version = "3", features = ["json"] }
+uuid = { version = "1", features = ["v4"] }
+
+[build-dependencies]
+# 只为在 build.rs 里读 project.config.toml（身份单一来源，见 docs/Identity.md）。
+toml = "1"
 
 [dev-dependencies]
 tower = { version = "0.5", features = ["util"] }

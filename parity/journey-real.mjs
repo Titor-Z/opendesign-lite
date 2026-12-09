@@ -7,6 +7,7 @@
 import { spawn } from 'node:child_process';
 import { setTimeout as delay } from 'node:timers/promises';
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { binaryPath } from './lib/identity.mjs';
 
 const args = process.argv.slice(2);
 const option = (name, fallback) => {
@@ -24,7 +25,7 @@ rmSync(DATA, { recursive: true, force: true });
 mkdirSync(DATA, { recursive: true });
 
 const server = spawn(
-  'target/debug/od-server.exe',
+  binaryPath(),
   ['--port', String(PORT), '--data', DATA, '--seed'],
   { stdio: 'ignore', env: { ...process.env, OD_PI_MODEL: MODEL } },
 );

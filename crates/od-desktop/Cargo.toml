@@ -1,0 +1,29 @@
+[package]
+name = "od-desktop"
+version = "0.1.0"
+edition = "2024"
+
+# 安装后用户看到的可执行文件名。与 crate 名分开：crate 名保持 kebab-case（Cargo 惯例），
+# 二进制名跟随产品（`ODesign.exe` / `ODesign.app` 里的主程序）。
+# 注意：它也是 NSIS 快捷方式、macOS .app 主可执行文件、Linux AppImage 入口的名字。
+[[bin]]
+name = "ODesign"
+path = "src/main.rs"
+
+# 桌面壳：Tauri 2 窗口 + WebView2/WKWebView/WebKitGTK 加载本地守护进程的页面。
+# 它不是「另一个服务端」：守护进程由 `od-server::daemon` 在本进程内启动。
+
+[dependencies]
+od-env = { path = "../od-env" }
+od-server = { path = "../od-server" }
+tauri = { version = "2", features = [] }
+# 二次启动只聚焦已有窗口，不抢端口、不开第二个 sqlite 连接。
+tauri-plugin-single-instance = "2"
+# 专用线程上的守护进程 runtime（与 Tauri 的 runtime 解耦，关闭顺序才明确）。
+tokio = { version = "1", features = ["rt-multi-thread"] }
+# 读资产清单（`assets-manifest.json`）。
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }

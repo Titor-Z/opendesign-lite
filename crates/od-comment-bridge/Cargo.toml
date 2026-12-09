@@ -1,0 +1,7 @@
+[package]
+name = "od-comment-bridge"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+od-preview-bridge = { path = "../od-preview-bridge" }

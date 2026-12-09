@@ -1,0 +1,3 @@
+{"name": "delete-project-missing", "method": "DELETE", "path": "/api/projects/no-such-project"}
+{"name": "share-state-unbound", "method": "GET", "path": "/api/projects/p1/share-state"}
+{"name": "share-state-unknown-project", "method": "GET", "path": "/api/projects/013d5d9c-0000-4000-8000-000000000000/share-state"}

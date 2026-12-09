@@ -1510,7 +1510,7 @@ body:has(.manual-edit-workspace) .chat-composer-fixed-layer {
      rather than a token change: `--text` is the app's default body ink and is
      read app-wide — only what the user TYPES moves here. Dark mode keeps the
      token; a near-black ink is unreadable on #202020. */
-  color: #353535;
+  color: var(--select-ink);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   word-break: break-word;

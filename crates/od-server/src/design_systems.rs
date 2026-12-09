@@ -15,6 +15,8 @@ use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
+pub mod user_store;
+
 use regex::Regex;
 use serde::Serialize;
 use serde_json::{Value, json};
@@ -41,6 +43,18 @@ pub struct DesignSystemEntry {
     pub status: String,
     /// 是否可编辑（内置资产为 false）。
     pub is_editable: bool,
+    /// 创建时间（仅用户设计系统的 metadata 提供）。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub created_at: Option<String>,
+    /// 更新时间（仅用户设计系统的 metadata 提供）。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub updated_at: Option<String>,
+    /// 来源证据（仅用户设计系统的 metadata 提供）。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub provenance: Option<Value>,
+    /// 绑定的项目 id（仅用户设计系统的 metadata 提供）。
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub project_id: Option<String>,
 }
 
 fn re(pattern: &str) -> Regex {
@@ -297,12 +311,67 @@ fn manifest_field(manifest: Option<&Value>, key: &str) -> Option<String> {
         .filter(|value| !value.is_empty())
 }
 
+/// 列目录时的形状选项。
+///
+/// 内置目录与用户目录共用同一套派生逻辑，只在 `id` 前缀、来源、状态、
+/// 是否读 `metadata.json` 上不同；把差异集中在参数里，避免复制两份解析。
+#[derive(Debug, Clone, Copy)]
+pub struct ListOptions<'a> {
+    /// id 前缀（用户目录是 `user:`）。
+    pub id_prefix: &'a str,
+    /// `source` 字段值。
+    pub source: &'a str,
+    /// 是否可编辑。
+    pub is_editable: bool,
+    /// metadata 未给 status 时的默认状态。
+    pub default_status: &'a str,
+    /// 是否读取 `metadata.json`（内置目录没有该文件，保持旧输出）。
+    pub read_metadata: bool,
+}
+
+impl ListOptions<'_> {
+    /// 内置设计系统：保持原有字段与顺序。
+    const BUILT_IN: ListOptions<'static> = ListOptions {
+        id_prefix: "",
+        source: "built-in",
+        is_editable: false,
+        default_status: "published",
+        read_metadata: false,
+    };
+
+    /// 用户设计系统：`metadata.json` 覆盖 title/category/surface/status。
+    const USER: ListOptions<'static> = ListOptions {
+        id_prefix: "user:",
+        source: "user",
+        is_editable: true,
+        default_status: "draft",
+        read_metadata: true,
+    };
+}
+
+fn read_metadata(dir: &Path) -> Option<Value> {
+    let raw = std::fs::read_to_string(dir.join("metadata.json")).ok()?;
+    serde_json::from_str::<Value>(&raw)
+        .ok()
+        .filter(Value::is_object)
+}
+
+fn metadata_string(metadata: Option<&Value>, key: &str) -> Option<String> {
+    metadata?
+        .get(key)?
+        .as_str()
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .map(str::to_string)
+}
+
 /// 读一个设计系统目录。
-fn read_entry(dir: &Path, source: &str) -> Option<DesignSystemEntry> {
+fn read_entry(dir: &Path, options: ListOptions<'_>) -> Option<DesignSystemEntry> {
     let raw = std::fs::read_to_string(dir.join("DESIGN.md")).ok()?;
     let manifest = std::fs::read_to_string(dir.join("manifest.json"))
         .ok()
         .and_then(|text| serde_json::from_str::<Value>(&text).ok());
+    let metadata = options.read_metadata.then(|| read_metadata(dir)).flatten();
     let (frontmatter, body) = match raw.strip_prefix("---") {
         Some(rest) => match rest.find("\n---") {
             Some(index) => (&rest[..index], &rest[index + 4..]),
@@ -315,50 +384,86 @@ fn read_entry(dir: &Path, source: &str) -> Option<DesignSystemEntry> {
         .map(|name| name.to_string_lossy().to_string())
         .unwrap_or_default();
 
-    let title = manifest_field(manifest.as_ref(), "name")
+    let title = metadata_string(metadata.as_ref(), "title")
+        .or_else(|| manifest_field(manifest.as_ref(), "name"))
         .or_else(|| markdown_title(body))
         .or_else(|| frontmatter_field(&format!("---{frontmatter}---"), "name"))
         .unwrap_or(dir_name.clone());
-    let category = manifest_field(manifest.as_ref(), "category")
+    let category = metadata_string(metadata.as_ref(), "category")
+        .or_else(|| manifest_field(manifest.as_ref(), "category"))
         .or_else(|| extract_category(body))
         .or_else(|| frontmatter_field(&format!("---{frontmatter}---"), "category"))
         .unwrap_or_else(|| "Uncategorized".to_string());
     let summary =
         manifest_field(manifest.as_ref(), "description").unwrap_or_else(|| summarize(body));
-    let surface = extract_surface(body).unwrap_or_else(|| "web".to_string());
+    let surface = metadata_string(metadata.as_ref(), "surface")
+        .or_else(|| extract_surface(body))
+        .unwrap_or_else(|| "web".to_string());
+    let status = metadata_string(metadata.as_ref(), "status")
+        .unwrap_or_else(|| options.default_status.to_string());
+    let provenance = metadata
+        .as_ref()
+        .and_then(|value| value.get("provenance"))
+        .filter(|value| value.is_object())
+        .cloned();
 
     Some(DesignSystemEntry {
-        id: dir_name,
+        id: format!("{}{}", options.id_prefix, dir_name),
         title,
         category,
         summary,
         swatches: extract_swatches(body),
         surface,
-        source: source.to_string(),
-        status: "published".to_string(),
-        is_editable: false,
+        source: options.source.to_string(),
+        status,
+        is_editable: options.is_editable,
+        created_at: metadata_string(metadata.as_ref(), "createdAt"),
+        updated_at: metadata_string(metadata.as_ref(), "updatedAt"),
+        provenance,
+        project_id: metadata_string(metadata.as_ref(), "projectId"),
     })
 }
 
 /// 列出一个根目录下的全部设计系统，按 id 排序（稳定输出）。
 pub fn list_design_systems(root: &Path) -> Vec<DesignSystemEntry> {
+    list_with_options(root, ListOptions::BUILT_IN)
+}
+
+/// 列出用户设计系统（`metadata.json` 参与覆盖）。
+pub fn list_user_design_systems(root: &Path) -> Vec<DesignSystemEntry> {
+    list_with_options(root, ListOptions::USER)
+}
+
+fn list_with_options(root: &Path, options: ListOptions<'_>) -> Vec<DesignSystemEntry> {
     let Ok(entries) = std::fs::read_dir(root) else {
         return Vec::new();
     };
     let mut out: Vec<DesignSystemEntry> = entries
         .flatten()
         .filter(|entry| entry.path().is_dir())
-        .filter_map(|entry| read_entry(&entry.path(), "built-in"))
+        .filter_map(|entry| read_entry(&entry.path(), options))
         .collect();
     out.sort_by(|left, right| left.id.cmp(&right.id));
     out
 }
 
-/// 默认根目录：`$OD_DESIGN_SYSTEMS_ROOT` 或 `assets-vendor/design-systems`。
+/// 用户设计系统根目录：`<data>/design-systems`。
+pub fn user_root(data_dir: &Path) -> PathBuf {
+    data_dir.join("design-systems")
+}
+
+/// 内置目录 + 用户目录：`GET /api/design-systems` 的完整清单。
+pub fn list_all_design_systems(data_dir: &Path) -> Vec<DesignSystemEntry> {
+    let mut out = list_design_systems(&default_root());
+    out.extend(list_user_design_systems(&user_root(data_dir)));
+    out
+}
+
+/// 默认根目录：`$OD_DESIGN_SYSTEMS_ROOT` 或资产根下的 `assets-vendor/design-systems`。
 pub fn default_root() -> PathBuf {
     std::env::var("OD_DESIGN_SYSTEMS_ROOT")
         .map(PathBuf::from)
-        .unwrap_or_else(|_| PathBuf::from("assets-vendor/design-systems"))
+        .unwrap_or_else(|_| crate::paths::asset("assets-vendor/design-systems"))
 }
 
 /// `GET /api/prompt-templates`：读 `prompt-templates/<surface>/*.json`。

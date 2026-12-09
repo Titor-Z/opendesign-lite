@@ -72,10 +72,10 @@ export function buildAgentGuideMarkdown(options: AgentGuideOptions = {}): string
   lines.push(`   curl -s ${daemonUrl}/api/health | jq`);
   lines.push('   ```');
   lines.push('');
-  lines.push('   If it 404s or times out, ask the user to run `pnpm tools-dev` (dev) or open the OpenDesign app (packaged).');
+  lines.push(`   If it 404s or times out, ask the user to start the local server \`${CLI_NAME}\` (dev) or open the OpenDesign app (packaged).`);
   lines.push('');
   if (installInfo) {
-    lines.push('2. Use this daemon-reported MCP server config. Do not replace it with a bare `od` command:');
+    lines.push('2. Use this daemon-reported MCP server config. Do not replace it with a bare `' + CLI_NAME + '` command:');
     lines.push('');
     lines.push('   ```json');
     lines.push(indent(buildMcpServerConfigSnippet(installInfo), '   '));
@@ -83,17 +83,17 @@ export function buildAgentGuideMarkdown(options: AgentGuideOptions = {}): string
     lines.push('');
     lines.push(`   This config came from \`${daemonUrl}/api/mcp/install-info\` and preserves the absolute command, args, and env needed by packaged installs.`);
   } else {
-    lines.push('2. Detect available agent CLIs and confirm `od` is on PATH:');
+    lines.push('2. Detect available agent CLIs and confirm `' + CLI_NAME + '` is on PATH:');
     lines.push('');
     lines.push('   ```bash');
-    lines.push('   od doctor');
-    lines.push('   od status --json');
+    lines.push(`   ${CLI_NAME} doctor`);
+    lines.push(`   ${CLI_NAME} status --json`);
     lines.push('   ```');
   }
   lines.push('');
   if (options.cliHint) {
     lines.push('');
-    lines.push(`   The user reported \`od\` at: \`${options.cliHint}\``);
+    lines.push(`   The user reported \`${CLI_NAME}\` at: \`${options.cliHint}\``);
   }
   lines.push('');
   lines.push('3. Pull the MCP install snippet (use it instead of hand-writing `mcpServers` config):');
@@ -112,7 +112,7 @@ export function buildAgentGuideMarkdown(options: AgentGuideOptions = {}): string
   lines.push('');
   lines.push('   ```bash');
   lines.push(`   curl -s ${daemonUrl}/api/skills | jq '.skills | length'`);
-  lines.push('   od skills list --json');
+  lines.push(`   ${CLI_NAME} skills list --json`);
   lines.push('   ```');
   lines.push('');
 
@@ -151,10 +151,12 @@ export function renderAgentGuideSnippetBody(
 }
 
 export function agentGuideSnippetUsesMcpInstallInfo(snippet: CodeSnippet): boolean {
+  // 判据是「这是一份 stdio MCP 配置」，所以看 command 字段而非具体命令名：
+  // 二进制改名（od → odr）不应让这个判断失效。见 docs/Identity.md。
   return (
     snippet.language === 'json' &&
     snippet.body.includes('"mcpServers"') &&
-    snippet.body.includes('"command": "od"')
+    snippet.body.includes('"command":')
   );
 }
 
@@ -214,12 +216,22 @@ function substituteDaemonUrl(body: string, daemonUrl: string): string {
   return body.replace(/http:\/\/127\.0\.0\.1:7456/g, daemonUrl);
 }
 
+/**
+ * 本构建的身份常量：MCP 服务器键名与 CLI 名。
+ *
+ * od-patch: LM-014 值来自构建期 define（web-vite/vite.config.ts 从 project.config.toml 注入），
+ * 不写死上游的键名/命令名，否则会与官方安装的 MCP 注册互相覆盖。见 docs/Identity.md。
+ */
+const MCP_SERVER_KEY = __OD_MCP_SERVER_NAME__;
+/// 用户终端里敲的命令名（`odr`）。
+const CLI_NAME = __OD_CLI_NAME__;
+
 function buildMcpServerConfigSnippet(info: AgentGuideMcpInstallInfo): string {
   const env = info.env && Object.keys(info.env).length > 0 ? info.env : undefined;
   return JSON.stringify(
     {
       mcpServers: {
-        'open-design': {
+        [MCP_SERVER_KEY]: {
           command: info.command,
           args: info.args,
           ...(env ? { env } : {}),

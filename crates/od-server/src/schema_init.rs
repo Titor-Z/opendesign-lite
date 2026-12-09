@@ -26,6 +26,10 @@ pub fn init_database(connection: &Connection) -> Result<(), rusqlite::Error> {
         crate::store::StoreError::Sqlite(inner) => inner,
         other => rusqlite::Error::InvalidParameterName(other.to_string()),
     })?;
+    // 页签两张表（上游 `migrate()` 里的 tabs / tabs_state）。
+    crate::tabs::ensure_schema(connection)?;
+    // 插件域三张表（上游 `plugins/persistence.ts` 的 `migratePlugins`）。
+    crate::plugin::schema::ensure_schema(connection)?;
     Ok(())
 }
 

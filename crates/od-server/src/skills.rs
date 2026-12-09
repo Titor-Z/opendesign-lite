@@ -401,7 +401,7 @@ pub fn default_roots() -> Vec<PathBuf> {
             return roots;
         }
     }
-    vec![PathBuf::from("assets-vendor/skills")]
+    vec![crate::paths::asset("assets-vendor/skills")]
 }
 
 #[cfg(test)]

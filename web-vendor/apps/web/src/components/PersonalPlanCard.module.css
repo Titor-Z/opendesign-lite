@@ -57,15 +57,15 @@
   padding: 2px 9px;
   border: 0;
   border-radius: 100px;
-  background: #fafafa;
-  color: #202020;
+  background: var(--bg-panel);
+  color: var(--text-strong);
   font: inherit;
   white-space: nowrap;
 }
 .card :global(.entry-nav-rail__menu-credits-upgrade):hover:not(:disabled),
 .card :global(.entry-nav-rail__menu-credits-upgrade):focus-visible {
   background: #dfffd5;
-  color: #202020;
+  color: var(--text-strong);
 }
 .card :global(.entry-nav-rail__menu-credits-upgrade):focus-visible {
   outline: 2px solid #83df62;

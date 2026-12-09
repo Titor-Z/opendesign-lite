@@ -29,13 +29,16 @@ pub struct ProjectRow {
     pub pending_prompt: Option<String>,
     /// 元数据。
     pub metadata: Option<serde_json::Value>,
+    /// 自定义指令（上游 `custom_instructions`，PATCH 可写）。
+    pub custom_instructions: Option<String>,
     /// 创建时间。
     pub created_at: i64,
     /// 更新时间。
     pub updated_at: i64,
 }
 
-/// 建表语句（与上游 `db.ts` 逐字一致，去掉外键部分不影响读）。
+/// 建表语句（与上游 `db.ts` 一致；`custom_instructions` 在上游是后补的列，
+/// 这里直接写进建表，避免测试库与生产库形状不同）。
 pub const PROJECTS_SCHEMA: &str = r"
     CREATE TABLE IF NOT EXISTS projects (
       id TEXT PRIMARY KEY,
@@ -45,7 +48,8 @@ pub const PROJECTS_SCHEMA: &str = r"
       pending_prompt TEXT,
       metadata_json TEXT,
       created_at INTEGER NOT NULL,
-      updated_at INTEGER NOT NULL
+      updated_at INTEGER NOT NULL,
+      custom_instructions TEXT
     );
 
     CREATE TABLE IF NOT EXISTS workspace_projects (
@@ -57,7 +61,8 @@ pub const PROJECTS_SCHEMA: &str = r"
 ";
 
 const PROJECT_COLS: &str = "
-  id, name, skill_id, design_system_id, pending_prompt, metadata_json, created_at, updated_at
+  id, name, skill_id, design_system_id, pending_prompt, metadata_json, created_at, updated_at,
+  custom_instructions
 ";
 
 fn row_from(row: &rusqlite::Row<'_>) -> rusqlite::Result<ProjectRow> {
@@ -71,6 +76,7 @@ fn row_from(row: &rusqlite::Row<'_>) -> rusqlite::Result<ProjectRow> {
         metadata: metadata_raw.and_then(|raw| serde_json::from_str(&raw).ok()),
         created_at: row.get(6)?,
         updated_at: row.get(7)?,
+        custom_instructions: row.get(8)?,
     })
 }
 
@@ -108,6 +114,161 @@ pub fn get_project(
 ) -> Result<Option<ProjectRow>, rusqlite::Error> {
     let sql = format!("SELECT {PROJECT_COLS} FROM projects WHERE id = ?1");
     connection.query_row(&sql, params![id], row_from).optional()
+}
+
+/// 硬删项目行：照抄上游 `db.ts` 的 `deleteProject`——只删 `projects` 行，
+/// 其余表靠外键级联（`ON DELETE CASCADE`）。返回是否真的删掉了一行。
+pub fn delete_project(connection: &Connection, id: &str) -> rusqlite::Result<bool> {
+    let affected = connection.execute("DELETE FROM projects WHERE id = ?1", params![id])?;
+    Ok(affected > 0)
+}
+
+/// 更新项目字段：照抄上游 `db.ts` 的 `updateProject`（浅合并后整体写回）。
+///
+/// 上游把「不可变字段」的校验留在路由层；这里只做数据层，保持同一语义：
+/// 未提供的字段保持原值，`metadata` 整体替换（与上游一致）。
+pub fn update_project(
+    connection: &Connection,
+    id: &str,
+    patch: &UpdateProject,
+) -> rusqlite::Result<Option<ProjectRow>> {
+    let Some(existing) = get_project(connection, id)? else {
+        return Ok(None);
+    };
+    // 上游 `nextUpdatedAt`：保证时间单调递增，避免同毫秒内两次改动看不出先后。
+    let updated_at = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|duration| duration.as_millis() as i64)
+        .unwrap_or(existing.updated_at)
+        .max(existing.updated_at + 1);
+    connection.execute(
+        "UPDATE projects
+            SET name = ?2,
+                skill_id = ?3,
+                design_system_id = ?4,
+                pending_prompt = ?5,
+                metadata_json = ?6,
+                custom_instructions = ?7,
+                updated_at = ?8
+          WHERE id = ?1",
+        params![
+            id,
+            patch.name.clone().unwrap_or_else(|| existing.name.clone()),
+            patch.skill_id.clone().or_else(|| existing.skill_id.clone()),
+            patch
+                .design_system_id
+                .clone()
+                .or_else(|| existing.design_system_id.clone()),
+            patch
+                .pending_prompt
+                .clone()
+                .or_else(|| existing.pending_prompt.clone()),
+            patch.metadata.clone().or_else(|| {
+                existing
+                    .metadata
+                    .as_ref()
+                    .and_then(|value| serde_json::to_string(value).ok())
+            }),
+            patch
+                .custom_instructions
+                .clone()
+                .or_else(|| existing.custom_instructions.clone()),
+            updated_at,
+        ],
+    )?;
+    get_project(connection, id)
+}
+
+/// `PATCH /api/projects/:id` 能改的字段（未出现的字段保持原值）。
+///
+/// 上游还校验 baseDir / orchestratorWorkspace / localCatalogScopes 等
+/// 不可变字段；本仓尚未实现导入与工作区目录，先只接收这些基础字段。
+#[derive(Debug, Default, Clone)]
+pub struct UpdateProject {
+    /// 新名称（去空白后为空则忽略，与上游一致）。
+    pub name: Option<String>,
+    /// 技能 id。
+    pub skill_id: Option<String>,
+    /// 设计系统 id。
+    pub design_system_id: Option<String>,
+    /// 待处理提示词。
+    pub pending_prompt: Option<String>,
+    /// 元数据（整体替换）。
+    pub metadata: Option<String>,
+    /// 自定义指令。
+    pub custom_instructions: Option<String>,
+}
+
+/// 从 PATCH 请求体里取出可改字段。
+pub fn update_project_from_body(body: &serde_json::Value) -> UpdateProject {
+    let text = |key: &str| {
+        body.get(key)
+            .and_then(serde_json::Value::as_str)
+            .map(|value| value.trim().to_string())
+            .filter(|value| !value.is_empty())
+    };
+    UpdateProject {
+        name: text("name"),
+        skill_id: text("skillId"),
+        design_system_id: text("designSystemId"),
+        pending_prompt: body
+            .get("pendingPrompt")
+            .and_then(serde_json::Value::as_str)
+            .map(|value| value.to_string()),
+        metadata: match body.get("metadata") {
+            Some(serde_json::Value::Null) => Some("null".to_string()),
+            Some(value @ serde_json::Value::Object(_)) => serde_json::to_string(value).ok(),
+            _ => None,
+        },
+        custom_instructions: body
+            .get("customInstructions")
+            .and_then(serde_json::Value::as_str)
+            .map(|value| value.to_string()),
+    }
+}
+
+#[cfg(test)]
+mod delete_tests {
+    use super::*;
+
+    fn connection() -> Connection {
+        let connection = Connection::open_in_memory().expect("内存库");
+        connection
+            .execute_batch(
+                "CREATE TABLE IF NOT EXISTS projects (
+                   id TEXT PRIMARY KEY,
+                   name TEXT NOT NULL,
+                   skill_id TEXT,
+                   design_system_id TEXT,
+                   pending_prompt TEXT,
+                   metadata_json TEXT,
+                   created_at INTEGER NOT NULL,
+                   updated_at INTEGER NOT NULL,
+                   custom_instructions TEXT
+                 );",
+            )
+            .expect("建表");
+        connection
+    }
+
+    #[test]
+    fn delete_removes_the_row() {
+        let connection = connection();
+        connection
+            .execute(
+                "INSERT INTO projects (id, name, created_at, updated_at) VALUES ('p1', 'x', 1, 1)",
+                [],
+            )
+            .unwrap();
+        assert!(delete_project(&connection, "p1").unwrap());
+        assert!(get_project(&connection, "p1").unwrap().is_none());
+    }
+
+    #[test]
+    fn delete_missing_project_reports_false() {
+        let connection = connection();
+        assert!(!delete_project(&connection, "ghost").unwrap());
+    }
 }
 
 /// 上游 `listProjectsAwaitingInput` 的最简形态：最近一轮运行的文本里出现了

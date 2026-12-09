@@ -214,9 +214,160 @@ pub fn list_folders(root: &Path) -> Vec<Value> {
     out
 }
 
-/// 项目根目录：`<data>/projects/<id>`。
-pub fn project_dir(data_dir: &Path, project_id: &str) -> PathBuf {
-    data_dir.join("projects").join(project_id)
+/// 项目根目录（上游 `resolveProjectDir` 的等价实现）。///
+/// 规则：
+/// * `metadata.baseDir` 是**绝对路径**时，项目就住在那（用户选的项目位置，
+///   或被导入的外部文件夹）；
+/// * 否则落在**管理目录**：`OD_PROJECTS_DIR` > `$HOME/opendesign`（见 `paths` 模块）。
+///
+/// 之前这里写死了 `<data>/projects/<id>`，于是「默认项目位置」永远不生效，
+/// agent 的工作目录也永远落在应用数据目录里。
+pub fn project_dir(data_dir: &Path, project_id: &str, metadata: Option<&Value>) -> PathBuf {
+    if let Some(base_dir) = metadata
+        .and_then(|value| value.get("baseDir"))
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|text| !text.is_empty())
+    {
+        let candidate = PathBuf::from(base_dir);
+        // 只有绝对路径才算「外部根」；相对路径是脏数据，不能拿来拼。
+        if candidate.is_absolute() {
+            return candidate;
+        }
+    }
+    crate::paths::managed_projects_root(data_dir).join(project_id)
+}
+
+/// 删除项目时是否允许移除它的目录。
+///
+/// 三条必须同时满足才删（否则只删数据库行）：
+/// 1. 目录是**我们建过的位置**：位于管理根或某个已配置项目位置之下；
+/// 2. 目录名就是 projectId（说明是 `locationProjectDir` 建的子目录）；
+/// 3. 目录不是管理根/位置根本身（防止配置写错时把整个根删掉）。
+///
+/// 典型风险场景：用户把 `baseDir` 指向一个真实工作目录（如 `D:/work/my-site`），
+/// 那不是我们建的目录，删库时不能连文件一起删。
+pub fn removable_project_dir(
+    data_dir: &Path,
+    project_id: &str,
+    metadata: Option<&Value>,
+) -> Option<PathBuf> {
+    let dir = crate::files::project_dir(data_dir, project_id, metadata);
+    let canonical = dir.canonicalize().ok()?;
+
+    // 候选根：管理根（含旧数据目录）与每个已配置位置。
+    let mut roots: Vec<PathBuf> = vec![
+        crate::paths::managed_projects_root(data_dir),
+        crate::migrate_projects::legacy_root(data_dir),
+    ];
+    for location in crate::app_config::configured_locations(data_dir) {
+        roots.push(PathBuf::from(location.path));
+    }
+
+    for root in roots {
+        let Ok(root) = root.canonicalize() else {
+            continue;
+        };
+        // 必须在根之下（严格子目录，不是根本身）。
+        if !canonical.starts_with(&root) || canonical == root {
+            continue;
+        }
+        // 且名字必须正好是 projectId。
+        if canonical.file_name().and_then(|name| name.to_str()) == Some(project_id) {
+            return Some(canonical);
+        }
+    }
+    None
+}
+
+#[cfg(test)]
+mod removable_tests {
+    use super::*;
+
+    /// 删除边界：管理根下、名字等于 projectId 的子目录可以删。
+    #[test]
+    fn managed_project_dir_is_removable() {
+        let data = std::env::temp_dir().join("od-removable-managed");
+        let _ = std::fs::remove_dir_all(&data);
+        std::fs::create_dir_all(&data).expect("目录");
+        let root = crate::paths::managed_projects_root(&data);
+        let dir = root.join("p1");
+        std::fs::create_dir_all(&dir).expect("项目目录");
+        std::fs::write(dir.join("a.html"), "x").expect("写");
+        assert!(removable_project_dir(&data, "p1", None).is_some());
+    }
+
+    /// 用户自己的目录（不是我们建的）不能跟着数据库行一起删。
+    #[test]
+    fn user_folder_outside_roots_is_not_removable() {
+        let data = std::env::temp_dir().join("od-removable-user");
+        let user_dir = std::env::temp_dir().join("od-removable-user-work");
+        let _ = std::fs::remove_dir_all(&data);
+        let _ = std::fs::remove_dir_all(&user_dir);
+        std::fs::create_dir_all(&data).expect("目录");
+        std::fs::create_dir_all(&user_dir).expect("用户目录");
+        let metadata = serde_json::json!({ "baseDir": user_dir.to_string_lossy() });
+        assert!(
+            removable_project_dir(&data, "p1", Some(&metadata)).is_none(),
+            "不在任何已配置位置之下时不能删"
+        );
+    }
+
+    /// 即使目录在位置下，名字不等于 projectId 也不删（可能是位置根本身）。
+    #[test]
+    fn root_itself_is_never_removed() {
+        let data = std::env::temp_dir().join("od-removable-root");
+        let _ = std::fs::remove_dir_all(&data);
+        std::fs::create_dir_all(&data).expect("目录");
+        let root = crate::paths::managed_projects_root(&data);
+        std::fs::create_dir_all(&root).expect("根");
+        let metadata = serde_json::json!({ "baseDir": root.to_string_lossy() });
+        assert!(removable_project_dir(&data, "anything", Some(&metadata)).is_none());
+    }
+}
+
+#[cfg(test)]
+mod project_dir_tests {
+    use super::*;
+    use serde_json::json;
+
+    /// 没有 baseDir：落在管理目录（默认 `$HOME/opendesign`）。
+    #[test]
+    fn falls_back_to_managed_root() {
+        let data = Path::new("D:\\od-data");
+        let dir = project_dir(data, "p1", None);
+        assert_eq!(dir, crate::paths::managed_projects_root(data).join("p1"));
+    }
+
+    /// 绝对 baseDir：直接用（用户选的项目位置 / 导入的外部文件夹）。
+    #[test]
+    fn honours_absolute_base_dir() {
+        let data = Path::new("D:\\od-data");
+        let metadata = json!({ "baseDir": "D:\\designs\\coffee" });
+        assert_eq!(
+            project_dir(data, "p1", Some(&metadata)),
+            PathBuf::from("D:\\designs\\coffee")
+        );
+    }
+
+    /// 相对/空/非字符串的 baseDir 是脏数据，不能拿来拼路径。
+    #[test]
+    fn ignores_relative_or_empty_base_dir() {
+        let data = Path::new("D:\\od-data");
+        let managed = crate::paths::managed_projects_root(data).join("p1");
+        for metadata in [
+            json!({ "baseDir": "relative/dir" }),
+            json!({ "baseDir": "   " }),
+            json!({ "baseDir": 42 }),
+            json!({ "kind": "other" }),
+        ] {
+            assert_eq!(
+                project_dir(data, "p1", Some(&metadata)),
+                managed,
+                "脏 baseDir 必须回退：{metadata}"
+            );
+        }
+    }
 }
 
 #[cfg(test)]
