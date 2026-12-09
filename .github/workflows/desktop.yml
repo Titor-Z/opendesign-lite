@@ -64,7 +64,9 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - name: Rust 测试
-        run: cargo test --workspace --all-targets
+        # 排除 od-desktop：它依赖 tauri → wry → webkit2gtk，本作业不装 Linux 图形栈；
+        # 桌面壳在每个平台的 build 作业里单独编译，那里依赖是齐的。
+        run: cargo test --workspace --all-targets --exclude od-desktop
 
   # 贵的那条线：只打 tag 或手动触发。
   build:
@@ -163,22 +165,32 @@ jobs:
             macos)   copy_for aarch64-apple-darwin; copy_for x86_64-apple-darwin ;;
           esac
 
-      - name: 打包并发布
-        if: steps.filter.outputs.skip == 'false'
+      # 打包分两条：tag → 连发布；手动 → 只出产物。
+      # 不共用一步是因为 tauri-action 的 tagName 传空串行为不稳定（可能建出无名 release）。
+      - name: 打包并发布（tag）
+        if: steps.filter.outputs.skip == 'false' && startsWith(github.ref, 'refs/tags/v')
         uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           projectPath: crates/od-desktop
-          tagName: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || '' }}
-          releaseName: ${{ startsWith(github.ref, 'refs/tags/v') && format('OpenDesign {0}', github.ref_name) || '' }}
+          tagName: ${{ github.ref_name }}
+          releaseName: ${{ format('OpenDesign {0}', github.ref_name) }}
           releaseDraft: false
           prerelease: false
           args: ${{ matrix.os == 'macos-latest' && '--target universal-apple-darwin' || '' }}
 
-      - name: 保留构建日志尾部（三平台资源体积可比对）
+      - name: 打包（手动触发，不发布）
+        if: steps.filter.outputs.skip == 'false' && !startsWith(github.ref, 'refs/tags/v')
+        uses: tauri-apps/tauri-action@v0
+        with:
+          projectPath: crates/od-desktop
+          args: ${{ matrix.os == 'macos-latest' && '--target universal-apple-darwin' || '' }}
+
+      - name: 记录资源体积（三平台可比对）
         if: steps.filter.outputs.skip == 'false' && always()
-        working-directory: crates/od-desktop
+        continue-on-error: true
+        shell: bash
         run: |
-          echo "assets-vendor: $(du -sh ../../assets-vendor 2>/dev/null | cut -f1)"
-          echo "web-vite/dist: $(du -sh ../../web-vite/dist 2>/dev/null | cut -f1)"
+          echo "assets-vendor: $(du -sh assets-vendor 2>/dev/null | cut -f1)"
+          echo "web-vite/dist: $(du -sh web-vite/dist 2>/dev/null | cut -f1)"
