@@ -10,7 +10,8 @@ name: desktop
 
 on:
   push:
-    branches: [main]
+    # master 是本仓库的实际主分支；main 留着以防以后改名。
+    branches: [master, main]
     tags: ['v*']
   pull_request:
   workflow_dispatch:

@@ -153,6 +153,13 @@ mod tests {
     /// 上游真值由 `parity/craft-harness.ts` 生成，每行一个用例。
     const GOLDEN: &str = include_str!("../../../parity/craft-cases.jsonl");
 
+    /// craft 目录：**不要**用 golden 里的 `craftDir`。
+    ///
+    /// 那是生成真值时上游仓库的绝对路径（`D:/open-design/craft`）。本机恰好
+    /// 存在该目录，所以 Windows 上一直“碰巧通过”；CI 的 Linux runner 上没有，
+    /// 于是读到空字符串、断言失败。我们的 craft 资产是逐字节副本，直接读本仓库的。
+    const CRAFT_DIR: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets-vendor/craft");
+
     #[test]
     fn matches_upstream_on_every_recorded_case() {
         let mut resolve_cases = 0;
@@ -175,7 +182,13 @@ mod tests {
                 "sections" => {
                     let case: GoldenSections =
                         serde_json::from_value(value).expect("sections 用例形状");
-                    let dir = std::path::PathBuf::from(&case.craft_dir);
+                    let dir = std::path::PathBuf::from(CRAFT_DIR);
+                    assert!(
+                        dir.is_dir(),
+                        "craft 目录不存在：{}（golden 里记的是上游路径 {}，这里应读本仓库副本）",
+                        dir.display(),
+                        case.craft_dir
+                    );
                     let actual = assemble_sections(&case.requested, |slug| {
                         std::fs::read_to_string(dir.join(format!("{slug}.md"))).ok()
                     });
