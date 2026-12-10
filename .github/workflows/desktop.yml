@@ -27,7 +27,9 @@ permissions:
   contents: write
 
 concurrency:
-  group: desktop-${{ github.ref }}
+  # 必须把 only 带上：否则两个手动触发（windows + macos）同属一个 group，
+  # 后一个会把前一个直接取消（实测踩到过）。
+  group: desktop-${{ github.ref }}-${{ github.event.inputs.only || 'all' }}
   cancel-in-progress: true
 
 jobs:
