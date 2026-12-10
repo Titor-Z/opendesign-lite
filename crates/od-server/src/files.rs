@@ -342,11 +342,17 @@ mod project_dir_tests {
     /// 绝对 baseDir：直接用（用户选的项目位置 / 导入的外部文件夹）。
     #[test]
     fn honours_absolute_base_dir() {
-        let data = Path::new("D:\\od-data");
-        let metadata = json!({ "baseDir": "D:\\designs\\coffee" });
+        // 用平台自己的绝对路径写法：`D:\designs` 在 Linux 上 **不是** 绝对路径
+        // （只判 `is_absolute` 会落到管理目录），写死盘符会让这条用例只能在 Windows 上过。
+        let (data, base) = if cfg!(windows) {
+            ("D:\\od-data", "D:\\designs\\coffee")
+        } else {
+            ("/tmp/od-data", "/tmp/designs/coffee")
+        };
+        let metadata = json!({ "baseDir": base });
         assert_eq!(
-            project_dir(data, "p1", Some(&metadata)),
-            PathBuf::from("D:\\designs\\coffee")
+            project_dir(Path::new(data), "p1", Some(&metadata)),
+            PathBuf::from(base)
         );
     }
 
