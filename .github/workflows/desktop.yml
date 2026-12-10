@@ -115,21 +115,27 @@ jobs:
           cache: npm
           cache-dependency-path: web-vite/package-lock.json
 
+      - name: 前端依赖
+        if: steps.filter.outputs.skip == 'false'
+        working-directory: web-vite
+        run: npm ci
+
+      # 必须放在 npm ci **之后**：Windows 的 junction 要求目标已存在，
+      # 否则 New-Item 直接报 PathNotFound。
       - name: 依赖联接（web-vendor 根没有 package.json）
         if: steps.filter.outputs.skip == 'false'
         shell: bash
         run: |
-          # Windows 用 junction（ln -s 需要管理员/开发者模式），其余平台用软链。
           if [ "${{ matrix.os }}" = "windows-latest" ]; then
             powershell -Command "New-Item -ItemType Junction -Path web-vendor/node_modules -Target web-vite/node_modules | Out-Null"
           else
             ln -s ../web-vite/node_modules web-vendor/node_modules
           fi
 
-      - name: 前端依赖与构建
+      - name: 前端构建
         if: steps.filter.outputs.skip == 'false'
         working-directory: web-vite
-        run: npm ci && npm run build
+        run: npm run build
 
       - name: 资产清单与大小写
         if: steps.filter.outputs.skip == 'false'
@@ -163,7 +169,18 @@ jobs:
           case "${{ matrix.platform }}" in
             windows) copy_for x86_64-pc-windows-msvc ;;
             linux)   copy_for x86_64-unknown-linux-gnu ;;
-            macos)   copy_for aarch64-apple-darwin; copy_for x86_64-apple-darwin ;;
+            macos)
+              # universal 构建要求单个已合并的 sidecar：`odr-universal-apple-darwin`。
+              # 分开给两个架构的二进制不行（tauri 只认这个名字）。
+              copy_for aarch64-apple-darwin
+              copy_for x86_64-apple-darwin
+              lipo -create \
+                crates/od-desktop/binaries/odr-aarch64-apple-darwin \
+                crates/od-desktop/binaries/odr-x86_64-apple-darwin \
+                -output crates/od-desktop/binaries/odr-universal-apple-darwin
+              chmod +x crates/od-desktop/binaries/odr-universal-apple-darwin
+              ls -la crates/od-desktop/binaries
+              ;;
           esac
 
       # 打包分两条：tag → 连发布；手动 → 只出产物。
