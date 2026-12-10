@@ -5,6 +5,38 @@
 
 ---
 
+## 0.2.1
+
+发布时间：2026-12-10
+
+**范围**：可用性修复——自定义提供方 + bun 安装的 agent CLI 检测。
+
+**更新内容**
+
+1. 自定义提供方：`AppConfig.customProviders` 持久化列表（名称 / 协议 / Base URL / 模型清单 / 可选 API Key）；厂商候选集改为「内置 `KNOWN_PROVIDERS` + 自定义条目」合并，自定义条目优先命中。
+2. 管理界面：新增 `CustomProvidersDialog`（增删改），欢迎界面与设置页共用同一对话框；协议条下方多一行文字入口，不打断填写流程。
+3. 选中预填：选中自定义条目时一次写入 Base URL、默认模型与自带 Key；协议槽位（`apiProtocolConfigs`）仍是运行期唯一真值。
+4. 域对象 `CustomProviderRegistry`（不可变值对象）+ 纯函数算法，与 React 的不可变数据流一致，不会出现两份真相。
+5. CLI 检测：`od_env` 兜底目录补齐 `~/.bun/bin`、`~/.bun/install/global/bin`、`~/.npm-global/bin`、`~/.volta/bin`、`~/.deno/bin`、`~/.asdf/shims`、`mise/shims`，并读 `BUN_INSTALL` 与 `OD_EXTRA_PATH`。
+6. 登录 shell 改为多档合并：`zsh -ilc`（能读到 bun 写入的 `.zshrc`）优先，`zsh -lc`、`bash -lc` 兜底；每档 1.5 s 超时保护 + `__OD_PATH__` 标记取样，避免交互式 shell 挂死守护进程。
+7. 启动链兼容 bun：`pi-launcher.js` 的 JS 运行时按 `node` → `bun` 回落，修掉「检测到但启动失败」。
+8. `which` 三份实现收敛为 `od_env::which` 一份；`host_tools::probe` 保留并注明「正斜杠拼接是为逐字节对齐上游 `resolvedPath`」。
+9. 新增自检接入 CI：`parity/check-custom-providers.mjs`（14 项）、`parity/custom-provider-i18n.mjs`（18 键 × 19 语言），与 `check-dark` / `appearance-i18n --check` 同作业执行。
+10. 已知限制：`POST /api/runs` 恒走 `pi`，选 `opencode` 只影响选择本身（事件流解析待录 golden）。
+
+**验证**
+
+- `cargo test --workspace` 全绿；`od-env` 新增 5 项单测（bun 目录 / `BUN_INSTALL` / `OD_EXTRA_PATH` / 标记解析 / 超时杀进程）。
+- `web-vite` 构建通过；`check-custom-providers`（14 项）、`check-dark`、`check-case`、`check-identity`（36 项）、`check-secrets`、`check-local-mods`（30 台账 / 20 组标记 / 84 文件差异）、两个 i18n 检查均通过。
+- **未做人工验收**：macOS 上用 bun 安装 `pi` / `opencode` 后从 Dock 启动、以及自定义厂商从新增到重启后的完整回路，需在真机上补验；两条 TD 因此随本版发布但保留待验标记。
+
+**TodoLists[]**
+
+- `TD-a1c4e7f2-3b95-4d18-8e60-7c2f9a1b4d38` 自定义提供方（名称 / URL / Key / 模型）
+- `TD-b8d2f5a1-6c47-4e93-9a15-2d7b3f8c0e26` bun 安装的 agent CLI 在 mac 上检测不到
+
+---
+
 ## 0.2.0
 
 发布时间：2026-12-10

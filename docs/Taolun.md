@@ -1278,3 +1278,73 @@ PUT  /api/projects/pin-probe-1/conversations/<c>/messages/be6c6835…   （assis
 **复查时修正的两个判断**（已写回文档）：
 1. 对比度断言不能「一律 4.5:1」——实测上游浅色的语义色药丸本就低于 AA（`--green` 2.97 / `--amber` 2.57），脚本改成「暗色不得差于浅色 + 正文对 ≥ 4.5」；
 2. 边框可见性地板取 1.1 而非 3——上游最淡的 `--border-soft` 就是 1.17:1（有意的隐形分隔），地板只用于挡「写成同色」。
+
+---
+
+## TL20261210T171500 — 自定义提供方 + bun 安装的 CLI 检测不到
+
+**议题**：两处可用性缺陷。① 欢迎界面填 API 密钥时只有 7 个固定厂商，自定义能力不够；
+② macOS 上用 bun 装的 `pi` / `opencode` 检测不到。
+
+**结论（知识点）**
+
+1. **「7 个厂商」不是厂商清单，是协议清单**。欢迎界面的分段条来自
+   `web-vendor/apps/web/src/state/apiProtocols.ts` 的 `API_PROTOCOL_TABS`，恰好 7 项
+   （anthropic / openai / azure / google / ollama / senseaudio / aihubmix）。厂商下拉是
+   `KNOWN_PROVIDERS.filter(p => p.protocol === apiProtocol)`（`EntryShell.tsx:3050`），
+   所以「选哪个厂商」被协议条绑死了：不属于这 7 个协议的服务一律进不来。
+2. **现有的「自定义提供方」是一个空选项，不是功能**。`value: ''` 的条目只允许用户手打
+   Base URL / Key / 模型；不保存、不复用、不可命名，模型只能临时填。这才是「自定义不够」的实质。
+3. **自定义提供方仍然必须落在既有协议上**。daemon 侧 `POST /api/test/connection` 与
+   `providers/provider-models.ts` 只认 `ApiProtocol` 的取值；允许「第 8 种协议」等于在
+   传输层加一条没人实现的通道。所以自定义条目的模型是：**名称 + 协议 + Base URL + 模型清单
+   +（可选）API Key**，挂在 7 个协议之下。
+4. **macOS 从 Dock 启动时 PATH 只有系统目录**，已有 `od_env::effective_path()` 兜这一层，
+   但兜不住 bun：
+   - `login_shell_path()` 用 `/bin/zsh -lc`，登录非交互 shell 只读 `.zprofile` / `.zlogin`；
+     而 bun 安装器把 PATH 写进 **`~/.zshrc`**（交互式），所以在 Finder 启动的进程里永远读不到；
+   - `extra_dirs()` 在 macOS 只补了 Homebrew 与 `~/.local/bin`，**没有 `~/.bun/bin`**。
+   两条都落空，`which("pi")` / `which("opencode")` 必然返回 `None`。
+5. **前端的「未检测到」表现是列表整个为空**，不是提示未安装：`EntryShell.tsx:2758` 的
+   `candidateCliAgents` 只保留 `available === true` 的项，于是欢迎界面的 agent 条是空的、
+   Continue 被 `local_agent_unavailable` 禁用。用户看到的是「什么都没有」，难以定位原因。
+6. **只识别到二进制还不够，启动链还要兼容 bun**：`od-agent/runtime.rs` 用 `node` 跑
+   `~/.pi/agent/bin/pi-launcher.js`；机器上只有 bun 没有 node 时，检测通过了也会启动失败。
+   需要在 `node` 缺失时回落 `bun`，并让 `default_launcher()` 优先用 PATH 上能直接执行的 `pi`。
+7. **`which` 有三份实现且不一致**：`od-env::which`（后缀按平台分派）、
+   `od-server/src/local_mode.rs` 的私有 `which`（后缀硬编码 `.cmd/.exe/""`）、
+   `od-server/src/host_tools.rs::probe`（正斜杠拼接是为逐字节对齐上游 `resolvedPath`）。
+   前两份必须合并，第三份保留但写明理由。
+8. **选中的 agent 并未真正生效**：`POST /api/runs`（`http.rs:602`）无论 `agentId` 是什么都
+   调 `spawn_pi_in`，`agentId` 只用于校验（`http.rs:318`）。这属于既有偏差，本轮**不改**
+   （opencode 的事件流解析需要先录真实 `opencode run` 输出做 golden），只在
+   `docs/Extensions.md` EXT-009 与 UI 上标注。
+
+**已定决策**
+
+- 自定义提供方**挂在 7 个协议之下**，不新增第 8 个协议；欢迎界面协议条下方给一个
+  「添加自定义提供方」入口，与设置页共用同一个管理对话框。
+- API Key **按自定义条目各存一份**（`CustomProviderPreset.apiKey`），选中该条目时一次性
+  预填 URL / Key / 模型；协议槽位（`apiProtocolConfigs`）仍是运行期唯一真值。
+
+**TodoIDS[]**：`TD-a1c4e7f2-3b95-4d18-8e60-7c2f9a1b4d38`、`TD-b8d2f5a1-6c47-4e93-9a15-2d7b3f8c0e26`
+
+**关联**：`docs/LocalModifications.md` LM-029 ~ LM-031、`docs/Extensions.md` EXT-009。
+
+### 实施结果
+
+| 项 | 结果 |
+| --- | --- |
+| 自定义厂商数据层 | 新模块 `state/customProviders.ts`：纯函数（合并候选集 / 按 URL 查 / 增删改 / 清单解析 / 脏数据归一）+ `CustomProviderRegistry` 域对象（不可变，每次变更返回新实例）；`AppConfig.customProviders` + 读盘归一化 |
+| 候选集统一 | 欢迎界面与设置页的厂商下拉均改为「内置 + 自定义」合并集（自定义优先命中）；`byokFirstPartyBaseUrlHint` 仍只拿内置条目当参照，避免把用户的 host 当作官方厂商 |
+| 管理界面 | 新 `CustomProvidersDialog`（名称 / 协议 / Base URL / 可选 Key / 模型清单 / 删除）两处共用；欢迎界面协议条下多一行文字入口 |
+| 选中预填 | 选中自定义条目时一次性写入 baseUrl + 默认模型 + 协议槽位；带 Key 的同时预填（欢迎界面与设置页两处都接） |
+| i18n | `parity/custom-provider-i18n.mjs`（幂等、`--check`）：18 键 × 19 语言 + `Dict`；zh-CN 中文、其余英文占位 |
+| 逻辑自检 | `parity/check-custom-providers.mjs`（无框架、Node 类型剥离直接 import）：14 项——清单解析 / URL 校验 / 必填 / 候选集排序 / 同 id 编辑 / 同 URL 去重 / 删除 / 按 URL 定位与取 Key / 协议隔离 / 脏配置丢弃 / 旧配置归一 / 草稿 / 不可变性 / azure 分支 |
+| CLI 检测 | `extra_dirs` 补 bun/npm-global/volta/deno/asdf/mise + `BUN_INSTALL` + `OD_EXTRA_PATH`；登录 shell 改 `zsh -ilc` 优先的多档合并（1.5s 超时 + 标记取样）；`local_mode::which` 委托 `od_env::which`；`node` 缺失回落 `bun` |
+
+**验收现状**：`cargo test --workspace` 全绿（od-env 9 项含 bun 目录 / 超时 / 标记解析 / `OD_EXTRA_PATH`）、`web-vite` 构建通过、
+`check-custom-providers`（14 项）、`check-local-mods`（30 台账 / 20 组标记 / 84 文件差异）、`check-dark`、`check-case`、`check-identity`、`check-secrets`、
+`custom-provider-i18n --check`、`appearance-i18n --check` 均通过。**人工验收未做**：macOS 上用 bun 安装 pi/opencode 后从 Dock 启动、
+以及自定义厂商从新增到重启后的完整回路，需在真机上跑一遍（两类 TD 因此保持【计划中】，标注「代码已完成，待人工验收」）。
+

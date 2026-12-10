@@ -64,6 +64,14 @@ jobs:
         run: |
           node parity/check-identity.mjs
           node parity/check-local-mods.mjs
+      - name: 前端逻辑自检（不需要浏览器）
+        # 三个都是 Node 类型剥离直跑源码：主题对比度矩阵、字面量棘轮、首帧同源，
+        # 以及自定义提供方的候选集合并 / 去重 / 脏数据归一。
+        run: |
+          node parity/check-dark.mjs
+          node parity/check-custom-providers.mjs
+          node parity/custom-provider-i18n.mjs --check
+          node parity/appearance-i18n.mjs --check
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - name: Rust 测试

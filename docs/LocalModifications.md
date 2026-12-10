@@ -55,7 +55,20 @@
 | LM-028 | 文案补丁 | `web-vendor/apps/web/src/i18n/types.ts`、`web-vendor/apps/web/src/i18n/locales/`（19 个语言，各 13 键） | 新增外观相关文案键。zh-CN 用中文，其余 18 个语言用英文占位（`t()` 本就 `dict[key] ?? en[key] ?? key`，写显式键只是为了满足强类型 `Dict`） | `Dict` 是强类型接口，19 个字典都标注为它，少一个文件就 TS 报错；手改 19 处必漏，且上游同步会整体覆盖 i18n | **`node parity/appearance-i18n.mjs`（幂等，`--check` 只校验）**：上游同步后重跑一次即可 | 删掉对应键，或 `git checkout -- web-vendor/apps/web/src/i18n`（**注意会同时冲掉 LM-015 的文案改写，需再跑 `node parity/brand-rewrite.mjs`**） | 否（脚本化，理由同 LM-015） | EXT-008、`DarkMode.md` §3 |
 
 
+## 自定义提供方与 CLI 检测补丁（LM-029 ~ LM-031，2026-12-10）
+
+本组包含两个特性：欢迎界面与设置页的「自定义提供方」管理，以及
+macOS/Linux 上 bun 安装的 agent CLI 检测。完整理由见 `docs/Extensions.md` EXT-009。
+列定义与上方主台账相同。
+
+| LM-ID | 层 | 位置 | 改动 | 为什么 | 上游同步时如何重放 | 回退路径 | 需标记 | 关联 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| LM-029 | 前端补丁 | `web-vendor/apps/web/src/state/customProviders.ts`（新文件：纯函数 + `CustomProviderRegistry` 域对象）、`web-vendor/apps/web/src/components/CustomProvidersDialog.tsx` + `.module.css`（新文件）、`web-vendor/apps/web/src/types.ts`、`web-vendor/apps/web/src/state/config.ts`、`web-vendor/apps/web/src/components/EntryShell.tsx`、`web-vendor/apps/web/src/components/SettingsDialog.tsx`、`web-vendor/apps/web/src/styles/home/entry-layout.css`、`web-vendor/apps/web/src/styles/workspace/artifacts.css`、`web-vendor/apps/web/src/i18n/**`（18 键 × 19 语言 + `Dict`） | 新增「自定义提供方」：`AppConfig.customProviders` 持久化列表（名称 / 协议 / Base URL / 模型清单 / 可选 API Key），厂商下拉把内置 `KNOWN_PROVIDERS` 与自定义条目合并为同一候选集，新增管理对话框（增删改），欢迎界面与设置页共用同一对话框与同一候选集 | 上游的「厂商」被 7 个协议绑死，`KNOWN_PROVIDERS` 是写死的常量数组；不属于这 7 个协议的服务只能用 `value: ''` 的空选项手填，不保存不复用。这是产品需求（本地化网关、自建代理、私有部署），与上游定位无关 | 两个新文件可整份照抄；`EntryShell.tsx` 改动集中在 3 处（候选集来源、选中判定、下拉入口 + 对话框挂载），`SettingsDialog.tsx` 四处（候选集合并、预设列表插入、选中时预填 Key、管理入口 + 对话框）；i18n 用 `node parity/custom-provider-i18n.mjs` 幂等重写；逻辑自检用 `node parity/check-custom-providers.mjs`（14 项）；CSS 锚在 `.protocol-chips--providers` 与 `.onboarding-view__mini-button` 之后 | 删 `state/customProviders.ts` / `components/CustomProvidersDialog.*`，恢复 `KNOWN_PROVIDERS.filter(provider => provider.protocol === apiProtocol)` 原写法与两处新增 CSS/JSX；i18n 键保留无害（无人引用） | 是 | EXT-009、`TD-a1c4e7f2-3b95-4d18-8e60-7c2f9a1b4d38` |
+| LM-030 | 行为级（Rust） | `crates/od-env/src/lib.rs`、`crates/od-agent/src/runtime.rs` | PATH 兜底目录补 bun / npm-global / volta / deno / asdf / mise；登录 shell 改多档合并（`zsh -ilc` 优先，1.5s 超时，标记式取样）；新增 `OD_EXTRA_PATH` 显式豁免；agent 启动时 `node` 缺失回落 `bun` | 上游默认「用户的前端是在终端里用 npm 装的」。用户的真实安装方式是 **bun**，其 PATH 只在 `~/.zshrc`（交互）里，登录 shell 读不到；不补这些目录，从 Dock 启动的 app 里可用 CLI 会全部显示为未安装 | 无需重放（Rust 侧自有实现）。上游同位置无对应代码，同步时不会产生冲突；若上游新增了同名能力，以对比测试结果为准取舍 | 删 `extra_dirs` 新增行、`login_shell_paths` 回单档 `-lc`、删除 `OD_EXTRA_PATH` 读取、启动器回落改回只认 `node`（详见 EXT-009 回退节） | 是 | EXT-009、`TD-b8d2f5a1-6c47-4e93-9a15-2d7b3f8c0e26` |
+| LM-031 | 行为级（Rust） | `crates/od-server/src/local_mode.rs`、`crates/od-server/src/host_tools.rs` | `local_mode` 的私有 `which()` 删除，改委托 `od_env::which`；`host_tools::probe()` 保留但补注释说明「正斜杠拼接是为逐字节对齐上游 `resolvedPath`，不能共用」 | 同一个「在 PATH 上找命令」的逻辑有三份实现，后缀列表还各不相同（一份按平台、一份硬编码 `.cmd/.exe/""`），mac 上漏目录的问题要改三处 | 无需重放（Rust 侧）；上游同步不影响 | 恢复 `local_mode.rs` 的私有 `which()`（不需要，等价于 LM-030 回退后的行为） | 是 | EXT-009 |
+
 ## 差异来源（怎么复核）
+
 
 ```powershell
 node parity/diff-vendor.mjs          # 本地副本 vs 上游，清单 + 分类

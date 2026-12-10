@@ -75,6 +75,8 @@
 | --- | --- | --- | --- |
 | TD-c0a29991-b799-4eb9-970a-363d931e9da3 | TD-DOC 文档体系落地 | 建 `AGENTS.md`、`docs/Taolun.md`、`docs/Release.md`、`CHANGELOG`，并回填已有讨论与路线 | TL20261202T010000 |
 | TD-a99ebb2b-5bf2-4cbe-8480-de73c3b64b3b | TD-GIT 版本库初始化 | 本地 `git init`，`AGENTS.md` 与 `docs/` 全量入库，首次提交完成 | TL20261202T015000 |
+| TD-a1c4e7f2-3b95-4d18-8e60-7c2f9a1b4d38 | 自定义提供方（名称 / URL / Key / 模型） | 随 0.2.1 发布：`AppConfig.customProviders` 持久化（名称 + 协议 + Base URL + 模型清单 + 可选 Key）；域对象 `CustomProviderRegistry`（不可变值对象）+ 纯函数算法；厂商候选集改为「内置 + 自定义」合并（两处下拉共用）；新增 `CustomProvidersDialog` 增删改，欢迎界面与设置页共用；选中自定义条目一次性预填 URL/Key/模型；`parity/check-custom-providers.mjs` 14 项点 + `custom-provider-i18n.mjs`（18 键 × 19 语言）均绿且已接入 CI。**人工未验**：新增条目 → 测试/获取模型 → 重启仍在 → 可编辑删除 | TL20261210T171500 |
+| TD-b8d2f5a1-6c47-4e93-9a15-2d7b3f8c0e26 | bun 安装的 agent CLI 在 mac 上检测不到 | 随 0.2.1 发布：`od_env::extra_dirs` 补 `~/.bun/bin` 等包管理器目录 + `BUN_INSTALL` + `OD_EXTRA_PATH` 逃生口；`login_shell_paths` 改多档合并（`zsh -ilc` 优先 + 1.5s 超时 + 标记式取样）；`local_mode::which` 委托 `od_env::which`；`node` 缺失回落 `bun`。已绿：`cargo test --workspace`（含 od-env 9 项新增单测）。**人工未验**：bun 安装 pi/opencode 后从 Finder/Dock 启动，`/api/agents` 两项 `available: true`、`path` 指向 `~/.bun/bin/*` | TL20261210T171500 |
 
 ## 2 讨论记录
 
@@ -166,7 +168,9 @@
    **动过颜色/主题的提交还要跑 `node parity/check-dark.mjs`**（双块同构 / 字面量棘轮 /
    对比度矩阵 / 首帧同源），以及 `node parity/appearance-i18n.mjs --check`（若碰过 i18n）。
    配色规范与判定流程见 `docs/Design/DarkMode.md`；`parity/dark-baseline.json` 里的裸色值
-   数量**只许下降，不许上升**。
+   数量**只许下降，不许上升**。改了自定义提供方（`state/customProviders.ts`）还要跑
+   `node parity/check-custom-providers.mjs`（候选集合并 / 去重 / 脏数据归一），
+   以及 `node parity/custom-provider-i18n.mjs --check`（若碰过 i18n）。
 4. 行为级偏离的完整理由写 `docs/Extensions.md`（`EXT-xxx`），台账只留一行摘要并互链。
 5. 一条 `LM-xxx` 永不复用；删掉补丁时条目保留并标 `已回退`，写清原因。
 

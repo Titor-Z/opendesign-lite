@@ -321,6 +321,70 @@ OpenDesign Cloud / Vela 段落（与本构建能力一致）。
 
 ---
 
+## EXT-009：agent CLI 检测扩展（bun / 多包管理器 + 手动路径）与 `agentId` 未生效的事实
+
+**日期**：2026-12-10
+
+**状态**：实现中（排期见 `AGENTS.md` 的 `TD-b8d2f5a1-6c47-4e93-9a15-2d7b3f8c0e26`）
+
+### 上游怎么做
+
+上游 `GET /api/agents` 列 27 个 CLI，`available` 由 daemon 侧的探测决定（同样依赖 PATH），
+并且每个 agent 定义里有 `installUrl` / `docsUrl`，设置页能引导用户去装。上游没有
+「附加 PATH 目录」或「手动指定 CLI 路径」这类设置，用户只能自己去修 shell 配置。
+
+### 我们怎么做
+
+1. **补全包管理器目录**：`od_env::extra_dirs()` 三平台追加 `~/.bun/bin`、`~/.npm-global/bin`、
+   `~/.volta/bin`、`~/.deno/bin`、`~/.asdf/shims`、`~/.local/share/mise/shims`，
+   并在 `BUN_INSTALL` 存在时追加 `$BUN_INSTALL/bin`；Windows 追加 `%USERPROFILE%\.bun\bin`、
+   `%LOCALAPPDATA%\pnpm`。
+2. **登录 shell 多档解析**：macOS 依次尝试 `zsh -ilc`（交互+登录，能读到 `.zshrc`）/ `zsh -lc` /
+   `bash -lc`，Linux 依次 `sh -lc` / `bash -lc`；**合并**而非首个命中，并对 `-i` 加 1.5s 超时
+   保护（交互式 shell 可能停在提示符上挂死守护进程）。
+3. **手动兜底靠显式环境变量，不动接口**：`OD_EXTRA_PATH`（`;` 分隔的目录列表）追加到路径候选清单，
+   `OD_PI_LAUNCHER` / `OD_NODE_BIN` 分别覆盖启动脚本与 JS 运行时。这样探测与启动走同一条 PATH，
+   不靠界面输入也能修好；也避开了为两个客户端输框新增查询参数的接口膨胀。
+4. **启动链兼容**：`od-agent/runtime.rs` 在找不到 `node` 时回落 `bun`；`default_launcher()`
+   优先用 PATH 上的 `pi`（可直执行的 shim），再回落到 `pi-launcher.js`。
+5. **`agentId` 未生效的事实必须写明**：`POST /api/runs` 目前恒走 `pi`（`spawn_pi_in`），
+   选 `opencode` 只是选择本身生效、运行仍由 pi 承接。UI 会给 opencode 标「实验」。
+
+### 为什么
+
+用户的实际安装方式是 **bun**，不是 node/npm。设计工具的用户不该被要求去改 `.zshrc`
+才能让应用看见自己已经装好的 CLI。前两条是「自动识别」，第三条是「用户永远能自己修」，
+两条路都留着才算真修好。
+
+### 影响面
+
+- `crates/od-env`（PATH 与 `which`）、`crates/od-agent`（启动器回落）、`crates/od-server`
+  （`local_mode::which` 改为委托）；
+- 不新增任何 HTTP 端点或查询参数：`app replay` 不受影响；
+- 前端零改动（本轮不动设置页；需要时用环境变量修）。
+
+### 回退方式
+
+1. `od_env::extra_dirs()` 删掉新增目录行；
+2. `login_shell_paths()` 恢复单档 `-lc`；
+3. 删除 `OD_EXTRA_PATH` 的读取；
+4. 启动器回落（`node` → `bun`）改回只认 `node`。
+
+### 验收
+
+- `cargo test --workspace` 全绿，含新增 `od-env` 单测（`~/.bun/bin` 在候选目录内、
+  `-ilc` 超时能回落、`which` 能从 bun 目录命中、`OD_EXTRA_PATH` 生效）；
+- macOS 实测（bun 安装）从 **Finder / Dock** 启动：`GET /api/agents` 两项 `available: true`
+  且 `path` 指向 `~/.bun/bin/...`；设置页「测试」有版本号回包；
+- 手动兑底生效：设 `OD_EXTRA_PATH` 指向任意目录后，里面的 CLI 能被探测到。
+
+### 未做的部分（下一轮）
+
+设置页的「手动指定 CLI 路径」输入框没做：它要同时进入探测与 `POST /api/runs` 的启动链，
+而启动链目前恒走 `pi`（见上）。先做 UI 只会给出一个看起来能改、实际不影响运行的开关。
+
+---
+
 ## 待登记的候选
 
 以下几项已有意偏离，但还没写成条目（按优先级）：
