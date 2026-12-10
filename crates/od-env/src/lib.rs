@@ -15,6 +15,8 @@ use std::sync::OnceLock;
 pub const ASSET_ROOT_ENV: &str = "OD_ASSET_ROOT";
 /// 用户数据目录的覆盖变量。
 pub const DATA_DIR_ENV: &str = "OD_DATA_DIR";
+/// 额外的可执行目录（`;` 分隔），探测 CLI 时的最后一道逃生口。
+pub const EXTRA_PATH_ENV: &str = "OD_EXTRA_PATH";
 /// 仓库标记文件：找到它就认为该目录是「应用根」，`assets-vendor` 在其下。
 pub const ROOT_MARKER: &str = "project.config.toml";
 
@@ -56,7 +58,9 @@ pub fn effective_path() -> String {
 /// 保留不存在的目录不会让探测失败，反而能覆盖「目录稍后才被创建」的场景。
 pub fn compute_effective_path() -> String {
     let mut directories: Vec<PathBuf> = Vec::new();
-    if let Some(from_shell) = login_shell_path() {
+    // 多个 shell 的结果都合并：登录非交互 shell 读不到 `~/.zshrc`，
+    // 而 `-i`（交互）才能读到它——bun 安装器正是把 PATH 写在那里。
+    for from_shell in login_shell_paths() {
         extend_unique(&mut directories, std::env::split_paths(&from_shell));
     }
     if let Ok(current) = std::env::var("PATH") {
@@ -90,6 +94,11 @@ fn extend_unique(list: &mut Vec<PathBuf>, candidates: impl Iterator<Item = PathB
 }
 
 /// 平台的常见可执行目录（包管理器装出来的东西通常在这里）。
+///
+/// od-patch: LM-030 补齐 bun / npm-global / volta / deno / asdf / mise。
+/// 上游只靠 PATH，但「用户用的是 bun 而不是 npm」这类现实必须靠兜底目录兜住：
+/// bun 默认全局安装到 `~/.bun/bin`，而它的 PATH 导出写在 `~/.zshrc`（交互式），
+/// 从 Dock 启动的应用读不到。
 fn extra_dirs() -> Vec<PathBuf> {
     let home = home_dir();
     let mut out: Vec<PathBuf> = Vec::new();
@@ -100,7 +109,10 @@ fn extra_dirs() -> Vec<PathBuf> {
             .map(PathBuf::from));
         if let Some(home) = home.as_ref() {
             out.push(home.join(".local").join("bin"));
+            // bun 的全局安装目录（`bun add -g` / `bun install -g`）。
+            out.push(home.join(".bun").join("bin"));
         }
+        out.extend(package_manager_bin_dirs(home.as_deref()));
         return out;
     }
     if cfg!(target_os = "windows") {
@@ -110,11 +122,14 @@ fn extra_dirs() -> Vec<PathBuf> {
                 let base = PathBuf::from(value);
                 out.push(base.join("npm"));
                 out.push(base.join("Programs"));
+                // pnpm 的全局 bin 目录。
+                out.push(base.join("pnpm"));
             }
         }
         if let Some(home) = home.as_ref() {
             out.push(home.join(".local").join("bin"));
         }
+        out.extend(package_manager_bin_dirs(home.as_deref()));
         return out;
     }
     // Linux 与其它 unix。
@@ -124,37 +139,152 @@ fn extra_dirs() -> Vec<PathBuf> {
     if let Some(home) = home.as_ref() {
         out.push(home.join(".local").join("bin"));
     }
+    out.extend(package_manager_bin_dirs(home.as_deref()));
     out
 }
 
-/// 从登录 shell 读一次 `PATH`；读不到就返回 `None`（非 mac/linux 恒为 `None`）。
+/// 三平台通用的 JS 工具链全局 bin 目录。
 ///
-/// 为什么是登录 shell：用户在 `~/.zshrc` / `~/.profile` 里配的 PATH 只有登录
-/// shell 会读到，而 GUI 进程继承的是启动器的最小环境。
-#[cfg(any(target_os = "macos", target_os = "linux"))]
-fn login_shell_path() -> Option<String> {
-    // macOS 默认 zsh，Linux 默认 sh；两者都支持 `printf %s "$PATH"`。
-    let shell = if cfg!(target_os = "macos") { "/bin/zsh" } else { "/bin/sh" };
-    let output = std::process::Command::new(shell)
-        .args(["-lc", "printf %s \"$PATH\""])
-        .stdin(std::process::Stdio::null())
-        .stderr(std::process::Stdio::null())
-        .output()
-        .ok()?;
-    if !output.status.success() {
-        return None;
+/// 这些都是「`<pm> install -g` 把可执行文件放在哪儿」的标准位置；
+/// 先读各自的安装变量（`BUN_INSTALL`），再回落到主目录下的规范路径。
+fn package_manager_bin_dirs(home: Option<&Path>) -> Vec<PathBuf> {
+    let mut out: Vec<PathBuf> = Vec::new();
+    // 显式豁免：用户可以把任意目录塞进 `PATH`（`;` 分隔），
+    // 兜住本文件的启发式没盖到的情况（自己编译的二进制、非标准安装位置）。
+    if let Some(extra) = env_value(EXTRA_PATH_ENV) {
+        out.extend(std::env::split_paths(&extra));
     }
-    let text = String::from_utf8_lossy(&output.stdout).trim().to_string();
-    (!text.is_empty()).then_some(text)
+    // bun 自己的安装变量优先级最高：`BUN_INSTALL=<dir>` → `<dir>/bin`。
+    if let Some(bun_install) = env_value("BUN_INSTALL") {
+        out.push(PathBuf::from(bun_install).join("bin"));
+    }
+    let Some(home) = home else { return out };
+    let relatives: [&[&str]; 7] = [
+        &[".bun", "bin"],
+        &[".bun", "install", "global", "bin"],
+        &[".npm-global", "bin"],
+        &[".volta", "bin"],
+        &[".deno", "bin"],
+        &[".asdf", "shims"],
+        // mise 的 shim 目录（`mise activate` 装出来的二进制都在这里）。
+        &[".local", "share", "mise", "shims"],
+    ];
+    for parts in relatives {
+        out.push(parts.iter().fold(home.to_path_buf(), |path, part| path.join(part)));
+    }
+    out
+}
+
+/// 从登录 shell 读 `PATH`；读不到就返回空列表（非 mac/linux 恒为空）。
+///
+/// od-patch: LM-030 为什么不是只读一次登录 shell：
+/// - `-l`（登录）只读 `.zprofile` / `.zlogin`，**不读** `.zshrc`；
+/// - bun 安装器把 `export PATH="$BUN_INSTALL/bin:$PATH"` 写进 `~/.zshrc`（交互式）；
+/// - 于是从 Dock 启动的应用里 `~/.bun/bin` 永远不在 PATH 上。
+/// 因此按「能读到最多东西」的顺序多档尝试，并**合并**结果。
+/// `-i` 有挂死风险（rc 文件里可能有交互提示），每档都加超时保护。
+#[cfg(any(target_os = "macos", target_os = "linux"))]
+fn login_shell_paths() -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for (shell, flags) in login_shell_candidates() {
+        if !Path::new(shell).is_file() {
+            continue;
+        }
+        let mut command = std::process::Command::new(shell);
+        command.args(flags);
+        let Some(output) = run_with_timeout(command, SHELL_PROBE_TIMEOUT) else {
+            continue;
+        };
+        let Some(path) = parse_shell_path_output(&output) else {
+            continue;
+        };
+        if !out.contains(&path) {
+            out.push(path);
+        }
+    }
+    out
+}
+
+/// 单档 shell 探测的超时（交互式 shell 可能停在提示符上，不能无限等）。
+#[cfg(any(target_os = "macos", target_os = "linux"))]
+const SHELL_PROBE_TIMEOUT: std::time::Duration = std::time::Duration::from_millis(1500);
+
+/// 探测用的命令：`printf` 前先打一个标记，rc 文件里的噪声输出可以被丢掉。
+#[cfg(any(target_os = "macos", target_os = "linux"))]
+const SHELL_PATH_PROBE_COMMAND: &str = "printf '\\n__OD_PATH__%s' \"$PATH\"";
+
+/// 依次尝试的 shell 与参数（排在前面的优先）。
+#[cfg(any(target_os = "macos", target_os = "linux"))]
+fn login_shell_candidates() -> Vec<(&'static str, &'static [&'static str])> {
+    let command = SHELL_PATH_PROBE_COMMAND;
+    if cfg!(target_os = "macos") {
+        // macOS 默认 zsh：先试「交互 + 登录」（能读 `.zshrc`），再试纯登录，
+        // 最后试 bash 的口径（有些用户把 PATH 写在 `.bash_profile`）。
+        return vec![
+            ("/bin/zsh", &["-ilc", command]),
+            ("/bin/zsh", &["-lc", command]),
+            ("/bin/bash", &["-lc", command]),
+        ];
+    }
+    vec![
+        ("/bin/sh", &["-lc", command]),
+        ("/bin/bash", &["-lc", command]),
+    ]
+}
+
+/// 跑一个子进程并在超时后杀掉；超时、失败或无输出都返回 `None`。
+#[cfg(any(target_os = "macos", target_os = "linux"))]
+fn run_with_timeout(
+    mut command: std::process::Command,
+    timeout: std::time::Duration,
+) -> Option<String> {
+    command
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::null());
+    let mut child = command.spawn().ok()?;
+    let deadline = std::time::Instant::now() + timeout;
+    loop {
+        match child.try_wait() {
+            Ok(Some(_)) => break,
+            Ok(None) => {
+                if std::time::Instant::now() >= deadline {
+                    // 挂住了：杀掉并放弃这一档，不拖住整个进程启动。
+                    let _ = child.kill();
+                    let _ = child.wait();
+                    return None;
+                }
+                std::thread::sleep(std::time::Duration::from_millis(10));
+            }
+            Err(_) => return None,
+        }
+    }
+    let output = child.wait_with_output().ok()?;
+    Some(String::from_utf8_lossy(&output.stdout).to_string())
+}
+
+/// 从探测输出里取出 `PATH`。
+///
+/// 只认标记之后的那一段：`-i` 会把 rc 文件的输出（提示语、插件日志）
+/// 一并打到 stdout，直接 trim 会拿到一堆杂质。
+#[cfg(any(target_os = "macos", target_os = "linux", test))]
+fn parse_shell_path_output(output: &str) -> Option<String> {
+    const MARKER: &str = "__OD_PATH__";
+    let index = output.rfind(MARKER)? + MARKER.len();
+    let path = output[index..].lines().next().unwrap_or_default().trim();
+    (!path.is_empty()).then(|| path.to_string())
 }
 
 /// 非 unix 平台没有登录 shell。
 #[cfg(not(any(target_os = "macos", target_os = "linux")))]
-fn login_shell_path() -> Option<String> {
-    None
+fn login_shell_paths() -> Vec<String> {
+    Vec::new()
 }
 
 /// 在可用 `PATH` 上查找可执行文件（Windows 依次试 `PATH` 扩展名）。
+///
+/// od-patch: LM-031 后缀表只在这里维护一份：上游与本地旧代码各自写过一套
+/// （`.cmd/.exe` 与按平台分派两种），导致「mac 上漏目录」得改三处。
 pub fn which(bin: &str) -> Option<PathBuf> {
     let path = effective_path();
     let suffixes: &[&str] = if cfg!(windows) {
@@ -326,5 +456,78 @@ mod tests {
         let path = compute_effective_path();
         let directories: Vec<PathBuf> = std::env::split_paths(&path).collect();
         assert!(!directories.is_empty());
+    }
+
+    /// od-patch: LM-030 bun 的全局目录必须在兜底清单里。
+    ///
+    /// 这是 mac 上「装了但检测不到」的根因：bun 把可执行文件放在 `~/.bun/bin`，
+    /// 而登录 shell 读不到写它的 `.zshrc`。
+    #[test]
+    fn extra_dirs_cover_bun_and_package_managers() {
+        let dirs = with_home("C:/Users/tester", extra_dirs);
+        let text: Vec<String> = dirs.iter().map(|dir| dir.to_string_lossy().to_string()).collect();
+        for expected in [
+            "bun/bin",
+            "bun/install/global/bin",
+            "npm-global/bin",
+            "volta/bin",
+            "deno/bin",
+            "asdf/shims",
+            "mise/shims",
+        ] {
+            assert!(
+                text.iter().any(|dir| dir.replace('\\', "/").ends_with(expected)),
+                "兜底目录里应该有 {expected}：{text:?}"
+            );
+        }
+    }
+
+    /// `BUN_INSTALL` 指向哪儿，`<dir>/bin` 就跟着进候选清单（自定义安装位置）。
+    #[test]
+    fn bun_install_env_dir_is_prepended() {
+        let dirs = with_env(&[("BUN_INSTALL", Some("C:/tools/bun"))], || {
+            package_manager_bin_dirs(Some(Path::new("C:/Users/tester")))
+        });
+        assert_eq!(dirs.first(), Some(&PathBuf::from("C:/tools/bun").join("bin")));
+    }
+
+    /// `OD_EXTRA_PATH` 是逃生口：启发式没盖到的目录由用户显式给出。
+    #[test]
+    fn extra_path_env_dirs_are_included() {
+        let dirs = with_env(
+            &[(EXTRA_PATH_ENV, Some("C:/tools/bin;C:/other/bin"))],
+            || package_manager_bin_dirs(Some(Path::new("C:/Users/tester"))),
+        );
+        assert!(dirs.contains(&PathBuf::from("C:/tools/bin")));
+        assert!(dirs.contains(&PathBuf::from("C:/other/bin")));
+    }
+
+    /// 探测输出里的脏东西（rc 文件的提示语）必须被丢掉，只取标记之后那一段。
+    #[test]
+    fn shell_path_output_ignores_noise_before_marker() {
+        let output = "Welcome to zsh!\r\n__OD_PATH__/usr/bin:/bin:/Users/x/.bun/bin";
+        assert_eq!(
+            parse_shell_path_output(output).as_deref(),
+            Some("/usr/bin:/bin:/Users/x/.bun/bin")
+        );
+        assert_eq!(parse_shell_path_output("no marker here"), None);
+        assert_eq!(parse_shell_path_output("__OD_PATH__   "), None);
+    }
+
+    /// 挂死的子进程必须被超时杀掉，而不是拖住启动流程。
+    #[cfg(unix)]
+    #[test]
+    fn run_with_timeout_kills_a_hung_child() {
+        let mut command = std::process::Command::new("/bin/sh");
+        command.args(["-c", "sleep 5"]);
+        let started = std::time::Instant::now();
+        let output = run_with_timeout(command, std::time::Duration::from_millis(100));
+        assert_eq!(output, None);
+        assert!(started.elapsed() < std::time::Duration::from_secs(3));
+    }
+
+    /// 临时把 `HOME` 换成指定值跑一段逻辑（串行测试，不并行访问同一变量）。
+    fn with_home<T>(home: &str, run: impl FnOnce() -> T) -> T {
+        with_env(&[("OD_HOME", Some(home))], run)
     }
 }

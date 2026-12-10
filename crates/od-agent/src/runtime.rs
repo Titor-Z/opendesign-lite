@@ -52,16 +52,24 @@ fn default_launcher() -> String {
     format!("{}/.pi/agent/bin/pi-launcher.js", home.display())
 }
 
-fn node_bin() -> String {
+/// 跑 pi 的 JS 运行时：优先 `node`，没有就回落 `bun`。
+///
+/// od-patch: LM-030 上游假定用户一定装了 Node。实际用户的安装方式是 **bun**，
+/// 机器上可能根本没 `node`；而 `pi-launcher.js` 本身是个普通 JS 文件，
+/// bun 直接就能跑。不回落就会出现「检测到了但启动失败」。
+fn js_runtime_bin() -> String {
     if let Ok(override_path) = std::env::var("OD_NODE_BIN")
         && !override_path.trim().is_empty()
     {
         return override_path;
     }
     // GUI 启动时 `node` 常常不在 PATH 里；先解析成绝对路径，找不到再交给系统。
-    od_env::which("node")
-        .map(|path| path.to_string_lossy().to_string())
-        .unwrap_or_else(|| "node".to_string())
+    for runtime in ["node", "bun"] {
+        if let Some(path) = od_env::which(runtime) {
+            return path.to_string_lossy().to_string();
+        }
+    }
+    "node".to_string()
 }
 
 /// 读 stdout，逐行映射成事件；读完了就关掉通道。
@@ -103,9 +111,9 @@ pub fn spawn_pi_in(
     let stdin_pipe = Stdio::piped();
     let stdout_pipe = Stdio::piped();
     let stderr_null = Stdio::null();
-    let node = node_bin();
+    let runtime = js_runtime_bin();
     let args = crate::pi_args(options);
-    let mut command = Command::new(node);
+    let mut command = Command::new(runtime);
     command.arg(&launcher);
     command.args(args);
     // 子进程必须拿到可用 PATH：`pi` 自己会再拉 `node` 与其它工具。

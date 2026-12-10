@@ -235,20 +235,12 @@ pub fn agents() -> Value {
     json!({ "agents": specs })
 }
 
-/// 在 PATH 上找一个可执行文件（Windows 上还要试 `.cmd` / `.exe`）。
+/// 在 PATH 上找一个可执行文件。
+///
+/// od-patch: LM-031 委托 `od_env::which`：这里原来自己写了一份后缀表
+/// （硬编码 `.cmd/.exe/""`），与平台环境层的实现不一致，mac 上漏目录要改两处。
 fn which(bin: &str) -> Option<String> {
-    // 用平台环境层解析的 PATH：GUI 启动时环境变量 PATH 可能只有系统目录。
-    let path = od_env::effective_path();
-    let suffixes: [&str; 3] = [".cmd", ".exe", ""];
-    for dir in std::env::split_paths(&path) {
-        for suffix in suffixes {
-            let candidate = dir.join(format!("{bin}{suffix}"));
-            if candidate.is_file() {
-                return Some(candidate.to_string_lossy().to_string());
-            }
-        }
-    }
-    None
+    od_env::which(bin).map(|path| path.to_string_lossy().to_string())
 }
 
 /// `POST /api/test/connection`：agent 连通性测试。
