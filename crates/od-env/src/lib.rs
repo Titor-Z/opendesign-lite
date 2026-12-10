@@ -175,7 +175,7 @@ fn package_manager_bin_dirs(home: Option<&Path>) -> Vec<PathBuf> {
     out
 }
 
-/// 从登录 shell 读 `PATH`；读不到就返回空列表（非 mac/linux 恒为空）。
+/// 从登录 shell 读 `PATH`；读不到就返回空列表。
 ///
 /// od-patch: LM-030 为什么不是只读一次登录 shell：
 /// - `-l`（登录）只读 `.zprofile` / `.zlogin`，**不读** `.zshrc`；
@@ -183,7 +183,11 @@ fn package_manager_bin_dirs(home: Option<&Path>) -> Vec<PathBuf> {
 /// - 于是从 Dock 启动的应用里 `~/.bun/bin` 永远不在 PATH 上。
 /// 因此按「能读到最多东西」的顺序多档尝试，并**合并**结果。
 /// `-i` 有挂死风险（rc 文件里可能有交互提示），每档都加超时保护。
-#[cfg(any(target_os = "macos", target_os = "linux"))]
+///
+/// 注意：**不按平台 cfg 掉整个函数**。Windows 上它只会拿到空候选表而不做事，
+/// 但代码仍然被编译——这样类型错误在 Windows 上就能被发现。上一版把这段
+/// 用 cfg 包起来，结果 `&["-ilc", command]` 返回临时值引用这种错只在
+/// Linux CI 上暴露（E0515，5 处）。
 fn login_shell_paths() -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
     for (shell, flags) in login_shell_candidates() {
@@ -191,7 +195,7 @@ fn login_shell_paths() -> Vec<String> {
             continue;
         }
         let mut command = std::process::Command::new(shell);
-        command.args(flags);
+        command.args(&flags);
         let Some(output) = run_with_timeout(command, SHELL_PROBE_TIMEOUT) else {
             continue;
         };
@@ -206,34 +210,37 @@ fn login_shell_paths() -> Vec<String> {
 }
 
 /// 单档 shell 探测的超时（交互式 shell 可能停在提示符上，不能无限等）。
-#[cfg(any(target_os = "macos", target_os = "linux"))]
 const SHELL_PROBE_TIMEOUT: std::time::Duration = std::time::Duration::from_millis(1500);
 
 /// 探测用的命令：`printf` 前先打一个标记，rc 文件里的噪声输出可以被丢掉。
-#[cfg(any(target_os = "macos", target_os = "linux"))]
 const SHELL_PATH_PROBE_COMMAND: &str = "printf '\\n__OD_PATH__%s' \"$PATH\"";
 
 /// 依次尝试的 shell 与参数（排在前面的优先）。
-#[cfg(any(target_os = "macos", target_os = "linux"))]
-fn login_shell_candidates() -> Vec<(&'static str, &'static [&'static str])> {
+///
+/// 返回**拥有所有权的参数表**：写成 `&["-ilc", command]` 会引用临时数组，
+/// 函数返回时就悬垂了（E0515）。
+fn login_shell_candidates() -> Vec<(&'static str, Vec<&'static str>)> {
     let command = SHELL_PATH_PROBE_COMMAND;
     if cfg!(target_os = "macos") {
         // macOS 默认 zsh：先试「交互 + 登录」（能读 `.zshrc`），再试纯登录，
         // 最后试 bash 的口径（有些用户把 PATH 写在 `.bash_profile`）。
         return vec![
-            ("/bin/zsh", &["-ilc", command]),
-            ("/bin/zsh", &["-lc", command]),
-            ("/bin/bash", &["-lc", command]),
+            ("/bin/zsh", vec!["-ilc", command]),
+            ("/bin/zsh", vec!["-lc", command]),
+            ("/bin/bash", vec!["-lc", command]),
         ];
     }
-    vec![
-        ("/bin/sh", &["-lc", command]),
-        ("/bin/bash", &["-lc", command]),
-    ]
+    if cfg!(target_os = "linux") {
+        return vec![
+            ("/bin/sh", vec!["-lc", command]),
+            ("/bin/bash", vec!["-lc", command]),
+        ];
+    }
+    // Windows 与其它平台没有 POSIX 登录 shell，不需要探测（函数仍参与编译）。
+    Vec::new()
 }
 
 /// 跑一个子进程并在超时后杀掉；超时、失败或无输出都返回 `None`。
-#[cfg(any(target_os = "macos", target_os = "linux"))]
 fn run_with_timeout(
     mut command: std::process::Command,
     timeout: std::time::Duration,
@@ -267,18 +274,11 @@ fn run_with_timeout(
 ///
 /// 只认标记之后的那一段：`-i` 会把 rc 文件的输出（提示语、插件日志）
 /// 一并打到 stdout，直接 trim 会拿到一堆杂质。
-#[cfg(any(target_os = "macos", target_os = "linux", test))]
 fn parse_shell_path_output(output: &str) -> Option<String> {
     const MARKER: &str = "__OD_PATH__";
     let index = output.rfind(MARKER)? + MARKER.len();
     let path = output[index..].lines().next().unwrap_or_default().trim();
     (!path.is_empty()).then(|| path.to_string())
-}
-
-/// 非 unix 平台没有登录 shell。
-#[cfg(not(any(target_os = "macos", target_os = "linux")))]
-fn login_shell_paths() -> Vec<String> {
-    Vec::new()
 }
 
 /// 在可用 `PATH` 上查找可执行文件（Windows 依次试 `PATH` 扩展名）。
