@@ -464,7 +464,7 @@ mod tests {
     /// 而登录 shell 读不到写它的 `.zshrc`。
     #[test]
     fn extra_dirs_cover_bun_and_package_managers() {
-        let dirs = with_home("C:/Users/tester", extra_dirs);
+        let dirs = with_home("/home/tester", extra_dirs);
         let text: Vec<String> = dirs.iter().map(|dir| dir.to_string_lossy().to_string()).collect();
         for expected in [
             "bun/bin",
@@ -485,21 +485,27 @@ mod tests {
     /// `BUN_INSTALL` 指向哪儿，`<dir>/bin` 就跟着进候选清单（自定义安装位置）。
     #[test]
     fn bun_install_env_dir_is_prepended() {
-        let dirs = with_env(&[("BUN_INSTALL", Some("C:/tools/bun"))], || {
-            package_manager_bin_dirs(Some(Path::new("C:/Users/tester")))
+        let dirs = with_env(&[("BUN_INSTALL", Some("/tools/bun"))], || {
+            package_manager_bin_dirs(Some(Path::new("/home/tester")))
         });
-        assert_eq!(dirs.first(), Some(&PathBuf::from("C:/tools/bun").join("bin")));
+        assert_eq!(dirs.first(), Some(&PathBuf::from("/tools/bun").join("bin")));
     }
 
     /// `OD_EXTRA_PATH` 是逃生口：启发式没盖到的目录由用户显式给出。
+    ///
+    /// 分隔符必须用 `std::env::join_paths`：Windows 是 `;`、unix 是 `:`。
+    /// 写死 `;` 会让这个用例在 Linux CI 上挂掉（实测：整串被当成一个路径）。
     #[test]
     fn extra_path_env_dirs_are_included() {
-        let dirs = with_env(
-            &[(EXTRA_PATH_ENV, Some("C:/tools/bin;C:/other/bin"))],
-            || package_manager_bin_dirs(Some(Path::new("C:/Users/tester"))),
-        );
-        assert!(dirs.contains(&PathBuf::from("C:/tools/bin")));
-        assert!(dirs.contains(&PathBuf::from("C:/other/bin")));
+        let joined = std::env::join_paths(["/tools/bin", "/other/bin"])
+            .expect("拼接 PATH")
+            .to_string_lossy()
+            .to_string();
+        let dirs = with_env(&[(EXTRA_PATH_ENV, Some(joined.as_str()))], || {
+            package_manager_bin_dirs(Some(Path::new("/home/tester")))
+        });
+        assert!(dirs.contains(&PathBuf::from("/tools/bin")), "{dirs:?}");
+        assert!(dirs.contains(&PathBuf::from("/other/bin")), "{dirs:?}");
     }
 
     /// 探测输出里的脏东西（rc 文件的提示语）必须被丢掉，只取标记之后那一段。
