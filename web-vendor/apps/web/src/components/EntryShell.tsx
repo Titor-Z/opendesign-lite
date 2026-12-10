@@ -225,6 +225,9 @@ import {
   SUGGESTED_MODELS_BY_PROTOCOL,
 } from '../state/apiProtocols';
 import { defaultKnownProviderModel, KNOWN_PROVIDERS } from '../state/config';
+// od-patch: LM-029 自定义厂商：与内置候选集合并后再进下拉。
+import { CustomProviderRegistry } from '../state/customProviders';
+import { CustomProvidersDialog } from './CustomProvidersDialog';
 import type { KnownProvider } from '../state/config';
 import { testAgent, testApiProvider } from '../providers/connection-test';
 import { fetchProviderModels } from '../providers/provider-models';
@@ -2630,6 +2633,8 @@ function OnboardingView({
   const [step, setStep] = useState(0);
   const [runtime, setRuntime] = useState<'amr' | 'local' | 'byok' | null>(null);
   const [apiKeyVisible, setApiKeyVisible] = useState(false);
+  // od-patch: LM-029 自定义提供方对话框的开关（与设置页共用同一个对话框）。
+  const [customProvidersOpen, setCustomProvidersOpen] = useState(false);
   const [cliScanStatus, setCliScanStatus] = useState<'idle' | 'scanning' | 'done'>('idle');
   const [amrStatus, setAmrStatus] = useState<VelaLoginStatus | null>(null);
   // Initial login status fetch has settled, whether signed in or not. The
@@ -2747,14 +2752,14 @@ function OnboardingView({
     providerModelsState.inputKey === providerModelsInputKey
       ? providerModelsState
       : { status: 'idle' as const };
-  const selectedProvider = KNOWN_PROVIDERS.find(
-    (provider) =>
-      provider.protocol === apiProtocol &&
-      (
-        provider.baseUrl === (config.apiProviderBaseUrl ?? config.baseUrl) ||
-        (apiProtocol === 'azure' && provider.baseUrl === '' && Boolean(config.baseUrl?.trim()))
-      ),
-  ) ?? null;
+  // od-patch: LM-029 自定义厂商域对象：候选集合并 / 选中判定 / 取回自带 Key 都走它。
+  // 在这里先声明，因为它被下面的 `selectedProvider` 与厂商下拉两处共同使用。
+  const customProviders = new CustomProviderRegistry(config.customProviders);
+  const selectedProvider = customProviders.findByBaseUrl(
+    KNOWN_PROVIDERS,
+    apiProtocol,
+    config.apiProviderBaseUrl ?? config.baseUrl,
+  );
   const candidateCliAgents = agents.filter(
     (agent) => agent.id !== 'amr' && (agent.available || deepSeekHarnessNeedsSetup(agent)),
   );
@@ -3047,7 +3052,7 @@ function OnboardingView({
       onboarding_session_id: onboardingSessionId,
     });
   }
-  const protocolProviders = KNOWN_PROVIDERS.filter((provider) => provider.protocol === apiProtocol);
+  const protocolProviders = customProviders.forProtocol(KNOWN_PROVIDERS, apiProtocol);
   const hasProtocolOwnedEmptyProvider =
     apiProtocol === 'azure' && protocolProviders.some((provider) => provider.baseUrl === '');
   const byokProviderOptions = [
@@ -4280,7 +4285,8 @@ function OnboardingView({
                 />
               ) : null}
               {runtime === 'byok' ? (
-                <OnboardingByokSetupPanel
+                <>
+                  <OnboardingByokSetupPanel
                   apiProtocol={apiProtocol}
                   apiKey={config.apiKey}
                   baseUrl={config.baseUrl}
@@ -4291,13 +4297,18 @@ function OnboardingView({
                   onToggleApiKey={() => setApiKeyVisible((current) => !current)}
                   onProtocolChange={onApiProtocolChange}
                   onProviderChange={(baseUrl) => {
-                    const provider = KNOWN_PROVIDERS.find(
-                      (item) => item.protocol === apiProtocol && item.baseUrl === baseUrl,
+                    // od-patch: LM-029 自定义条目连 Key 一起预填，避免来回切厂商时反复手打。
+                    const provider = customProviders.findByBaseUrl(
+                      KNOWN_PROVIDERS,
+                      apiProtocol,
+                      baseUrl,
                     );
+                    const preset = customProviders.presetOf(provider);
                     updateApiConfig({
                       baseUrl: provider?.baseUrl ?? '',
                       model: defaultKnownProviderModel(provider),
                       apiProviderBaseUrl: provider?.baseUrl ?? null,
+                      ...(preset?.apiKey ? { apiKey: preset.apiKey } : {}),
                     });
                   }}
                   onApiKeyChange={(apiKey) => updateApiConfig({ apiKey })}
@@ -4318,7 +4329,19 @@ function OnboardingView({
                   modelsState={visibleProviderModelsState}
                   canFetchModels={canFetchProviderModels}
                   onFetchModels={() => void fetchProviderModelsInline()}
+                  onManageProviders={() => setCustomProvidersOpen(true)}
                 />
+                  {/* od-patch: LM-029 欢迎界面与设置页共用同一个自定义提供方对话框。 */}
+                  <CustomProvidersDialog
+                    open={customProvidersOpen}
+                    protocol={apiProtocol}
+                    providers={config.customProviders ?? []}
+                    onChange={(next) => {
+                      void onConfigPersist({ ...config, customProviders: next });
+                    }}
+                    onClose={() => setCustomProvidersOpen(false)}
+                  />
+                </>
               ) : null}
             </div>
           </div>
@@ -4514,6 +4537,7 @@ function OnboardingByokSetupPanel({
   modelsState,
   canFetchModels,
   onFetchModels,
+  onManageProviders,
 }: {
   apiProtocol: ApiProtocol;
   apiKey: string;
@@ -4541,6 +4565,8 @@ function OnboardingByokSetupPanel({
     | { status: 'done'; inputKey: string; result: ProviderModelsResponse };
   canFetchModels: boolean;
   onFetchModels: () => void;
+  /** od-patch: LM-029 打开自定义提供方管理对话框。 */
+  onManageProviders: () => void;
 }) {
   const t = useT();
   const running = testState.status === 'running';
@@ -4602,6 +4628,14 @@ function OnboardingByokSetupPanel({
         searchable
         searchPlaceholder={t('settings.quickFillProvider')}
       />
+      {/* od-patch: LM-029 自定义提供方入口：不打断填写流程，只多一行文字按钮。 */}
+      <button
+        type="button"
+        className="onboarding-view__mini-button is-link"
+        onClick={onManageProviders}
+      >
+        {t('onboarding.customProviderAdd')}
+      </button>
       <label className="onboarding-view__inline-field">
         <span>{t('settings.apiKey')}</span>
         <span className="onboarding-view__field-row">

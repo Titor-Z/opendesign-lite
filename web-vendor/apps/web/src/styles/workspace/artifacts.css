@@ -838,6 +838,25 @@
   align-items: center;
   gap: 6px;
 }
+/* od-patch: LM-029 自定义厂商管理入口：一行文字链，不抢芯片的视觉权重。 */
+.byok-custom-provider-row {
+  display: flex;
+  justify-content: flex-end;
+  margin: 0 0 6px;
+}
+.byok-custom-provider-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 12px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.byok-custom-provider-link:hover {
+  color: var(--text-strong);
+}
 .media-provider-tabs .protocol-chip-group {
   align-items: flex-start;
 }

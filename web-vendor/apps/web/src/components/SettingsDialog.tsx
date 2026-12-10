@@ -90,6 +90,9 @@ import {
   syncMediaProvidersToDaemon,
 } from '../state/config';
 import type { KnownProvider } from '../state/config';
+// od-patch: LM-029 自定义厂商：候选集合并 / 新增编辑入口。
+import { CustomProviderRegistry } from '../state/customProviders';
+import { CustomProvidersDialog } from './CustomProvidersDialog';
 import { navigate as navigateRoute, useRoute } from '../router';
 import {
   API_PROTOCOL_TABS,
@@ -289,6 +292,8 @@ interface ByokProviderPreset {
   baseUrl: string;
   preferredModels: readonly string[];
   custom?: boolean;
+  /** od-patch: LM-029 自定义厂商条目携带的默认 Key（选中时填入协议槽位）。 */
+  presetApiKey?: string;
 }
 
 // One-shot focus hint when opening the dialog. `'amr'` scrolls the AMR agent
@@ -1651,6 +1656,8 @@ export function SettingsDialog({
     };
   }, []);
   const [showApiKey, setShowApiKey] = useState(false);
+  // od-patch: LM-029 自定义提供方对话框开关。
+  const [customProvidersOpen, setCustomProvidersOpen] = useState(false);
   const byokProviderFormDraftsRef = useRef<Record<string, ByokProviderFormDraft>>({});
   const lastCustomByokProviderDraftKeysRef = useRef<Partial<Record<ApiProtocol, string>>>(
     (initial.apiProviderBaseUrl ?? null) === null
@@ -2354,7 +2361,8 @@ export function SettingsDialog({
       }
       applyDraftUiState(undefined);
       return updateCurrentApiProtocolConfig(switchedWithCurrentDraft, {
-        ...(providerChanged ? { apiKey: '' } : {}),
+        // od-patch: LM-029 自定义厂商带了 Key 就用它的，否则与上游一样清空。
+        ...(providerChanged ? { apiKey: provider.presetApiKey ?? '' } : {}),
         baseUrl: provider.baseUrl,
         model: provider.preferredModels[0] ?? '',
         apiProviderBaseUrl: provider.baseUrl,
@@ -3075,6 +3083,15 @@ export function SettingsDialog({
   const defaultApiKeyConsoleLink = API_KEY_CONSOLE_LINKS[apiProtocol];
   const byokProviderPresets: ReadonlyArray<ByokProviderPreset> = [
     ...BYOK_PROVIDER_PRESETS,
+    // od-patch: LM-029 用户自建的厂商与内置预设同权：同样进芯片列表、同样支持草稿保存。
+    ...(cfg.customProviders ?? []).map((preset) => ({
+      id: preset.id,
+      title: preset.label,
+      protocol: preset.protocol,
+      baseUrl: preset.baseUrl,
+      preferredModels: preset.models,
+      presetApiKey: preset.apiKey,
+    })),
     {
       id: 'custom',
       title: t('settings.customProvider'),
@@ -3505,7 +3522,18 @@ export function SettingsDialog({
     return () => document.removeEventListener('keydown', onKey);
   }, [onClose]);
 
+  // od-patch: LM-029 内置 + 用户自建，自定义条目优先（同 URL 撞车时命中用户那条）。
+  const customProviders = useMemo(
+    () => new CustomProviderRegistry(cfg.customProviders),
+    [cfg.customProviders],
+  );
   const protocolProviders = useMemo(
+    () => customProviders.forProtocol(KNOWN_PROVIDERS, apiProtocol),
+    [customProviders, apiProtocol],
+  );
+  // 内置清单单独保留：`byokFirstPartyBaseUrlHint` 拿「第一条」当官方厂商，
+  // 若把用户自建条目排到前面，会拿用户的 host 当参照物。
+  const builtInProtocolProviders = useMemo(
     () => KNOWN_PROVIDERS.filter((p) => p.protocol === apiProtocol),
     [apiProtocol],
   );
@@ -3555,7 +3583,9 @@ export function SettingsDialog({
     } else if (provider.protocol !== 'azure' && entry.baseUrl !== provider.baseUrl) {
       return false;
     }
-    const knownProvider = KNOWN_PROVIDERS.find((item) => item.baseUrl === provider.baseUrl);
+    const knownProvider = customProviders.catalog(KNOWN_PROVIDERS).find(
+      (item) => item.baseUrl === provider.baseUrl,
+    );
     return canRunProviderConnectionTest(entry, {
       requiresApiKey: byokProviderRequiresApiKey(
         provider.protocol,
@@ -3568,9 +3598,9 @@ export function SettingsDialog({
     () => byokFirstPartyBaseUrlHint(
       apiProtocol,
       cfg.baseUrl,
-      protocolProviders,
+      builtInProtocolProviders,
     ),
-    [apiProtocol, cfg.baseUrl, protocolProviders],
+    [apiProtocol, cfg.baseUrl, builtInProtocolProviders],
   );
   const byokKeyValidationBaseUrl = byokFirstPartyBaseUrl?.baseUrl;
   const byokDraftValidation = useMemo(
@@ -4599,6 +4629,26 @@ export function SettingsDialog({
                   />
                 </div>
               ) : null}
+              {cfg.mode === 'api' ? (
+                <div className="byok-custom-provider-row">
+                  {/* od-patch: LM-029 设置页的自定义厂商入口（与欢迎界面同一个对话框）。 */}
+                  <button
+                    type="button"
+                    className="byok-custom-provider-link"
+                    onClick={() => setCustomProvidersOpen(true)}
+                  >
+                    {t('settings.customProvidersManage')}
+                  </button>
+                </div>
+              ) : null}
+              {/* od-patch: LM-029 与欢迎界面共用同一个对话框；改动落在 cfg 里，由设置页的自动保存落盘。 */}
+              <CustomProvidersDialog
+                open={customProvidersOpen}
+                protocol={apiProtocol}
+                providers={cfg.customProviders ?? []}
+                onChange={(next) => setCfg((current) => ({ ...current, customProviders: next }))}
+                onClose={() => setCustomProvidersOpen(false)}
+              />
               {cfg.mode === 'api' ? (
                 <div
                   className="protocol-chips protocol-chips--providers"

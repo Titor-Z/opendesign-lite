@@ -5920,4 +5920,22 @@ export interface Dict {
   'settings.accentAutoAdapt': string;
   'settings.accentAutoAdaptHint': string;
   'settings.accentLowContrast': string;
+  'settings.customProvidersTitle': string;
+  'settings.customProvidersHint': string;
+  'settings.customProvidersManage': string;
+  'settings.customProvidersAdd': string;
+  'settings.customProvidersEmpty': string;
+  'settings.customProviderEdit': string;
+  'settings.customProviderDelete': string;
+  'settings.customProviderName': string;
+  'settings.customProviderNamePlaceholder': string;
+  'settings.customProviderProtocol': string;
+  'settings.customProviderModels': string;
+  'settings.customProviderModelsHint': string;
+  'settings.customProviderApiKeyOptional': string;
+  'settings.customProviderApiKeyHint': string;
+  'settings.customProviderSave': string;
+  'settings.customProviderInvalidName': string;
+  'settings.customProviderInvalidUrl': string;
+  'onboarding.customProviderAdd': string;
 }

@@ -11,6 +11,8 @@ import type {
   PetConfig,
 } from '../types';
 import { resolveFixedOriginBaseUrl } from './apiProtocols';
+// od-patch: LM-029 自定义厂商的归一化（读配置时清洗）。
+import { normalizeCustomProviders } from './customProviders';
 import {
   DEFAULT_ACCENT_COLOR,
   DEFAULT_THEME,
@@ -99,6 +101,9 @@ export const DEFAULT_CONFIG: AppConfig = {
   useDefaultAccent: true,
   mediaProviders: {},
   composio: {},
+  // od-patch: LM-029 用户自建的厂商清单。缺省为空数组：老配置读上来是
+  // `undefined`，由 `loadConfig` 归一化，行为与「没加过自定义厂商」一致。
+  customProviders: [],
   agentModels: {},
   agentCliEnv: {},
   agentCliEnvIntent: {},
@@ -132,6 +137,12 @@ export interface KnownProvider {
   apiKeyConsoleLink?: { host: string; url: string };
   /** Some local/self-hosted endpoints do not require bearer credentials. */
   requiresApiKey?: boolean;
+  /**
+   * od-patch: LM-029 非空表示这条候选来自用户自建的自定义厂商（值为
+   * `CustomProviderPreset.id`）。内置条目永远没有这个字段，因此调用方可以
+   * 用它区分「能不能在设置里编辑/删除」。
+   */
+  customId?: string;
 }
 
 // Some providers appear more than once because they expose both
@@ -733,6 +744,8 @@ export function loadConfig(): AppConfig {
       pet: normalizePet(parsed.pet),
       notifications: normalizeNotifications(parsed.notifications),
       orbit: normalizeOrbit(parsed.orbit),
+      // od-patch: LM-029 自定义厂商归一化：丢掉手改坏掉的条目而不是抛错。
+      customProviders: normalizeCustomProviders(parsed.customProviders),
     };
     // od-patch: LM-017 上游这里用「存了 dark/system 就要回写一次」当作迁移信号，
     // 我们恢复了主题设置，这个回写必须去掉，否则每次读配置都会把用户选的

@@ -275,6 +275,32 @@ export interface ByokProviderConfigDraft {
   maxTokens?: number;
 }
 
+/**
+ * od-patch: LM-029 用户自建的厂商条目。
+ *
+ * 与内置 `KNOWN_PROVIDERS` 的区别只在「存在哪里」：内置是代码里的常量，
+ * 这里是配置里可增删的列表。协议必须落在 `ApiProtocol` 内——它决定请求
+ * 形状与 daemon 侧测试路径，不是自由文本。
+ *
+ * 字段含义见 `state/customProviders.ts` 的同名接口（两者必须保持一致）。
+ */
+export interface CustomProviderPreset {
+  /** 稳定 id，仅用于编辑与删除时定位。 */
+  id: string;
+  /** 展示名（厂商下拉里的一行文字）。 */
+  label: string;
+  /** 协议类型，决定请求形状。 */
+  protocol: ApiProtocol;
+  /** 接口根地址。 */
+  baseUrl: string;
+  /** 模型 id 列表，首项作为默认选中。 */
+  models: string[];
+  /** 可选默认 API Key，选中时预填到协议槽位。 */
+  apiKey?: string;
+  /** 可选 API 版本，仅 azure 协议使用。 */
+  apiVersion?: string;
+}
+
 // Per-CLI model + reasoning the user picked in the model menu. Each agent
 // keeps its own slot so flipping between Codex and Gemini doesn't reset the
 // other one's choice. Missing entries fall back to the agent's first
@@ -403,6 +429,8 @@ export interface AppConfig {
   byokSpeechModel?: string;
   byokSpeechVoice?: string;
   apiProtocolConfigs?: Partial<Record<ApiProtocol, ApiProtocolConfig>>;
+  /** od-patch: LM-029 用户自建的厂商清单（内置厂商在 `state/config.ts` 的常量里）。 */
+  customProviders?: CustomProviderPreset[];
   /** BYOK provider drafts keyed by protocol + selected provider base URL. */
   byokProviderConfigDrafts?: Record<string, ByokProviderConfigDraft>;
   /** Provider draft restored first when Settings returns to BYOK. */
