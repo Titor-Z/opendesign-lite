@@ -129,6 +129,12 @@ fn sanitize(url_path: &str) -> Option<PathBuf> {
         if segment == ".." {
             return None;
         }
+        // 盘符（`C:`）与反斜杠必须显式拒：`Path::components()` 的行为跟着平台变——
+        // `C:` 在 Windows 上是 Prefix，在 Linux 上只是普通文件名，于是同一条请求
+        // 在 Windows 判 Forbidden、在 Linux 会被拼进站点根。跨平台逻辑不能依赖这个差异。
+        if segment.contains(':') || segment.contains('\\') {
+            return None;
+        }
         let candidate = Path::new(segment);
         // 只接受普通文件名组件：`C:`、UNC 前缀之类一律拒绝。
         match candidate.components().next() {
